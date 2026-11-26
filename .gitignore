@@ -41,3 +41,6 @@ minio_data/
 # Postman
 postman/
 !.env.aws.example
+
+#md
+AWS_START_STOP.md
