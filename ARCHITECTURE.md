@@ -68,14 +68,13 @@ SmartHR TalentMatch là website tuyển dụng có 3 nhóm người dùng:
 | **Frontend** | React 18 + Vite + TypeScript | Build nhanh, type-safe |
 | | React Router, TanStack Query, Zustand | Routing, cache server state, global state (auth) |
 | | TailwindCSS + shadcn/ui | UI nhanh, nhất quán |
-| | STOMP over WebSocket (`@stomp/stompjs`) | Nhận thông báo realtime |
+| | WebSocket thường (API `WebSocket` của trình duyệt) | Nhận thông báo realtime; token gửi bằng message `auth` sau khi mở kết nối (không để trên URL), tự gia hạn khi refresh token |
 | | React Hook Form + Zod | Form CV nhiều trường, validate phía client |
 | **API Gateway** | Spring Cloud Gateway | Định tuyến, xác thực JWT tập trung, rate limit (Redis) |
 | **Backend services** | Java 21, Spring Boot 3.x | Theo yêu cầu dự án |
 | | Spring Security + JWT (jjwt / Nimbus), BCrypt | Băm mật khẩu và stateless auth |
 | | Spring Data JPA + Flyway | ORM và migration DB (schema và seed nằm trong `src/main/resources/db/migration` của từng service; `docker/postgres/init_databases.sql` chỉ tạo database) |
 | | Spring Kafka | Giao tiếp bất đồng bộ giữa các service |
-| | Spring WebSocket (STOMP) | Đẩy thông báo |
 | | springdoc-openapi | Tài liệu API (Swagger) |
 | **AI service** | Python 3.11 + FastAPI | Hệ sinh thái AI/RAG mạnh nhất |
 | | OpenAI `text-embedding-3-small` (1536-d) | Dense embedding |
@@ -84,6 +83,10 @@ SmartHR TalentMatch là website tuyển dụng có 3 nhóm người dùng:
 | | `pdfplumber` / `pypdf`, `pytesseract` (dự phòng) | Trích text từ PDF (OCR khi PDF là ảnh scan) |
 | | `qdrant-client`, `aiokafka`, Pydantic v2 | Client vector DB, consumer Kafka, validate schema |
 | | `ragas` + script eval tự viết | Đánh giá AI |
+| **Notification service** | Node.js 22 + Express 5 | Service nhỏ chỉ nhận event và đẩy thông báo, không cần Spring |
+| | `ws`, `kafkajs`, `pg`, `jose` | WebSocket server, consumer Kafka, PostgreSQL, verify token Keycloak (JWKS) |
+| | PostgreSQL `LISTEN` / `NOTIFY` | Đẩy thông báo tới mọi instance, không cần Redis Pub/Sub hay STOMP broker |
+| | `prom-client`, `pino` | Metrics Prometheus, log JSON có correlation-id |
 | **Database** | PostgreSQL 16 (database-per-service) | Dữ liệu nghiệp vụ |
 | **Vector DB** | Qdrant 1.10+ | Hỗ trợ native named dense + sparse vector, payload filter, Query API với RRF fusion |
 | **Cache / Session** | Redis 7 | Lưu refresh token, blacklist, rate limit, cache kết quả recommend |
@@ -106,7 +109,6 @@ SmartHR_TalentMatch/
 │   ├── job-service/
 │   ├── candidate-service/
 │   ├── application-service/
-│   ├── notification-service/
 │   └── common-lib/               # DTO event, JWT util, exception handler dùng chung
 ├── ai-matching/
 │   ├── app/
@@ -123,6 +125,12 @@ SmartHR_TalentMatch/
 │   │   └── vectorstore/          # Truy cập Qdrant: collection, upsert, payload, đọc lại vector
 │   ├── eval/                     # Golden dataset + run_eval.py
 │   └── tests/
+├── notification-service/         # Node.js + Express; không nằm trong backend/ vì backend/ là Maven multi-module
+│   ├── migrations/               # V<n>__*.sql, tự chạy khi service khởi động
+│   ├── src/                      # http/ (REST), kafka/ (consumer, DLQ), realtime/ (WebSocket, LISTEN/NOTIFY), tools/ (replay DLQ)
+│   ├── test/
+│   ├── README.md                 # API, giao thức WebSocket, vận hành
+│   └── EVENTS.md                 # Định dạng event nhận vào, xử lý lỗi, DLQ
 └── frontend/
 ```
 
@@ -139,7 +147,7 @@ flowchart LR
     end
 
     FE -- HTTPS REST --> GW[API Gateway<br/>Spring Cloud Gateway]
-    FE -- WebSocket STOMP --> GW
+    FE -- WebSocket --> GW
 
     GW --> AUTH[auth-service]
     GW --> JOB[job-service]
@@ -187,7 +195,7 @@ flowchart LR
 | **job-service** | CRUD job, tìm kiếm SQL (full-text + filter), scheduler đóng job hết hạn | `jobs`, `job_skills`, `outbox` | `POST /jobs`, `PUT /jobs/{id}`, `PATCH /jobs/{id}/close`, `DELETE /jobs/{id}`, `GET /jobs?industryId=&locationId=&salaryMin=&keyword=&...` (công khai, chỉ job OPEN chưa hết hạn), `GET /jobs/my` (HR, job do mình tạo, mọi trạng thái), `GET /jobs/{id}`, `GET /industries`, `GET /locations` |
 | **candidate-service** | Quản lý hồ sơ và CV (form + PDF), cờ privacy | `candidates`, `cvs`, `cv_skills`, `cv_experiences`, `outbox` | `POST /cvs` (form), `POST /cvs/upload` (multipart PDF), `PUT /cvs/{id}`, `GET /cvs/{id}`, `PATCH /cvs/{id}/visibility` |
 | **application-service** | Apply job, state machine trạng thái đơn, danh sách ứng viên theo job | `applications`, `application_history`, `job_snapshot` (read-model), `outbox` | `POST /applications`, `GET /applications/me`, `GET /jobs/{id}/applications` (HR), `PATCH /applications/{id}/status` |
-| **notification-service** | Lưu và đẩy thông báo realtime | `notifications` | `GET /notifications`, `PATCH /notifications/{id}/read`, WS `/ws` → `/user/queue/notifications` |
+| **notification-service** (Node.js) | Nhận event qua Kafka, lưu thông báo, đẩy realtime qua WebSocket, đánh dấu đã đọc | `notifications`, `job_snapshots` (read-model từ `job.events`: job nào do HR nào đăng) | `GET /notifications?limit=&cursor=`, `GET /notifications/unread-count`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all`, WS `/ws/notifications` (chi tiết: `notification-service/README.md`) |
 | **ai-matching** | Parse CV, embedding, đồng bộ Qdrant, hybrid search, giải thích, đánh giá | Qdrant `jobs`, `candidates`, Redis cache | `POST /ai/cv/parse`, `GET /ai/recommendations/jobs?cvId=`, `GET /ai/search/candidates?jobId=`, `POST /ai/feedback` |
 
 ### 3.3 Luồng Authentication (băm mật khẩu + JWT)
@@ -503,17 +511,21 @@ sequenceDiagram
     AS->>AS: kiểm tra unique(userId, jobId), CV thuộc user
     AS->>ADB: BEGIN, INSERT application(APPLIED), INSERT outbox(application.created), COMMIT
     AS-->>U: 201 Created
-    AS->>K: application.created {applicationId, jobId, hrId, candidateId, matchScore}
+    AS->>K: job.application.events: job_application.created {applicationId, jobId, applicantId, appliedAt}
     K->>NS: consume
-    NS->>NS: INSERT notification(hrId, type=NEW_APPLICANT)
-    NS-->>HR: STOMP /user/{hrId}/queue/notifications
+    NS->>NS: tra job_snapshots(jobId) lấy HR đăng job và tên job
+    NS->>NS: INSERT notification(recipient = HR, type = APPLICATION_RECEIVED), trigger pg_notify
+    NS-->>HR: WebSocket {"type":"notification.created", data}
     Note over HR: HR offline thì thấy khi đăng nhập lại (GET /notifications)
 
     HR->>AS: PATCH /applications/{id}/status {SHORTLISTED}
     AS->>ADB: UPDATE + history + outbox(application.status_changed)
     K->>NS: consume
     NS-->>U: thông báo "Hồ sơ của bạn đã được chọn"
+    Note over AS,U: Đoạn này chưa có: user-cv chưa có endpoint đổi trạng thái và chưa phát event
 ```
+
+> Phần ứng tuyển (application-service ở trên) hiện được viết trong **user-cv** (bảng `job_application` trong `user_db`), publish event lên topic `job.application.events`.
 
 **State machine đơn ứng tuyển:**
 
@@ -538,17 +550,19 @@ stateDiagram-v2
 
 - `job_snapshot` trong application-service là **read-model** cập nhật từ `job.*` events, nên khi apply không phải gọi đồng bộ sang job-service.
 - `matchScore` lúc apply được gọi sang ai-matching và lưu lại, để HR **sắp xếp ứng viên theo độ phù hợp**.
-- Khi WebSocket có nhiều instance notification-service: dùng Redis Pub/Sub hoặc STOMP broker relay (RabbitMQ) để fan-out.
+- Nhiều instance notification-service: trigger trên bảng `notifications` gọi `pg_notify`, mọi instance `LISTEN` và chỉ đẩy tới socket đang kết nối với mình, nên không cần Redis Pub/Sub hay STOMP broker. Đánh dấu đã đọc cũng phát `NOTIFY` để các tab khác của cùng user cập nhật.
+- WebSocket xác thực bằng message đầu tiên `{"type":"auth","token"}` (giống frame `CONNECT` của STOMP), gửi lại `auth` với token mới để gia hạn không cần kết nối lại. Mã đóng: `4401` xác thực thất bại, `4001` token hết hạn.
+- Event bị gửi lại không tạo thông báo trùng: `UNIQUE (source_event_id, recipient_id)`.
 
 ### 3.9 Kafka topics và event contract
 
 | Topic | Producer | Consumer | Key | Payload chính |
 |-------|----------|----------|-----|---------------|
-| `job.events` | job-service | ai-matching, application-service | `jobId` | `type` ∈ {created, updated, closed, expired, deleted}, snapshot job |
+| `job.events` | job-service | ai-matching, application-service, notification-service | `jobId` | `type` ∈ {created, updated, closed, expired, deleted}, snapshot job |
 | `cv.events` | candidate-service | ai-matching | `cvId` | `type` ∈ {saved, deleted, visibility_changed}, snapshot CV (không PII) |
-| `application.events` | application-service | notification-service, ai-matching (feedback) | `applicationId` | `type` ∈ {created, status_changed}, ids, status |
-| `user.events` | auth-service | notification-service, candidate-service | `userId` | {registered, hr_approved, locked} |
-| `*.DLQ` | Spring Kafka / aiokafka | Admin/ops | – | Event lỗi sau 3 lần retry |
+| `job.application.events` | user-cv (phần ứng tuyển) | notification-service, ai-matching (feedback, dự kiến) | `applicationId` | `type` = `job_application.created` (chưa có `status_changed`, `withdrawn`); `applicationId`, `jobId`, `applicantId`, `status`, `appliedAt` |
+| `user.events` | auth-service | candidate-service | `userId` | {registered, hr_approved, locked} |
+| `*.DLQ` | Spring Kafka / aiokafka / kafkajs (notification-service) | Admin/ops | – | Event lỗi sau 3 lần retry; notification-service có `npm run dlq:replay` để đẩy lại |
 
 **Event envelope dùng chung:**
 
@@ -623,10 +637,16 @@ erDiagram
                   float match_score
                   timestamptz applied_at }
     NOTIFICATION { uuid id PK
-                   uuid user_id
+                   uuid recipient_id
                    string type
+                   string title
+                   string body
+                   string entity_type
+                   uuid entity_id
                    jsonb data
-                   bool read }
+                   uuid source_event_id
+                   timestamptz read_at
+                   timestamptz created_at }
 ```
 
 > Các service khác nhau ở các database khác nhau, nên quan hệ giữa chúng chỉ là **logical** (lưu id), không có FK vật lý.
@@ -819,7 +839,7 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 ### - [ ] Phase 6: Application và Notification
 - [ ] application-service: apply, chống apply trùng, `job_snapshot` read-model, state machine, lịch sử trạng thái
 - [ ] Lưu `matchScore` khi apply; HR sắp xếp ứng viên theo điểm
-- [ ] notification-service: consumer, lưu DB, WebSocket STOMP, đánh dấu đã đọc
+- [x] notification-service: consumer, lưu DB, WebSocket, đánh dấu đã đọc *(Node.js + Express; HR nhận thông báo khi có người apply qua gateway ~2s, phần lớn do outbox của user-cv quét 2s; thông báo cho ứng viên khi HR đổi trạng thái chờ user-cv phát event)*
 - **DoD:** User apply thì HR nhận thông báo realtime < 2s; HR đổi trạng thái thì User nhận thông báo.
 
 ### - [ ] Phase 7: Frontend
