@@ -81,5 +81,5 @@ class CvSnapshot(CvContent):
     updated_at: AwareDatetime
     # id tham chiếu bên user-cv (bảng position, location riêng của user-cv), lưu lại để tra cứu
     position_id: int | None = None
-    work_location_id: int | None = None
+    work_location_id: int | str | None = None
     edu_level: str | None = None

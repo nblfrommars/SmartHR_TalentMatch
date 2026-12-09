@@ -182,7 +182,7 @@ class CvProfileData(CamelModel):
 
     user_id: str
     position_id: int | None = None
-    work_location_id: int | None = None
+    work_location_id: int | str | None = None
     cv_attachment_id: str | None = None
     summary: str | None = None
     edu_level: EduLevel | None = None

@@ -22,6 +22,9 @@ services:
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AUTH_ISSUER_URI: https://auth.${DOMAIN:?Set DOMAIN}/realms/smarthr
+      AUTH_JWK_SET_URI: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
+      APP_CORS_ALLOWED_ORIGINS: https://${DOMAIN}
     networks: [smarthr-net]
 
   user-service:
