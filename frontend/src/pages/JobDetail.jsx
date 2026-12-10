@@ -15,6 +15,7 @@ import {
   WORK_MODE_LABELS,
   buildLabel,
   daysLeft,
+  isExpired,
   deadlineLabel,
   formatDate,
   formatDateTime,
@@ -123,7 +124,8 @@ function ApplyPanel({ job }) {
     );
   }
 
-  const expired = (daysLeft(job.deadline) ?? 0) < 0;
+  // So thời điểm chính xác: daysLeft làm tròn lên nên tin hết hạn trong ngày ra -0, không nhỏ hơn 0
+  const expired = isExpired(job.deadline);
   if (job.status !== "OPEN" || expired) {
     return <p className="text-sm text-zinc-600">Tin tuyển dụng này không còn nhận hồ sơ.</p>;
   }

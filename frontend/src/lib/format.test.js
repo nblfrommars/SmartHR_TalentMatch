@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildLabel, daysLeft, deadlineLabel, formatSalary, toTree } from "./format";
+import { buildLabel, daysLeft, deadlineLabel, formatSalary, isExpired, toTree } from "./format";
 
 describe("formatSalary", () => {
   it("hiển thị khoảng lương theo triệu", () => {
@@ -55,5 +55,22 @@ describe("danh mục cha-con", () => {
     const tree = toTree(list);
     expect(tree.map((node) => node.name)).toEqual(["Đà Nẵng", "Hà Nội"]);
     expect(tree[1].children.map((node) => node.name)).toEqual(["Ba Đình", "Cầu Giấy"]);
+  });
+});
+
+describe("toQuery", () => {
+  it("lặp lại tham số dạng danh sách, bỏ giá trị rỗng", async () => {
+    const { toQuery } = await import("./api");
+    expect(toQuery({ cvId: "c", excludeJobIds: ["a", "", "b"], x: [] })).toBe("?cvId=c&excludeJobIds=a&excludeJobIds=b");
+  });
+});
+
+describe("isExpired", () => {
+  it("tin hết hạn trong ngày vẫn là hết hạn (daysLeft ra -0)", () => {
+    const now = Date.parse("2026-12-10T12:00:00Z");
+    expect(isExpired("2026-12-10T11:00:00Z", now)).toBe(true);
+    expect(Object.is(daysLeft("2026-12-10T11:00:00Z", now), -0)).toBe(true);
+    expect(isExpired("2026-12-10T13:00:00Z", now)).toBe(false);
+    expect(isExpired(null, now)).toBe(false);
   });
 });
