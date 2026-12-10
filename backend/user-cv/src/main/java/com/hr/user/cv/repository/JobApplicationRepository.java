@@ -17,4 +17,10 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<JobApplication> findByJobIdOrderByAppliedAtDesc(UUID jobId);
 
     Optional<JobApplication> findByIdAndApplicantId(UUID id, UUID applicantId);
+
+    Optional<JobApplication> findByJobIdAndApplicantId(UUID jobId, UUID applicantId);
+
+    List<JobApplication> findByJobId(UUID jobId);
+
+    List<JobApplication> findByCvAttachmentId(UUID cvAttachmentId);
 }

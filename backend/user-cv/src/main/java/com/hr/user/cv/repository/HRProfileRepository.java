@@ -13,4 +13,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 @Repository 
-public interface HRProfileRepository extends JpaRepository<HRProfile, UUID> { }
+public interface HRProfileRepository extends JpaRepository<HRProfile, UUID> {
+
+    List<HRProfile> findByVerifiedFalse();
+}

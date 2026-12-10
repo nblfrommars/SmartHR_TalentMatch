@@ -1,8 +1,10 @@
 package com.hr.user.cv.integration;
 
 import java.net.URI;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -15,6 +17,11 @@ import org.springframework.web.client.RestClient;
 
 import lombok.RequiredArgsConstructor;
 
+/**
+ * Gọi Keycloak Admin API bằng service account {@code smarthr-admin-service} (quyền manage-users).
+ * Lỗi HTTP của Keycloak được ném nguyên dạng {@link org.springframework.web.client.RestClientResponseException}
+ * để tầng service quyết định trả mã lỗi nào cho client.
+ */
 @Component
 @RequiredArgsConstructor
 public class KeycloakAdminClient {
@@ -30,22 +37,31 @@ public class KeycloakAdminClient {
     @Value("${keycloak.admin.client-id:smarthr-admin-service}")
     private String clientId;
 
-    @Value("${keycloak.admin.client-secret:smarthr-admin-secret}")
+    // Không có giá trị mặc định: secret phải được cấu hình (KEYCLOAK_ADMIN_CLIENT_SECRET)
+    @Value("${keycloak.admin.client-secret}")
     private String clientSecret;
 
-    public String createUser(String username, String email, String fullName, String password, String role) {
+    /**
+     * Tạo user và gán realm role.
+     *
+     * @param temporaryPassword true: Keycloak bắt đổi mật khẩu ở lần đăng nhập đầu (user do ADMIN tạo)
+     * @param role realm role cần gán; null = chưa gán role nào (HR đang chờ duyệt)
+     * @return id của user trên Keycloak (cũng là {@code sub} trong token)
+     */
+    public String createUser(String username, String email, String fullName, String password,
+            boolean temporaryPassword, String role) {
         String accessToken = getServiceToken();
-        Map<String, Object> user = Map.of(
-                "username", username,
-                "email", email,
-                "emailVerified", true,
-                "enabled", true,
-                "requiredActions", List.of(),
-                "firstName", fullName == null ? "" : fullName,
-                "credentials", List.of(Map.of(
-                        "type", "password",
-                        "value", password,
-                        "temporary", false)));
+        Map<String, Object> user = new LinkedHashMap<>();
+        user.put("username", username);
+        user.put("email", email);
+        user.put("emailVerified", true);
+        user.put("enabled", true);
+        user.put("requiredActions", temporaryPassword ? List.of("UPDATE_PASSWORD") : List.of());
+        user.put("firstName", fullName == null ? "" : fullName);
+        user.put("credentials", List.of(Map.of(
+                "type", "password",
+                "value", password,
+                "temporary", temporaryPassword)));
 
         URI location = restClientBuilder.build()
                 .post()
@@ -63,8 +79,26 @@ public class KeycloakAdminClient {
         }
 
         String userId = location.getPath().substring(location.getPath().lastIndexOf('/') + 1);
-        assignRealmRole(accessToken, userId, role);
+        if (role != null) {
+            assignRealmRole(accessToken, userId, role);
+        }
         return userId;
+    }
+
+    public void assignRealmRole(String userId, String roleName) {
+        assignRealmRole(getServiceToken(), userId, roleName);
+    }
+
+    /** Khóa / mở khóa đăng nhập. Token đã cấp vẫn dùng được tới khi hết hạn (tối đa vài phút). */
+    public void setEnabled(String userId, boolean enabled) {
+        restClientBuilder.build()
+                .put()
+                .uri(baseUrl + "/admin/realms/{realm}/users/{userId}", realm, userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getServiceToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("enabled", enabled))
+                .retrieve()
+                .toBodilessEntity();
     }
 
     public void deleteUser(String userId) {
@@ -111,7 +145,7 @@ public class KeycloakAdminClient {
                 .uri(baseUrl + "/admin/realms/{realm}/users/{userId}/role-mappings/realm", realm, userId)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(List.of(role))
+                .body(new ArrayList<>(List.of(role)))
                 .retrieve()
                 .toBodilessEntity();
     }

@@ -12,6 +12,9 @@ public class JobApplicationResponse {
     private UUID id;
     private UUID jobId;
     private UUID applicantId;
+    /** Tên và email ứng viên: HR cần để liên hệ. */
+    private String applicantName;
+    private String applicantEmail;
     private UUID cvAttachmentId;
     private String coverLetter;
     private ApplicationStatus status;
