@@ -7,6 +7,7 @@ import { ButtonLink } from "../components/Form";
 import { Empty, ErrorBox, Loading } from "../components/PageState";
 import { aiApi, scorePercent, scoreTone } from "../lib/aiApi";
 import { ApiError } from "../lib/api";
+import { applicationApi } from "../lib/applicationApi";
 
 function loadError(error) {
   if (error instanceof ApiError && error.status === 404) return "cv";
@@ -36,8 +37,16 @@ export default function MyRecommendations() {
   useEffect(() => {
     if (!user?.id) return undefined;
     let active = true;
-    aiApi
-      .recommendJobs(user.id, getToken)
+    // Bỏ các tin đã ứng tuyển (đơn chưa rút) khỏi gợi ý. Không lấy được danh sách đơn thì vẫn gợi ý bình thường
+    applicationApi
+      .mine(getToken)
+      .then((apps) =>
+        (Array.isArray(apps) ? apps : apps?.content || [])
+          .filter((app) => app.status !== "WITHDRAWN")
+          .map((app) => app.jobId),
+      )
+      .catch(() => [])
+      .then((excludeJobIds) => aiApi.recommendJobs(user.id, getToken, { excludeJobIds }))
       .then((data) => active && setState({ loading: false, error: null, data }))
       .catch((error) => active && setState({ loading: false, error, data: null }));
     return () => {

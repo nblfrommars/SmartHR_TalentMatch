@@ -112,6 +112,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
         return applications.stream()
                 .map(application -> toResponse(application, applicants.get(application.getApplicantId())))
+                .map(JobApplicationServiceImpl::hideWithdrawnDetails)
                 .toList();
     }
 
@@ -159,7 +160,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Override
     @Transactional(readOnly = true)
     public boolean hrCanViewAttachment(UUID hrId, UUID attachmentId, String bearerToken) {
+        // Đơn đã rút không còn cho HR xem file CV
         for (UUID jobId : applicationRepository.findByCvAttachmentId(attachmentId).stream()
+                .filter(application -> application.getStatus() != ApplicationStatus.WITHDRAWN)
                 .map(JobApplication::getJobId).distinct().toList()) {
             try {
                 JobServiceClient.JobSnapshot job = jobServiceClient.getJob(jobId, bearerToken);
@@ -225,6 +228,19 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                 applicantName(applicant), application.getCvAttachmentId(), application.getCoverLetter(),
                 application.getStatus(), previousStatus, application.getAppliedAt(), application.getUpdatedAt(),
                 invitationId);
+    }
+
+    /**
+     * Ứng viên đã rút đơn: HR chỉ còn thấy tên và trạng thái, không còn email, thư giới thiệu và file CV.
+     * Ứng viên nộp lại thì thấy lại như thường.
+     */
+    private static JobApplicationResponse hideWithdrawnDetails(JobApplicationResponse response) {
+        if (response.getStatus() == ApplicationStatus.WITHDRAWN) {
+            response.setApplicantEmail(null);
+            response.setCoverLetter(null);
+            response.setCvAttachmentId(null);
+        }
+        return response;
     }
 
     private static String applicantName(User applicant) {

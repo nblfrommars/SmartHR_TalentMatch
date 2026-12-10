@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -61,6 +62,18 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleOptimisticLock(OptimisticLockingFailureException ex,
             HttpServletRequest req) {
         return build(HttpStatus.CONFLICT, "The resource was modified concurrently, please retry", req, List.of());
+    }
+
+    /**
+     * Vi phạm ràng buộc DB (trùng khóa, chuỗi quá dài so với cột...): lỗi do dữ liệu gửi lên, không phải lỗi
+     * máy chủ. Trước đây thành 500. Không trả chi tiết SQL cho client, chỉ ghi log.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex,
+            HttpServletRequest req) {
+        log.warn("Vi phạm ràng buộc dữ liệu tại {}: {}", req.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "The data conflicts with existing data or violates a constraint", req,
+                List.of());
     }
 
     /**

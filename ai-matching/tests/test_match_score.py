@@ -78,10 +78,69 @@ async def test_not_indexed_is_404(http):
     assert (await score(client, "job-java", cv_id="cv-x")).status_code == 404
 
 
+HR = {"X-User-Id": "hr-1", "X-User-Role": "HR"}
+OWN = {"X-User-Id": USER_ID, "X-User-Role": "USER"}
+
+
 async def test_permissions(http):
-    client, _ = http
-    assert (await score(client, "job-java", {"X-User-Id": "hr-1", "X-User-Role": "HR"})).is_success
-    own = {"X-User-Id": USER_ID, "X-User-Role": "USER"}
-    assert (await score(client, "job-java", own)).is_success
+    client, container = http
+    # CV chưa cho phép tìm thấy: HR không chấm được (404, không lộ CV có tồn tại hay không)
+    assert (await score(client, "job-java", HR)).status_code == 404
+    await container.indexer.set_cv_searchable(USER_ID, True)
+    body = (await score(client, "job-java", HR)).json()
+    assert body["explanationForRecruiter"]["matchSummary"].startswith("Ứng viên có")
+
+    assert (await score(client, "job-java", OWN)).is_success
     other = {"X-User-Id": "someone-else", "X-User-Role": "USER"}
     assert (await score(client, "job-java", other)).status_code == 403
+
+
+async def test_candidate_does_not_see_recruiter_view_or_bonus_skills(http):
+    client, container = http
+    await container.events.handle_job(
+        JobEvent.model_validate(
+            job_envelope(
+                "job.created",
+                make_job_res(
+                    "job-bonus",
+                    skills=[
+                        {"skill": "Java", "mustHave": True, "required": True},
+                        {"skill": "Docker", "mustHave": False, "required": False},
+                    ],
+                ),
+            )
+        )
+    )
+    body = (await score(client, "job-bonus", OWN)).json()
+    assert body["explanationForRecruiter"] is None
+    assert body["explanationForCandidate"]["niceToHaveMatched"] == []
+    assert "cộng điểm" not in body["explanationForCandidate"]["matchSummary"]
+    # HR vẫn thấy kỹ năng Điểm cộng ứng viên có
+    await container.indexer.set_cv_searchable(USER_ID, True)
+    recruiter = (await score(client, "job-bonus", HR)).json()["explanationForRecruiter"]
+    assert recruiter["niceToHaveMatched"] == ["docker"]
+
+
+async def test_candidate_cannot_score_closed_or_expired_job(http):
+    client, container = http
+    for job_id, overrides in (
+        ("job-closed", {"status": "CLOSED"}),
+        ("job-expired", {"deadline": "2020-01-01T00:00:00Z"}),
+    ):
+        await container.events.handle_job(
+            JobEvent.model_validate(job_envelope("job.created", make_job_res(job_id, **overrides)))
+        )
+        assert (await score(client, job_id, OWN)).status_code == 404
+        # Lời gọi nội bộ / ADMIN vẫn chấm được
+        assert (await score(client, job_id)).is_success
+
+
+async def test_hr_cannot_score_job_without_known_owner(http):
+    client, container = http
+    await container.events.handle_job(
+        JobEvent.model_validate(
+            job_envelope("job.created", make_job_res("job-old", createdBy=None))
+        )
+    )
+    await container.indexer.set_cv_searchable(USER_ID, True)
+    assert (await score(client, "job-old", HR)).status_code == 403

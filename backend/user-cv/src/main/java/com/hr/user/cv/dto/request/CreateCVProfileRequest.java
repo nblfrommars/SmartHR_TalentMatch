@@ -30,5 +30,6 @@ public class CreateCVProfileRequest {
     private String education;
 
     @Valid
+    @Size(max = 50, message = "Tối đa 50 kỹ năng")
     private List<CVSkillRequest> skills = new ArrayList<>();
 }

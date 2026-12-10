@@ -4,7 +4,19 @@ notification-service viết bằng Node nên **không dùng được `common-lib
 bằng tay trong `src/kafka/`. Ai đổi `EventEnvelope`, `JobRes` hoặc `JobApplicationEventData` thì báo người làm
 notification-service, nếu không event sẽ rơi vào DLQ.
 
-Consumer group: `notification-service`, đọc từ đầu topic ở lần chạy đầu (`fromBeginning`).
+Mỗi topic một consumer group, để event chờ thử lại ở topic này không chặn topic kia:
+
+| Topic | Consumer group |
+|---|---|
+| `job.events` | `notification-service` |
+| `job.application.events` | `notification-service-applications` |
+
+Trước đây một consumer đọc cả 2 topic tuần tự: `job_application.created` đến trước `job.created` thì handler chờ thử
+lại (~36 giây) và chặn luôn `job.events`, tức chặn chính snapshot nó đang chờ, nên message chắc chắn vào DLQ.
+
+Lần đầu chạy (`fromBeginning`), group mới chưa có offset thì chép offset group cũ đã commit cho
+`job.application.events`, để đọc tiếp đúng chỗ thay vì đọc lại cả lịch sử. Thông báo không bị tạo trùng nhờ unique
+theo eventId + người nhận.
 
 ## Envelope chung
 

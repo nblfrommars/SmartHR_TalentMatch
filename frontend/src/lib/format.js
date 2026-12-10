@@ -113,6 +113,11 @@ export function daysLeft(deadline, now = Date.now()) {
   return Math.ceil((time - now) / 86_400_000);
 }
 
+/** Tin đã quá hạn (so đúng thời điểm, không làm tròn theo ngày như daysLeft). */
+export function isExpired(deadline, now = Date.now()) {
+  return Boolean(deadline) && Date.parse(deadline) <= now;
+}
+
 export function deadlineLabel(deadline, now = Date.now()) {
   const days = daysLeft(deadline, now);
   if (days === null) return "";

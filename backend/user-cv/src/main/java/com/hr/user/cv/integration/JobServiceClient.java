@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -26,7 +27,7 @@ public class JobServiceClient {
 
     private final RestClient restClient;
 
-    private volatile Set<UUID> locationIds = Set.of();
+    private volatile Map<UUID, String> locationNames = Map.of();
     private volatile Instant locationsLoadedAt = Instant.EPOCH;
 
     public JobServiceClient(@Value("${job-service.base-url}") String baseUrl) {
@@ -54,10 +55,25 @@ public class JobServiceClient {
     /** Id có trong danh mục địa điểm của job-service ({@code GET /api/v1/jobs/locations}). */
     public boolean locationExists(UUID locationId) {
         if (Duration.between(locationsLoadedAt, Instant.now()).compareTo(LOCATION_CACHE_TTL) > 0
-                || !locationIds.contains(locationId)) {
+                || !locationNames.containsKey(locationId)) {
             reloadLocations();
         }
-        return locationIds.contains(locationId);
+        return locationNames.containsKey(locationId);
+    }
+
+    /**
+     * Tên địa điểm (gửi kèm event CV để ai-matching lọc ứng viên theo địa điểm). Không lấy được thì null:
+     * không làm hỏng việc lưu CV.
+     */
+    public String locationName(UUID locationId) {
+        if (locationId == null) {
+            return null;
+        }
+        try {
+            return locationExists(locationId) ? locationNames.get(locationId) : null;
+        } catch (ResponseStatusException ex) {
+            return locationNames.get(locationId);
+        }
     }
 
     private synchronized void reloadLocations() {
@@ -66,8 +82,10 @@ public class JobServiceClient {
                     .uri("/api/v1/jobs/locations")
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<LocationItem>>() {});
-            locationIds = items == null ? Set.of()
-                    : items.stream().map(LocationItem::getId).collect(Collectors.toUnmodifiableSet());
+            locationNames = items == null ? Map.of()
+                    : items.stream().filter(item -> item.getId() != null)
+                            .collect(Collectors.toUnmodifiableMap(LocationItem::getId,
+                                    item -> item.getName() == null ? "" : item.getName(), (a, b) -> a));
             locationsLoadedAt = Instant.now();
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to load locations from job-service", ex);

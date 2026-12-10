@@ -16,6 +16,7 @@ KHÔNG được mở cổng ai-matching ra Internet: mọi request từ ngoài p
 """
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from enum import StrEnum
 from functools import lru_cache
 from typing import Annotated
@@ -125,13 +126,15 @@ async def ensure_job_access(identity: Identity, container: Container, job_id: st
     """HR chỉ được tìm / chấm ứng viên cho job do chính mình đăng.
 
     ADMIN và lời gọi nội bộ thì được tất cả. Job chưa index thì cho qua để endpoint trả 404 như cũ.
-    Job index từ event cũ (chưa có `created_by`) cũng cho qua, tới khi job được cập nhật.
+    Job index từ event cũ (chưa có `created_by`) thì không xác định được chủ tin: từ chối, tới khi
+    job được cập nhật (job.updated gửi lại createdBy).
     """
     if identity.internal or identity.role != Role.HR:
         return
     payload = await container.store.get_payload(Kind.JOB, job_id)
-    owner = payload.get("created_by") if payload is not None else None
-    if owner is not None and owner != identity.user_id:
+    if payload is None:
+        return
+    if payload.get("created_by") != identity.user_id:
         raise HTTPException(
             status_code=403, detail="Bạn chỉ dùng được chức năng này cho tin do mình đăng"
         )
@@ -148,3 +151,27 @@ async def ensure_cv_access(identity: Identity, container: Container, cv_id: str)
     owner = payload.get("user_id") if payload is not None else cv_id
     if owner != identity.user_id:
         raise HTTPException(status_code=403, detail="Bạn không có quyền dùng CV này")
+
+
+async def ensure_cv_searchable(container: Container, cv_id: str) -> None:
+    """HR chỉ chấm điểm được CV mà ứng viên cho phép nhà tuyển dụng tìm thấy.
+
+    CV ẩn hay không tồn tại đều trả 404, để không lộ CV nào có thật.
+    """
+    payload = await container.store.get_payload(Kind.CV, cv_id)
+    if payload is None or payload.get("searchable") is not True:
+        raise HTTPException(status_code=404, detail="Không tìm thấy CV")
+
+
+async def ensure_job_public(container: Container, job_id: str) -> None:
+    """Ứng viên chỉ chấm điểm được job đang mở và chưa hết hạn (như job-service công khai).
+
+    Job chưa index thì cho qua để endpoint trả 404 như cũ.
+    """
+    payload = await container.store.get_payload(Kind.JOB, job_id)
+    if payload is None:
+        return
+    deadline = payload.get("deadline_ts")
+    expired = deadline is not None and datetime.fromisoformat(deadline) <= datetime.now(UTC)
+    if payload.get("status") != "OPEN" or expired:
+        raise HTTPException(status_code=404, detail="Tin tuyển dụng không còn nhận hồ sơ")

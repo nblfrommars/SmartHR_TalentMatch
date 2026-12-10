@@ -210,6 +210,36 @@ class JobServiceIntegrationTest {
     }
 
     @Test
+    void bonusSkillsAndCreatorAreHiddenFromEveryoneButTheOwner() throws Exception {
+        Map<String, Object> body = jobBody("Bonus skills", List.of(
+                Map.of("skill", "Java", "mustHave", true),
+                Map.of("skill", "Spring"),
+                Map.of("skill", "Kubernetes", "mustHave", false, "required", false)));
+        String id = objectMapper.readTree(mvc.perform(post("/api/v1/jobs").with(hr())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(get("/api/v1/jobs/" + id))
+                .andExpect(jsonPath("$.skills.length()").value(2))
+                .andExpect(jsonPath("$.skills[?(@.skill == 'Kubernetes')]").isEmpty())
+                .andExpect(jsonPath("$.createdBy").doesNotExist());
+        mvc.perform(get("/api/v1/jobs/" + id).with(asUser("HR", UUID.randomUUID())))
+                .andExpect(jsonPath("$.skills.length()").value(2))
+                .andExpect(jsonPath("$.createdBy").doesNotExist());
+        mvc.perform(get("/api/v1/jobs").param("keyword", "Bonus"))
+                .andExpect(jsonPath("$.content[0].skills.length()").value(2))
+                .andExpect(jsonPath("$.content[0].createdBy").doesNotExist());
+        // Chủ tin thấy đủ
+        mvc.perform(get("/api/v1/jobs/" + id).with(hr()))
+                .andExpect(jsonPath("$.skills.length()").value(3))
+                .andExpect(jsonPath("$.createdBy").value(userId.toString()));
+        // Event vẫn gửi bản đầy đủ (ai-matching cần kỹ năng Điểm cộng để chấm điểm, notification cần createdBy)
+        JsonNode event = objectMapper.readTree(outboxRepo.findAll().get(0).getPayload());
+        assertThat(event.at("/data/skills").size()).isEqualTo(3);
+        assertThat(event.at("/data/createdBy").asText()).isEqualTo(userId.toString());
+    }
+
+    @Test
     void closedJobIsHiddenFromOthersButVisibleToItsOwner() throws Exception {
         String id = createJob("Hidden soon", skills("java")).get("id").asText();
         mvc.perform(patch("/api/v1/jobs/" + id + "/close").with(hr())).andExpect(status().isNoContent());

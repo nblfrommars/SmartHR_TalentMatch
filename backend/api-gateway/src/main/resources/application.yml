@@ -1,5 +1,9 @@
 server:
   port: 8080
+  # Chạy sau reverse proxy (Nginx, Ingress...) thì đặt FORWARD_HEADERS_STRATEGY=framework để rate limit theo IP
+  # thật của client (X-Forwarded-For) thay vì IP của proxy. Không có proxy thì giữ none: header do client tự gửi
+  # không được tin.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 spring:
   application:
@@ -48,10 +52,22 @@ spring:
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
             - Path=/api/v1/users/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
         - id: user-service-cv
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
             - Path=/api/v1/cvs/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 5
+                redis-rate-limiter.burstCapacity: 10
         - id: user-service-attachments
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
@@ -66,10 +82,22 @@ spring:
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
             - Path=/api/v1/applications/**,/api/v1/invitations/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
         - id: user-service-master-data
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
             - Path=/api/v1/positions/**,/api/v1/locations/**,/api/v1/skills/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
         - id: ai-matching-internal
           uri: no://op
           predicates:
@@ -102,6 +130,12 @@ spring:
           uri: ${NOTIFICATION_SERVICE_URL:http://notification-service:8084}
           predicates:
             - Path=/api/v1/notifications/**
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 20
+                redis-rate-limiter.burstCapacity: 40
         # WebSocket: trình duyệt không gửi được header Authorization khi mở WebSocket nên route này
         # được permitAll trong SecurityConfig; notification-service tự verify token trong message đầu tiên
         # {"type":"auth","token"} (token không nằm trên URL)
@@ -109,6 +143,12 @@ spring:
           uri: ${NOTIFICATION_SERVICE_WS_URL:ws://notification-service:8084}
           predicates:
             - Path=/ws/notifications
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@userOrIpKeyResolver}"
+                redis-rate-limiter.replenishRate: 2
+                redis-rate-limiter.burstCapacity: 10
 
 management:
   endpoints:
