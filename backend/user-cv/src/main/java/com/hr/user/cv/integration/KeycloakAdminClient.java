@@ -80,7 +80,17 @@ public class KeycloakAdminClient {
 
         String userId = location.getPath().substring(location.getPath().lastIndexOf('/') + 1);
         if (role != null) {
-            assignRealmRole(accessToken, userId, role);
+            try {
+                assignRealmRole(accessToken, userId, role);
+            } catch (RuntimeException ex) {
+                // Gán role lỗi: xóa user vừa tạo, nếu không username / email bị giữ mãi (đăng ký lại báo trùng)
+                try {
+                    deleteUser(userId);
+                } catch (RuntimeException cleanup) {
+                    ex.addSuppressed(cleanup);
+                }
+                throw ex;
+            }
         }
         return userId;
     }
@@ -97,6 +107,16 @@ public class KeycloakAdminClient {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + getServiceToken())
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("enabled", enabled))
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /** Hủy mọi phiên đăng nhập (refresh token) của user: không lấy được access token mới nữa. */
+    public void logout(String userId) {
+        restClientBuilder.build()
+                .post()
+                .uri(baseUrl + "/admin/realms/{realm}/users/{userId}/logout", realm, userId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getServiceToken())
                 .retrieve()
                 .toBodilessEntity();
     }

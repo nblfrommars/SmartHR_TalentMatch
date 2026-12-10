@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import com.hr.user.cv.entity.JobApplication;
+import com.hr.user.cv.enums.ApplicationStatus;
 
 public interface JobApplicationRepository extends JpaRepository<JobApplication, UUID> {
 
@@ -23,4 +24,7 @@ public interface JobApplicationRepository extends JpaRepository<JobApplication, 
     List<JobApplication> findByJobId(UUID jobId);
 
     List<JobApplication> findByCvAttachmentId(UUID cvAttachmentId);
+
+    /** File CV còn được dùng trong một đơn chưa rút (HR vẫn cần xem). */
+    boolean existsByCvAttachmentIdAndStatusNot(UUID cvAttachmentId, ApplicationStatus status);
 }

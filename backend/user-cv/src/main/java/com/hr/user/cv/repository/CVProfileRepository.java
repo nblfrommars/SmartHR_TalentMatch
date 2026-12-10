@@ -19,6 +19,8 @@ import java.util.UUID;
 
 @Repository 
 public interface CVProfileRepository extends JpaRepository<CVProfile, UUID>{
+
+    boolean existsByCvAttachmentIdOrImageAttachmentId(UUID cvAttachmentId, UUID imageAttachmentId);
     @Query(value = "select * from cv_profile left join user on cv_profile.user_id = user.id " + 
         "where user.is_active = 1", nativeQuery = true)
     List<CVProfile> findAllActive();
