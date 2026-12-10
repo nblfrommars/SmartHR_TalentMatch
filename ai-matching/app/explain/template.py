@@ -22,7 +22,7 @@ class Explanation(BaseModel):
     source: Literal["template", "llm"] = "template"
 
 
-def _skill_sentence(subject: str, skills: SkillMatch) -> str:
+def _skill_sentence(subject: str, skills: SkillMatch, *, include_nice: bool = True) -> str:
     total = len(skills.matched) + len(skills.missing)
     if total == 0:
         return "Job không yêu cầu kỹ năng bắt buộc cụ thể."
@@ -32,7 +32,7 @@ def _skill_sentence(subject: str, skills: SkillMatch) -> str:
     sentence += "."
     if skills.missing:
         sentence += f" Còn thiếu: {', '.join(skills.missing)}."
-    if skills.nice_matched:
+    if include_nice and skills.nice_matched:
         sentence += f" Có thêm kỹ năng cộng điểm: {', '.join(skills.nice_matched)}."
     return sentence
 
@@ -51,8 +51,11 @@ def _fit_notes(breakdown: Breakdown) -> list[str]:
 
 
 def explain_for_candidate(skills: SkillMatch, breakdown: Breakdown) -> Explanation:
-    """Giải thích cho User: vì sao job này được gợi ý."""
-    summary = " ".join([_skill_sentence("Bạn", skills), *_fit_notes(breakdown)])
+    """Giải thích cho User: vì sao job này được gợi ý.
+
+    Kỹ năng "Điểm cộng" (nice-to-have) là tiêu chí ngầm của HR: không nhắc tới với ứng viên.
+    """
+    summary = " ".join([_skill_sentence("Bạn", skills, include_nice=False), *_fit_notes(breakdown)])
     suggestion = (
         f"Bổ sung kinh nghiệm hoặc dự án có dùng {', '.join(skills.missing[:3])}."
         if skills.missing
@@ -62,7 +65,7 @@ def explain_for_candidate(skills: SkillMatch, breakdown: Breakdown) -> Explanati
         match_summary=summary,
         matched_skills=skills.matched,
         missing_skills=skills.missing,
-        nice_to_have_matched=skills.nice_matched,
+        nice_to_have_matched=[],
         suggestion=suggestion,
     )
 

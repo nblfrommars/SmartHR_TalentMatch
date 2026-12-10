@@ -125,3 +125,12 @@ async def test_no_cache_without_redis():
         assert container.rec_cache is None
     finally:
         await container.close()
+
+
+async def test_result_computed_before_invalidation_is_not_served_after_it():
+    """Key lấy trước khi tính: có job đổi trong lúc tính thì kết quả cũ không được đọc lại."""
+    cache = RecommendationCache(FakeAsyncRedis())
+    key = await cache.key("cv-1", {"limit": 10})
+    await cache.invalidate_all()  # job bị xóa trong lúc đang tính gợi ý
+    await cache.set_by_key(key, {"items": ["job-da-xoa"]})
+    assert await cache.get("cv-1", {"limit": 10}) is None

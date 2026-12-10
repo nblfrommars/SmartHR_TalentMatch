@@ -12,7 +12,14 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import Field
 
-from app.api.auth import IdentityDep, Role, ensure_cv_access, ensure_job_access
+from app.api.auth import (
+    IdentityDep,
+    Role,
+    ensure_cv_access,
+    ensure_cv_searchable,
+    ensure_job_access,
+    ensure_job_public,
+)
 from app.core.container import Container, get_container
 from app.explain.llm import facts_for
 from app.explain.template import Explanation
@@ -82,12 +89,27 @@ class CandidateMatches(CamelModel):
     items: list[CandidateMatch]
 
 
-# Chỉ dùng để kiểm tra quyền, không trả cho ứng viên (mã HR đăng tin)
-_PRIVATE_JOB_FIELDS = ("created_by",)
+# Không trả cho ứng viên: mã HR đăng tin (chỉ dùng kiểm tra quyền) và kỹ năng "Điểm cộng"
+# (tiêu chí ngầm, chỉ HR chủ tin thấy)
+_PRIVATE_JOB_FIELDS = ("created_by", "nice_skills")
 
 
 def _public_job(payload: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in payload.items() if k not in _PRIVATE_JOB_FIELDS}
+
+
+def _drop_closed(result: JobRecommendations, now: datetime) -> JobRecommendations:
+    """Kết quả lấy từ cache (tối đa 10 phút): bỏ job đã hết hạn trong lúc đó.
+
+    Job hết hạn chỉ được đóng (và cache bị vô hiệu) khi job-service quét lần tới, nên phải tự lọc.
+    """
+
+    def open_now(item: JobRecommendation) -> bool:
+        deadline = item.job.get("deadline_ts")
+        return deadline is None or datetime.fromisoformat(deadline) > now
+
+    result.items = [item for item in result.items if open_now(item)]
+    return result
 
 
 def _breakdown(match: Match) -> ScoreBreakdown:
@@ -134,9 +156,10 @@ async def recommend_jobs(
         "industryId": industry_id,
         "limit": limit,
     }
-    if cache is not None and (cached := await cache.get(cv_id, cache_params)) is not None:
+    cache_key = await cache.key(cv_id, cache_params) if cache is not None else None
+    if cache is not None and (cached := await cache.get_by_key(cache_key)) is not None:
         response.headers["X-Cache"] = "HIT"
-        return JobRecommendations.model_validate(cached)
+        return _drop_closed(JobRecommendations.model_validate(cached), datetime.now(UTC))
     flt = filters.job_filter(
         now=datetime.now(UTC),
         locations=location,
@@ -176,7 +199,7 @@ async def recommend_jobs(
         ],
     )
     if cache is not None:
-        await cache.set(cv_id, cache_params, result_out.model_dump(mode="json"))
+        await cache.set_by_key(cache_key, result_out.model_dump(mode="json"))
         response.headers["X-Cache"] = "MISS"
     return result_out
 
@@ -236,7 +259,8 @@ class MatchScore(CamelModel):
     passed: bool
     breakdown: ScoreBreakdown
     explanation_for_candidate: ExplanationOut
-    explanation_for_recruiter: ExplanationOut
+    # Không trả cho ứng viên (có kỹ năng "Điểm cộng" là tiêu chí ngầm của HR)
+    explanation_for_recruiter: ExplanationOut | None = None
 
 
 @router.get(
@@ -261,12 +285,18 @@ async def match_score(
     identity.require_roles(Role.USER, Role.HR, Role.ADMIN)
     if identity.role == Role.USER:
         await ensure_cv_access(identity, container, cv_id)
+        await ensure_job_public(container, job_id)
     await ensure_job_access(identity, container, job_id)
+    if identity.role == Role.HR:
+        await ensure_cv_searchable(container, cv_id)
     try:
         pair = await container.recommender.match_pair(cv_id, job_id)
     except NotIndexedError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return _match_score(cv_id, job_id, pair)
+    result = _match_score(cv_id, job_id, pair)
+    if identity.role == Role.USER:
+        result.explanation_for_recruiter = None
+    return result
 
 
 def _match_score(cv_id: str, job_id: str, pair: PairScore) -> MatchScore:
