@@ -84,7 +84,24 @@ public class JobServiceImpl implements JobService {
         if (!owner && !publiclyVisible) {
             throw jobNotFound();
         }
-        return jobMapper.toResponse(job);
+        JobRes res = jobMapper.toResponse(job);
+        return owner ? res : publicView(res);
+    }
+
+    /**
+     * Bản công khai của tin (người không phải chủ tin): bỏ kỹ năng "Điểm cộng" (mustHave = false,
+     * required = false, tiêu chí ngầm chỉ HR chủ tin thấy) và bỏ {@code createdBy} (mã tài khoản của HR).
+     * Event job.events vẫn gửi bản đầy đủ cho các service khác.
+     */
+    static JobRes publicView(JobRes res) {
+        res.setCreatedBy(null);
+        if (res.getSkills() != null) {
+            res.setSkills(res.getSkills().stream()
+                    .filter(skill -> Boolean.TRUE.equals(skill.getMustHave())
+                            || !Boolean.FALSE.equals(skill.getRequired()))
+                    .toList());
+        }
+        return res;
     }
 
     @Override
@@ -100,7 +117,7 @@ public class JobServiceImpl implements JobService {
             String companyName, String keyword, Pageable pageable) {
         Specification<Job> spec = JobSpecifications.openAndNotExpired(OffsetDateTime.now())
                 .and(JobSpecifications.filter(industryId, locationId, salaryMin, salaryMax, level, companyName, keyword));
-        return jobRepo.findAll(spec, pageable).map(jobMapper::toResponse);
+        return jobRepo.findAll(spec, pageable).map(job -> publicView(jobMapper.toResponse(job)));
     }
 
     @Override
