@@ -215,6 +215,54 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     }))).rejects.toThrow('status không hợp lệ');
   });
 
+  it('job_invitation.*: báo ứng viên khi được mời / bị hủy, báo HR khi bị từ chối', async () => {
+    const hrId = randomUUID();
+    const candidateId = randomUUID();
+    const invitationId = randomUUID();
+    const base = { invitationId, jobId: randomUUID(), jobTitle: 'Java Backend', hrId, candidateId };
+
+    await handleApplicationEvent(pool, envelope('job_invitation.created', { ...base, message: ' Hẹn bạn tuần sau ' }));
+    let list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(candidateId));
+    expect(list.body.items[0]).toMatchObject({
+      type: 'INVITATION_RECEIVED',
+      body: 'Nhà tuyển dụng mời bạn ứng tuyển vào "Java Backend".',
+      entityType: 'INVITATION',
+      entityId: invitationId,
+      data: { invitationId, jobId: base.jobId, message: 'Hẹn bạn tuần sau' },
+    });
+
+    await handleApplicationEvent(pool, envelope('job_invitation.cancelled', base));
+    list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(candidateId));
+    expect(list.body.items[0]).toMatchObject({ type: 'INVITATION_CANCELLED', data: { message: null } });
+
+    await handleApplicationEvent(pool, envelope('job_invitation.declined', base));
+    list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(hrId));
+    expect(list.body.items).toHaveLength(1);
+    expect(list.body.items[0]).toMatchObject({
+      type: 'INVITATION_DECLINED',
+      body: 'Một ứng viên đã từ chối lời mời ứng tuyển vào "Java Backend".',
+    });
+
+    await expect(handleApplicationEvent(pool, envelope('job_invitation.created', { ...base, hrId: 'x' })))
+      .rejects.toThrow();
+  });
+
+  it('job_application.created từ lời mời: HR được báo ứng viên đã đồng ý', async () => {
+    const job = jobRes();
+    const invitationId = randomUUID();
+    await handleJobEvent(pool, envelope('job.created', job));
+    await handleApplicationEvent(pool, envelope('job_application.created', {
+      applicationId: randomUUID(), jobId: job.id, applicantId: randomUUID(), applicantName: 'Lê C', invitationId,
+    }));
+    const list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(job.createdBy));
+    expect(list.body.items[0]).toMatchObject({
+      type: 'APPLICATION_RECEIVED',
+      title: 'Ứng viên nhận lời mời',
+      body: 'Lê C đã đồng ý lời mời và ứng tuyển vào "Backend Developer".',
+      data: { invitationId },
+    });
+  });
+
   it('job.expired: báo cho HR đã đăng job', async () => {
     const job = jobRes({ status: 'CLOSED', version: 3 });
     await handleJobEvent(pool, envelope('job.expired', job));

@@ -265,8 +265,8 @@ gateway, Keycloak, MinIO dùng `HOST_BIND` (mặc định `127.0.0.1`, đặt `0
 |---------|-------------|----------------|-----------|
 | **api-gateway** | Routing, verify JWT, CORS, rate limit (Redis: theo userId hoặc IP; riêng đăng ký ~3 lần / phút / IP), gắn `X-User-*` và correlation-id, chặn `/api/v1/ai/internal/**` | – | Không có API riêng |
 | **Keycloak** (thay auth-service) | Trang đăng nhập, lưu tài khoản / mật khẩu / role, cấp và refresh token | `keycloak_db` | OIDC: `/realms/smarthr/protocol/openid-connect/*` |
-| **job-service** | CRUD job, tìm kiếm SQL + filter, scheduler đóng job hết hạn (5 phút / lần), danh mục ngành và địa điểm | `jobs`, `job_skills`, `industries`, `locations`, `outbox` | `GET /api/v1/jobs?industryId=&locationId=&salaryMin=&salaryMax=&level=&companyName=&keyword=` (công khai, chỉ job OPEN chưa hết hạn), `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/my` (HR), `POST /api/v1/jobs`, `PUT /api/v1/jobs/{id}`, `PATCH /api/v1/jobs/{id}/close`, `DELETE /api/v1/jobs/{id}` (HR chủ job), `GET /api/v1/jobs/industries`, `GET /api/v1/jobs/locations` |
-| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `position`, `location`, `attachment`, `job_application`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `GET /api/v1/users/hr/pending`, `POST /api/v1/users/{id}/hr/approve`, `POST /api/v1/users/{id}/hr/reject` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url` (chủ file, ADMIN, hoặc HR chủ job mà file được nộp vào), `DELETE /api/v1/attachments/{id}`, `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job), `PATCH /api/v1/applications/{id}/status` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN), `GET /api/v1/skills?q=`, `GET /actuator/health` |
+| **job-service** | CRUD job, tìm kiếm SQL + filter (`keyword` chỉ tìm theo tên tin: không phân biệt dấu, khớp từ đầu một từ, từ khóa ≤ 2 ký tự phải là nguyên từ; công ty lọc riêng bằng `companyName`), scheduler đóng job hết hạn (5 phút / lần), danh mục ngành và địa điểm | `jobs`, `job_skills`, `industries`, `locations`, `outbox` | `GET /api/v1/jobs?industryId=&locationId=&salaryMin=&salaryMax=&level=&companyName=&keyword=` (công khai, chỉ job OPEN chưa hết hạn), `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/my` (HR), `POST /api/v1/jobs`, `PUT /api/v1/jobs/{id}`, `PATCH /api/v1/jobs/{id}/close`, `DELETE /api/v1/jobs/{id}` (HR chủ job), `GET /api/v1/jobs/industries`, `GET /api/v1/jobs/locations` |
+| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, lời mời ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `position`, `location`, `attachment`, `job_application`, `job_invitation`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `GET /api/v1/users/hr/pending`, `POST /api/v1/users/{id}/hr/approve`, `POST /api/v1/users/{id}/hr/reject` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url` (chủ file, ADMIN, hoặc HR chủ job mà file được nộp vào), `DELETE /api/v1/attachments/{id}`, `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job), `PATCH /api/v1/applications/{id}/status` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `POST /api/v1/invitations` (HR mời ứng viên), `DELETE /api/v1/invitations/{id}` (HR hủy), `GET /api/v1/invitations/jobs/{jobId}` (HR chủ job), `GET /api/v1/invitations/me`, `POST /api/v1/invitations/{id}/accept`, `POST /api/v1/invitations/{id}/decline` (ứng viên), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN), `GET /api/v1/skills?q=`, `GET /actuator/health` |
 | **notification-service** (Node.js) | Nhận event qua Kafka, lưu thông báo, đẩy realtime qua WebSocket, đánh dấu đã đọc | `notifications`, `job_snapshots` (read-model từ `job.events`: job nào do HR nào đăng) | `GET /api/v1/notifications?limit=&cursor=`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all`, WS `/ws/notifications` (chi tiết: `notification-service/README.md`) |
 | **ai-matching** (FastAPI) | Parse CV, embedding, đồng bộ Qdrant từ Kafka, hybrid search, giải thích, đánh giá | Qdrant `jobs`, `candidates`; Redis DB 1 | `GET /api/v1/ai/recommendations/jobs?cvId=` (USER; `cvId` = `userId`), `GET /api/v1/ai/search/candidates?jobId=` (HR), `POST /api/v1/ai/search/candidates/query` (HR, truy vấn tự do, cần OpenAI), `GET /api/v1/ai/match-score`, `POST /api/v1/ai/cv/parse` (USER, cần OpenAI). `/ai/internal/events/*` chỉ dùng khi test, gateway chặn |
 
@@ -643,6 +643,41 @@ Ngoài ra có `JOB_REMOVED`: HR xóa job thì user-cv (nghe `job.deleted` trên 
 - Ứng viên rút đơn khi đang `APPLIED` / `REVIEWING` / `SHORTLISTED`, phát `job_application.withdrawn`.
 - Đã rút thì nộp lại được: dùng lại đơn cũ, trạng thái về `APPLIED`, phát lại `job_application.created`.
 
+**Lời mời ứng tuyển** (`job_invitation` trong `user_db`): HR mời ứng viên từ trang "Gợi ý ứng viên" (ai-matching).
+
+```mermaid
+sequenceDiagram
+    actor HR
+    actor U as Ứng viên
+    participant UC as user-cv
+    participant K as Kafka
+    participant NS as notification-service
+    HR->>UC: POST /api/v1/invitations {jobId, candidateId, message?}
+    Note over UC: HR chủ tin, tin còn mở, ứng viên cho phép tìm thấy, chưa ứng tuyển
+    UC->>K: job_invitation.created
+    K->>NS: INVITATION_RECEIVED → ứng viên (realtime)
+    alt Ứng viên đồng ý
+        U->>UC: POST /api/v1/invitations/{id}/accept
+        UC->>UC: tạo đơn bằng CV trong hồ sơ, lời mời → ACCEPTED
+        UC->>K: job_application.created (có invitationId)
+        K->>NS: APPLICATION_RECEIVED "Ứng viên nhận lời mời" → HR
+    else Ứng viên từ chối
+        U->>UC: POST /api/v1/invitations/{id}/decline
+        UC->>K: job_invitation.declined
+        K->>NS: INVITATION_DECLINED → HR (không kèm tên ứng viên)
+    else HR hủy khi chưa trả lời
+        HR->>UC: DELETE /api/v1/invitations/{id}
+        UC->>K: job_invitation.cancelled
+        K->>NS: INVITATION_CANCELLED → ứng viên
+    end
+```
+
+- Trạng thái: `PENDING` → `ACCEPTED` / `DECLINED` / `CANCELLED` / `EXPIRED`. Mỗi cặp (tin, ứng viên) một dòng; đã từ chối, hủy
+  hoặc hết hiệu lực thì HR mời lại được (dùng lại dòng cũ).
+- Ứng viên tự nộp đơn khi đang có lời mời chờ thì lời mời cũng chuyển `ACCEPTED`.
+- Tin đóng, hết hạn hoặc bị xóa (`job.closed` / `job.expired` / `job.deleted`): lời mời đang chờ chuyển `EXPIRED`, không gửi thông báo.
+- HR chỉ thấy tên, email ứng viên sau khi ứng viên đồng ý (trong danh sách đơn của tin).
+
 ```mermaid
 stateDiagram-v2
     [*] --> APPLIED: ứng viên apply
@@ -677,7 +712,7 @@ stateDiagram-v2
 |-------|----------|----------|-----|--------------|--------|
 | `job.events` | job-service | ai-matching, notification-service, user-cv (chỉ `job.deleted`) | `jobId` | `job.created`, `job.updated`, `job.closed`, `job.expired`, `job.deleted` | `JobRes` đầy đủ (kể cả khi xóa) |
 | `cv.profile.events` | user-cv (envelope ghi `producer: user-service`) | ai-matching | `userId` | `cv_profile.created`, `cv_profile.updated`, `cv_profile.deleted` | Hồ sơ CV: vị trí, `locationId` (danh mục của job-service), trình độ, tóm tắt, kỹ năng, `searchable`, `cvAttachmentId` (không kèm link file). `deleted` chỉ có `userId` |
-| `job.application.events` | user-cv | notification-service | `applicationId` | `job_application.created`, `job_application.status_changed`, `job_application.withdrawn` | `applicationId`, `jobId`, `applicantId`, `applicantName`, `cvAttachmentId`, `coverLetter`, `status`, `previousStatus`, `appliedAt`, `updatedAt` |
+| `job.application.events` | user-cv | notification-service | `applicationId` / `invitationId` | `job_application.created`, `job_application.status_changed`, `job_application.withdrawn`, `job_invitation.created`, `job_invitation.cancelled`, `job_invitation.declined` | Đơn: `applicationId`, `jobId`, `applicantId`, `applicantName`, `cvAttachmentId`, `coverLetter`, `status`, `previousStatus`, `appliedAt`, `updatedAt`, `invitationId`. Lời mời: `invitationId`, `jobId`, `jobTitle`, `hrId`, `candidateId`, `message`, `status`, `invitedAt` |
 | `<topic>.DLQ` / `<topic>.dlq` | notification-service (`.DLQ`), ai-matching (`.dlq`) | Người vận hành | giữ key gốc | – | Message lỗi sau khi thử lại hết lượt (hoặc message hỏng). notification-service có `npm run dlq:replay` để đẩy lại |
 | `user.events` *(dự kiến)* | – | – | `userId` | registered, hr_approved, locked | Chưa có service nào phát |
 
@@ -808,6 +843,16 @@ erDiagram
                       text cover_letter
                       string status "APPLIED … WITHDRAWN, JOB_REMOVED"
                       timestamptz applied_at }
+    USERS ||--o{ JOB_INVITATION : "được mời"
+    JOB_INVITATION { uuid id PK
+                     uuid job_id "jobs.id ở job_db"
+                     string job_title
+                     uuid hr_id
+                     uuid candidate_id FK
+                     string message "≤ 500 ký tự"
+                     string status "PENDING … EXPIRED"
+                     uuid application_id
+                     timestamptz invited_at }
 ```
 
 Ngoài ra còn `cv_profile_outbox`, `job_application_outbox` (cùng cấu trúc với `outbox` của job-service).

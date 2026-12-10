@@ -7,6 +7,7 @@ export function roleLinks(hasRole) {
       { to: "/me/cv", label: "Hồ sơ CV" },
       { to: "/me/recommendations", label: "Việc làm gợi ý" },
       { to: "/me/applications", label: "Đơn ứng tuyển" },
+      { to: "/me/invitations", label: "Lời mời" },
     );
   }
   if (hasRole("HR")) {

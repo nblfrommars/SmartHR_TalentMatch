@@ -12,6 +12,7 @@ import Login from "../pages/Login";
 import MyApplications from "../pages/MyApplications";
 import MyCv from "../pages/MyCv";
 import MyDashboard from "../pages/MyDashboard";
+import MyInvitations from "../pages/MyInvitations";
 import MyRecommendations from "../pages/MyRecommendations";
 import NotFound from "../pages/NotFound";
 import Notifications from "../pages/Notifications";
@@ -35,6 +36,7 @@ export default function AppRoutes() {
       <Route path="/me/cv" element={guard(["USER"], <MyCv />)} />
       <Route path="/me/applications" element={guard(["USER"], <MyApplications />)} />
       <Route path="/me/recommendations" element={guard(["USER"], <MyRecommendations />)} />
+      <Route path="/me/invitations" element={guard(["USER"], <MyInvitations />)} />
 
       {/* Nhà tuyển dụng */}
       <Route path="/hr/jobs" element={guard(["HR"], <HrJobs />)} />

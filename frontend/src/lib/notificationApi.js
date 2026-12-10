@@ -27,6 +27,11 @@ export function notificationLink(notification) {
       return data.jobId ? `/hr/jobs/${data.jobId}/applicants` : null;
     case "APPLICATION_STATUS_CHANGED":
       return "/me/applications";
+    case "INVITATION_RECEIVED":
+    case "INVITATION_CANCELLED":
+      return "/me/invitations";
+    case "INVITATION_DECLINED":
+      return data.jobId ? `/hr/jobs/${data.jobId}/matches` : null;
     default:
       if (notification?.entityType === "JOB" && notification.entityId) return `/jobs/${notification.entityId}`;
       return null;

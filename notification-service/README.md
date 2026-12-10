@@ -115,10 +115,13 @@ Mới nhất trước. `limit` từ 1 đến 100. Trang sau: truyền `nextCurso
 
 | Type | `entityType` / `entityId` | `data` |
 |---|---|---|
-| `APPLICATION_RECEIVED` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, applicantId, applicantName, appliedAt` |
+| `APPLICATION_RECEIVED` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, applicantId, applicantName, appliedAt, invitationId` (có khi ứng viên đồng ý lời mời) |
 | `APPLICATION_WITHDRAWN` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, applicantId, applicantName` |
 | `APPLICATION_STATUS_CHANGED` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, status, previousStatus` |
 | `JOB_EXPIRED` | `JOB` / jobId | `jobId, jobTitle, deadline` |
+| `INVITATION_RECEIVED` | `INVITATION` / invitationId | `invitationId, jobId, jobTitle, message` |
+| `INVITATION_CANCELLED` | `INVITATION` / invitationId | `invitationId, jobId, jobTitle, message` (null) |
+| `INVITATION_DECLINED` | `INVITATION` / invitationId | `invitationId, jobId, jobTitle, message` (null) |
 
 ### Các API khác
 

@@ -9,7 +9,6 @@ import org.springframework.data.jpa.domain.Specification;
 
 import com.smarthr.job.model.entity.Industry;
 import com.smarthr.job.model.entity.Job;
-import com.smarthr.job.model.entity.JobSkill;
 import com.smarthr.job.model.entity.Location;
 import com.smarthr.job.model.enums.JobLevel;
 import com.smarthr.job.model.enums.JobStatus;
@@ -17,12 +16,11 @@ import com.smarthr.job.model.enums.JobStatus;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
 
 public final class JobSpecifications {
 
     private static final char ESCAPE = '\\';
+    private static final int WHOLE_WORD_MAX_LENGTH = 2;
 
     private JobSpecifications() {
     }
@@ -69,16 +67,12 @@ public final class JobSpecifications {
                 predicates.add(cb.like(cb.lower(root.get("companyName")), pattern, ESCAPE));
             }
             if (keyword != null && !keyword.isBlank()) {
-                String pattern = "%" + escapeLike(keyword.trim().toLowerCase()) + "%";
-                Subquery<Integer> skillMatch = query.subquery(Integer.class);
-                Root<JobSkill> skill = skillMatch.from(JobSkill.class);
-                skillMatch.select(cb.literal(1)).where(
-                        cb.equal(skill.get("job"), root),
-                        cb.like(cb.lower(skill.get("jobSkillId").get("skill")), pattern, ESCAPE));
-                predicates.add(cb.or(
-                        cb.like(cb.lower(root.get("title")), pattern, ESCAPE),
-                        cb.like(cb.lower(root.get("description")), pattern, ESCAPE),
-                        cb.exists(skillMatch)));
+                // Chỉ tìm theo tên tin (xem V5__title_search.sql): không phân biệt dấu, khớp từ đầu một từ.
+                // Từ khóa rất ngắn (AI, Go, QA, C#) phải là nguyên một từ, tránh khớp nhầm vào giữa từ khác.
+                String trimmed = keyword.trim();
+                boolean wholeWord = trimmed.length() <= WHOLE_WORD_MAX_LENGTH;
+                predicates.add(cb.isTrue(cb.function("title_matches", Boolean.class,
+                        root.get("title"), cb.literal(trimmed), cb.literal(wholeWord))));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };
