@@ -1,8 +1,15 @@
 package com.hr.user.cv.service.impl;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,18 +18,19 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.hr.user.cv.dto.request.ApplyJobRequest;
 import com.hr.user.cv.dto.response.JobApplicationResponse;
-import com.hr.user.cv.entity.JobApplication;
 import com.hr.user.cv.entity.Attachment;
 import com.hr.user.cv.entity.CVProfile;
+import com.hr.user.cv.entity.JobApplication;
+import com.hr.user.cv.entity.User;
 import com.hr.user.cv.enums.ApplicationStatus;
 import com.hr.user.cv.enums.UserRole;
 import com.hr.user.cv.event.JobApplicationEventData;
 import com.hr.user.cv.event.JobApplicationEventPublisher;
 import com.hr.user.cv.event.JobApplicationEventType;
 import com.hr.user.cv.integration.JobServiceClient;
-import com.hr.user.cv.repository.JobApplicationRepository;
 import com.hr.user.cv.repository.AttachmentRepository;
 import com.hr.user.cv.repository.CVProfileRepository;
+import com.hr.user.cv.repository.JobApplicationRepository;
 import com.hr.user.cv.repository.UserRepository;
 import com.hr.user.cv.service.JobApplicationService;
 
@@ -31,6 +39,8 @@ import lombok.RequiredArgsConstructor;
 @Service
 @RequiredArgsConstructor
 public class JobApplicationServiceImpl implements JobApplicationService {
+
+    private static final Logger log = LoggerFactory.getLogger(JobApplicationServiceImpl.class);
 
     private final JobApplicationRepository applicationRepository;
     private final UserRepository userRepository;
@@ -42,12 +52,14 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Override
     @Transactional
     public JobApplicationResponse apply(UUID applicantId, UUID jobId, ApplyJobRequest request) {
-        userRepository.findById(applicantId)
+        User applicant = userRepository.findById(applicantId)
                 .filter(user -> user.isActive() && !user.isDeleted() && user.getRole() == UserRole.USER)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Only active USER accounts can apply to jobs"));
 
-        if (applicationRepository.existsByJobIdAndApplicantId(jobId, applicantId)) {
+        // Đã rút đơn thì được nộp lại: dùng lại đúng đơn cũ (một ứng viên chỉ có một đơn cho mỗi job)
+        Optional<JobApplication> existing = applicationRepository.findByJobIdAndApplicantId(jobId, applicantId);
+        if (existing.isPresent() && existing.get().getStatus() != ApplicationStatus.WITHDRAWN) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this job");
         }
 
@@ -55,20 +67,19 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         UUID cvAttachmentId = resolveCvAttachmentId(applicantId, request);
 
-        JobApplication application = new JobApplication();
+        JobApplication application = existing.orElseGet(JobApplication::new);
         application.setJobId(jobId);
         application.setApplicantId(applicantId);
         application.setCvAttachmentId(cvAttachmentId);
         application.setCoverLetter(request == null ? null : request.getCoverLetter());
         application.setStatus(ApplicationStatus.APPLIED);
+        application.setAppliedAt(Instant.now());
 
         try {
-            JobApplication saved = applicationRepository.save(application);
+            JobApplication saved = applicationRepository.saveAndFlush(application);
             eventPublisher.publish(JobApplicationEventType.CREATED, saved.getId(),
-                    new JobApplicationEventData(
-                            saved.getId(), saved.getJobId(), saved.getApplicantId(), saved.getCvAttachmentId(),
-                            saved.getCoverLetter(), saved.getStatus(), saved.getAppliedAt()));
-            return toResponse(saved);
+                    eventData(saved, applicant, null));
+            return toResponse(saved, applicant);
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this job", ex);
         }
@@ -77,26 +88,22 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Override
     @Transactional(readOnly = true)
     public List<JobApplicationResponse> getMyApplications(UUID applicantId) {
+        User applicant = userRepository.findById(applicantId).orElse(null);
         return applicationRepository.findByApplicantIdOrderByAppliedAtDesc(applicantId)
-                .stream().map(this::toResponse).toList();
+                .stream().map(application -> toResponse(application, applicant)).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<JobApplicationResponse> getApplicationsForOwnedJob(UUID hrId, UUID jobId) {
-        userRepository.findById(hrId)
-                .filter(user -> user.isActive() && !user.isDeleted() && user.getRole() == UserRole.HR)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
-                        "Only active HR accounts can view job applicants"));
-
-        JobServiceClient.JobSnapshot job = jobServiceClient.getJob(jobId);
-        if (job.getCreatedBy() == null || !hrId.equals(job.getCreatedBy())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Only the HR who created the job can view its applicants");
-        }
-
-        return applicationRepository.findByJobIdOrderByAppliedAtDesc(jobId)
-                .stream().map(this::toResponse).toList();
+    public List<JobApplicationResponse> getApplicationsForOwnedJob(UUID hrId, UUID jobId, String bearerToken) {
+        requireOwnedJob(hrId, jobId, bearerToken);
+        List<JobApplication> applications = applicationRepository.findByJobIdOrderByAppliedAtDesc(jobId);
+        Map<UUID, User> applicants = userRepository
+                .findAllById(applications.stream().map(JobApplication::getApplicantId).distinct().toList())
+                .stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return applications.stream()
+                .map(application -> toResponse(application, applicants.get(application.getApplicantId())))
+                .toList();
     }
 
     @Override
@@ -104,18 +111,119 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     public void withdraw(UUID applicantId, UUID applicationId) {
         JobApplication application = applicationRepository.findByIdAndApplicantId(applicationId, applicantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
-        if (application.getStatus() != ApplicationStatus.APPLIED
-                && application.getStatus() != ApplicationStatus.REVIEWING) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Application cannot be withdrawn in its current status");
+        ApplicationStatus previous = application.getStatus();
+        if (!previous.withdrawable()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Application cannot be withdrawn in its current status");
         }
         application.setStatus(ApplicationStatus.WITHDRAWN);
+        JobApplication saved = applicationRepository.saveAndFlush(application);
+        eventPublisher.publish(JobApplicationEventType.WITHDRAWN, saved.getId(),
+                eventData(saved, userRepository.findById(applicantId).orElse(null), previous));
     }
 
-    private JobApplicationResponse toResponse(JobApplication application) {
+    @Override
+    @Transactional
+    public JobApplicationResponse updateStatus(UUID hrId, UUID applicationId, ApplicationStatus status,
+            String bearerToken) {
+        JobApplication application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
+        requireOwnedJob(hrId, application.getJobId(), bearerToken);
+
+        ApplicationStatus previous = application.getStatus();
+        if (previous == status) {
+            return toResponse(application, userRepository.findById(application.getApplicantId()).orElse(null));
+        }
+        if (!previous.hrCanMoveTo(status)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Cannot change application status from " + previous + " to " + status);
+        }
+        application.setStatus(status);
+        JobApplication saved = applicationRepository.saveAndFlush(application);
+        User applicant = userRepository.findById(saved.getApplicantId()).orElse(null);
+        eventPublisher.publish(JobApplicationEventType.STATUS_CHANGED, saved.getId(),
+                eventData(saved, applicant, previous));
+        log.info("HR {} chuyển đơn {} từ {} sang {}", hrId, applicationId, previous, status);
+        return toResponse(saved, applicant);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hrCanViewAttachment(UUID hrId, UUID attachmentId, String bearerToken) {
+        for (UUID jobId : applicationRepository.findByCvAttachmentId(attachmentId).stream()
+                .map(JobApplication::getJobId).distinct().toList()) {
+            try {
+                JobServiceClient.JobSnapshot job = jobServiceClient.getJob(jobId, bearerToken);
+                if (hrId.equals(job.getCreatedBy())) {
+                    return true;
+                }
+            } catch (ResponseStatusException ex) {
+                if (ex.getStatusCode().value() != 404) {
+                    throw ex;
+                }
+            }
+        }
+        return false;
+    }
+
+    @Override
+    @Transactional
+    public int onJobDeleted(UUID jobId) {
+        int changed = 0;
+        for (JobApplication application : applicationRepository.findByJobId(jobId)) {
+            ApplicationStatus previous = application.getStatus();
+            if (previous.terminal()) {
+                continue;
+            }
+            application.setStatus(ApplicationStatus.JOB_REMOVED);
+            JobApplication saved = applicationRepository.saveAndFlush(application);
+            eventPublisher.publish(JobApplicationEventType.STATUS_CHANGED, saved.getId(),
+                    eventData(saved, userRepository.findById(saved.getApplicantId()).orElse(null), previous));
+            changed++;
+        }
+        if (changed > 0) {
+            log.info("Job {} đã bị xóa: chuyển {} đơn sang JOB_REMOVED", jobId, changed);
+        }
+        return changed;
+    }
+
+    /** Người gọi phải là HR đang hoạt động và là người tạo job (kiểm tra qua job-service bằng token của HR). */
+    private void requireOwnedJob(UUID hrId, UUID jobId, String bearerToken) {
+        userRepository.findById(hrId)
+                .filter(user -> user.isActive() && !user.isDeleted() && user.getRole() == UserRole.HR)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "Only active HR accounts can manage job applicants"));
+
+        JobServiceClient.JobSnapshot job = jobServiceClient.getJob(jobId, bearerToken);
+        if (job.getCreatedBy() == null || !hrId.equals(job.getCreatedBy())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the HR who created the job can manage its applicants");
+        }
+    }
+
+    private static JobApplicationEventData eventData(JobApplication application, User applicant,
+            ApplicationStatus previousStatus) {
+        return new JobApplicationEventData(
+                application.getId(), application.getJobId(), application.getApplicantId(),
+                applicantName(applicant), application.getCvAttachmentId(), application.getCoverLetter(),
+                application.getStatus(), previousStatus, application.getAppliedAt(), application.getUpdatedAt());
+    }
+
+    private static String applicantName(User applicant) {
+        if (applicant == null) {
+            return null;
+        }
+        String fullName = applicant.getFullName();
+        return fullName == null || fullName.isBlank() ? applicant.getUserName() : fullName.trim();
+    }
+
+    private JobApplicationResponse toResponse(JobApplication application, User applicant) {
         JobApplicationResponse response = new JobApplicationResponse();
         response.setId(application.getId());
         response.setJobId(application.getJobId());
         response.setApplicantId(application.getApplicantId());
+        response.setApplicantName(applicantName(applicant));
+        response.setApplicantEmail(applicant == null ? null : applicant.getEmail());
         response.setCvAttachmentId(application.getCvAttachmentId());
         response.setCoverLetter(application.getCoverLetter());
         response.setStatus(application.getStatus());
@@ -125,8 +233,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     }
 
     private UUID resolveCvAttachmentId(UUID applicantId, ApplyJobRequest request) {
-        UUID requestedAttachmentId = request == null ? null : request.getCvAttachmentId();
-        UUID cvAttachmentId = requestedAttachmentId;
+        UUID cvAttachmentId = request == null ? null : request.getCvAttachmentId();
 
         if (cvAttachmentId == null) {
             cvAttachmentId = cvProfileRepository.findById(applicantId)

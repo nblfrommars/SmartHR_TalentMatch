@@ -24,8 +24,17 @@ public class CVProfile {
     @Column(name = "position_id")
     private Long positionId;
 
+    /** Danh mục địa điểm cũ của user-cv (id số). Giữ để tương thích, CV mới dùng {@link #locationId}. */
     @Column(name = "work_location_id")
     private Long workLocationId;
+
+    /** Id địa điểm trong danh mục của job-service ({@code GET /api/v1/jobs/locations}), cùng loại với job. */
+    @Column(name = "location_id")
+    private UUID locationId;
+
+    /** Ứng viên cho phép HR tìm thấy CV qua chức năng tìm ứng viên (ai-matching). Mặc định tắt. */
+    @Column(name = "is_searchable", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean searchable = false;
 
     @Column(name = "image_attachment_id")
     private UUID imageAttachmentId;

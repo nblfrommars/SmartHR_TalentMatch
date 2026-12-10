@@ -24,9 +24,28 @@ spring:
         delivery.timeout.ms: 10000
         request.timeout.ms: 5000
         max.block.ms: 5000
+    consumer:
+      # Nghe job.events (job.deleted) để cập nhật đơn ứng tuyển
+      group-id: user-cv
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
 
 app:
+  outbox:
+    retention-days: ${APP_OUTBOX_RETENTION_DAYS:7}
   kafka:
+    consumer-enabled: ${APP_KAFKA_CONSUMER_ENABLED:true}
     create-topics: ${APP_KAFKA_CREATE_TOPICS:true}
     partitions: ${APP_KAFKA_PARTITIONS:3}
     replicas: ${APP_KAFKA_REPLICAS:1}

@@ -50,7 +50,8 @@ public class JobApplication {
     @Column(nullable = false, length = 30)
     private ApplicationStatus status = ApplicationStatus.APPLIED;
 
-    @Column(name = "applied_at", nullable = false, updatable = false)
+    // Cập nhật lại khi ứng viên nộp lại đơn sau khi đã rút
+    @Column(name = "applied_at", nullable = false)
     private Instant appliedAt;
 
     @Column(name = "updated_at", nullable = false)

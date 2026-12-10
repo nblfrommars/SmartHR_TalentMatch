@@ -15,7 +15,6 @@ import com.hr.user.cv.dto.request.CVSkillRequest;
 import com.hr.user.cv.dto.request.CreateCVProfileRequest;
 import com.hr.user.cv.dto.response.CVDetailResponse;
 import com.hr.user.cv.dto.response.CVSkillResponse;
-import com.hr.user.cv.dto.response.AttachmentUrlResponse;
 import com.hr.user.cv.entity.CVProfile;
 import com.hr.user.cv.entity.Attachment;
 import com.hr.user.cv.entity.Skill;
@@ -26,7 +25,8 @@ import com.hr.user.cv.event.CVProfileEventPublisher;
 import com.hr.user.cv.event.CVProfileEventType;
 import com.hr.user.cv.event.CVProfileEventData;
 import com.hr.user.cv.event.CVProfileSkillEventData;
-import com.hr.user.cv.service.AttachmentService;
+import com.hr.user.cv.integration.JobServiceClient;
+import com.hr.user.cv.event.CVProfileDeletedEventData;
 import com.hr.user.cv.repository.CVProfileRepository;
 import com.hr.user.cv.repository.AttachmentRepository;
 import com.hr.user.cv.repository.LocationRepository;
@@ -47,7 +47,7 @@ public class CVProfileServiceImpl {
     private final LocationRepository locationRepository;
     private final SkillRepository skillRepository;
     private final CVProfileEventPublisher eventPublisher;
-    private final AttachmentService attachmentService;
+    private final JobServiceClient jobServiceClient;
 
     @Transactional(readOnly = true)
     public CVDetailResponse get(UUID userId) {
@@ -80,22 +80,17 @@ public class CVProfileServiceImpl {
         return response;
     }
 
-    private CVProfileEventData toEventData(CVDetailResponse response) {
-        String cvAttachmentUrl = null;
-        if (response.getCvAttachmentId() != null) {
-            AttachmentUrlResponse urlResponse = attachmentService.createInternalDownloadUrl(
-                    response.getUserId(), response.getCvAttachmentId());
-            cvAttachmentUrl = urlResponse.getUrl();
-        }
+    static CVProfileEventData toEventData(CVDetailResponse response) {
         return new CVProfileEventData(
                 response.getUserId(),
                 response.getPositionId(),
                 response.getWorkLocationId(),
+                response.getLocationId(),
                 response.getCvAttachmentId(),
-                cvAttachmentUrl,
                 response.getSummary(),
                 response.getEduLevel(),
                 response.getEducation(),
+                response.isSearchable(),
                 response.getSkills().stream()
                         .map(skill -> new CVProfileSkillEventData(skill.getSkill(), skill.getYearsOfExperience()))
                         .toList());
@@ -106,6 +101,8 @@ public class CVProfileServiceImpl {
         requireApplicant(userId);
         CVProfile profile = findOwnedUserCv(userId);
         cvProfileRepository.delete(profile);
+        // ai-matching xóa CV khỏi chỉ mục: HR không tìm thấy, không còn gợi ý theo CV này
+        eventPublisher.publish(CVProfileEventType.DELETED, userId, new CVProfileDeletedEventData(userId));
     }
 
     private CVProfile findOwnedUserCv(UUID userId) {
@@ -134,8 +131,15 @@ public class CVProfileServiceImpl {
                         .orElse(false)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Work location not found or inactive");
         }
+        if (request.getLocationId() != null && !jobServiceClient.locationExists(request.getLocationId())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Location not found");
+        }
         profile.setPositionId(request.getPositionId());
         profile.setWorkLocationId(request.getWorkLocationId());
+        profile.setLocationId(request.getLocationId());
+        if (request.getSearchable() != null) {
+            profile.setSearchable(request.getSearchable());
+        }
         profile.setImageAttachmentId(validateAttachment(request.getImageAttachmentId(), userId));
         profile.setCvAttachmentId(validateAttachment(request.getCvAttachmentId(), userId));
         profile.setSummary(request.getSummary());
@@ -183,6 +187,8 @@ public class CVProfileServiceImpl {
         response.setUserId(profile.getUserId());
         response.setPositionId(profile.getPositionId());
         response.setWorkLocationId(profile.getWorkLocationId());
+        response.setLocationId(profile.getLocationId());
+        response.setSearchable(profile.isSearchable());
         response.setImageAttachmentId(profile.getImageAttachmentId());
         response.setCvAttachmentId(profile.getCvAttachmentId());
         response.setSummary(profile.getSummary());

@@ -12,10 +12,13 @@ import lombok.Data;
 public class UserResponse {
     private UUID id;
     private String userName;
+    private String email;
     private String fullName;
     private Date dob;
     private Gender gender;
     private UserRole role;
     private UUID companyId;
+    /** Chỉ có với HR: false = đang chờ ADMIN duyệt (chưa có role HR trên Keycloak). */
+    private Boolean hrVerified;
     private boolean active;
 }
