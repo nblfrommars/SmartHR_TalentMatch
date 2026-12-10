@@ -1,5 +1,12 @@
 package com.hr.user.cv.service.impl;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import com.hr.user.cv.enums.ApplicationStatus;
+import com.hr.user.cv.repository.CVProfileRepository;
+import com.hr.user.cv.repository.JobApplicationRepository;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -29,11 +36,15 @@ import io.minio.http.Method;
 @Service
 public class AttachmentServiceImpl implements AttachmentService {
 
+    private static final Logger log = LoggerFactory.getLogger(AttachmentServiceImpl.class);
+
     private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
     private static final int URL_EXPIRY_SECONDS = 300;
 
     private final MinioClient minioClient;
     private final MinioClient publicMinioClient;
+    private final JobApplicationRepository applicationRepository;
+    private final CVProfileRepository cvProfileRepository;
     private final AttachmentRepository attachmentRepository;
 
     @Value("${minio.bucket}")
@@ -42,10 +53,14 @@ public class AttachmentServiceImpl implements AttachmentService {
     public AttachmentServiceImpl(
             @Qualifier("minioClient") MinioClient minioClient,
             @Qualifier("publicMinioClient") MinioClient publicMinioClient,
-            AttachmentRepository attachmentRepository) {
+            AttachmentRepository attachmentRepository,
+            JobApplicationRepository applicationRepository,
+            CVProfileRepository cvProfileRepository) {
         this.minioClient = minioClient;
         this.publicMinioClient = publicMinioClient;
         this.attachmentRepository = attachmentRepository;
+        this.applicationRepository = applicationRepository;
+        this.cvProfileRepository = cvProfileRepository;
     }
 
     @Override
@@ -130,6 +145,37 @@ public class AttachmentServiceImpl implements AttachmentService {
     @Transactional
     public void delete(UUID userId, boolean admin, UUID attachmentId) {
         Attachment attachment = findAuthorized(userId, admin, attachmentId);
+        // File đã nộp kèm đơn: HR vẫn cần xem, xóa thì nút "Xem CV" của HR báo 404
+        if (applicationRepository.existsByCvAttachmentIdAndStatusNot(attachmentId, ApplicationStatus.WITHDRAWN)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Attachment is used by a job application and cannot be deleted");
+        }
+        if (cvProfileRepository.existsByCvAttachmentIdOrImageAttachmentId(attachmentId, attachmentId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Attachment is used by the CV profile; remove it from the profile first");
+        }
+        remove(attachment);
+    }
+
+    @Override
+    @Transactional
+    public void deleteIfUnused(UUID attachmentId) {
+        if (attachmentId == null
+                || applicationRepository.existsByCvAttachmentIdAndStatusNot(attachmentId, ApplicationStatus.WITHDRAWN)
+                || cvProfileRepository.existsByCvAttachmentIdOrImageAttachmentId(attachmentId, attachmentId)) {
+            return;
+        }
+        attachmentRepository.findById(attachmentId).ifPresent(attachment -> {
+            try {
+                remove(attachment);
+            } catch (ResponseStatusException ex) {
+                // Dọn file chỉ là phụ: lỗi MinIO không làm hỏng thao tác chính của người dùng
+                log.warn("Không dọn được file {}: {}", attachmentId, ex.getMessage());
+            }
+        });
+    }
+
+    private void remove(Attachment attachment) {
         try {
             minioClient.removeObject(RemoveObjectArgs.builder()
                     .bucket(attachment.getBucket())

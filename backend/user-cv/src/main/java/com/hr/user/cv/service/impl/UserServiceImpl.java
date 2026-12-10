@@ -37,6 +37,7 @@ import com.hr.user.cv.dto.response.CVDetailResponse;
 import com.hr.user.cv.dto.response.CVSkillResponse;
 import com.hr.user.cv.mapper.UserMapper;
 import com.hr.user.cv.integration.KeycloakAdminClient;
+import com.hr.user.cv.event.CVProfileEventMapper;
 import com.hr.user.cv.event.CVProfileEventPublisher;
 import com.hr.user.cv.event.CVProfileEventType;
 
@@ -56,6 +57,7 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
     private final KeycloakAdminClient keycloakAdminClient;
     private final CVProfileEventPublisher eventPublisher;
+    private final CVProfileEventMapper cvEventMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -80,6 +82,12 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse register(RegisterUserRequest req) {
+        // Endpoint công khai: chỉ nhận thông tin tài khoản. CV (file, kỹ năng...) tạo sau khi đăng nhập qua
+        // /api/v1/cvs, nơi có kiểm tra quyền sở hữu file
+        if (hasCvData(req)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "CV data is not accepted at registration; create the CV after signing in");
+        }
         return createWithKeycloak(req, false, false);
     }
 
@@ -161,7 +169,9 @@ public class UserServiceImpl implements UserService {
         user.setRole(req.getRole());
         user.setActive(true);
         user.setDeleted(false);
-        user = userRepository.save(user);
+        // saveAndFlush: lỗi ràng buộc phải xảy ra ngay ở đây (trong khối xóa bù user trên Keycloak),
+        // không phải lúc commit sau khi đã ra khỏi khối đó
+        user = userRepository.saveAndFlush(user);
 
         switch (req.getRole()) {
             case HR -> createHRProfile(user.getId(), req, hrVerified);
@@ -196,7 +206,7 @@ public class UserServiceImpl implements UserService {
         hr.setUserId(userId);
         hr.setCompanyId(req.getCompanyId());
         hr.setVerified(verified);
-        hrProfileRepository.save(hr);
+        hrProfileRepository.saveAndFlush(hr);
     }
 
     private void createCVProfile(UUID userId, CreateUserRequest req) {
@@ -210,8 +220,11 @@ public class UserServiceImpl implements UserService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Work location not found or inactive");
         }
         profile.setWorkLocationId(req.getWorkLocationId());
-        profile.setImageAttachmentId(req.getImageAttachmentId());
-        profile.setCvAttachmentId(req.getCvAttachmentId());
+        // Tài khoản vừa tạo chưa thể có file: không cho gắn file của người khác vào hồ sơ mới
+        if (req.getImageAttachmentId() != null || req.getCvAttachmentId() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Attachments must be uploaded by the user after the account is created");
+        }
         profile.setSummary(req.getSummary());
         profile.setEduLevel(req.getEduLevel());
         profile.setEducation(req.getEducation());
@@ -227,9 +240,9 @@ public class UserServiceImpl implements UserService {
         }
         skillById.forEach((id, skill) -> profile.addSkill(skill, yearsBySkillId.get(id)));
 
-        CVProfile saved = cvProfileRepository.save(profile);
+        CVProfile saved = cvProfileRepository.saveAndFlush(profile);
         eventPublisher.publish(CVProfileEventType.CREATED, userId,
-                CVProfileServiceImpl.toEventData(toCVResponse(saved)));
+                cvEventMapper.toEventData(toCVResponse(saved)));
     }
 
     private CVDetailResponse toCVResponse(CVProfile profile) {
@@ -396,6 +409,13 @@ public class UserServiceImpl implements UserService {
         }
         user.setActive(false);
         userRepository.save(user);
+        try {
+            // Hủy phiên đăng nhập: không lấy được access token mới. Token đang có thì user-cv chặn ngay
+            // (ActiveAccountFilter), service khác chặn khi token hết hạn (tối đa vài phút)
+            keycloakAdminClient.logout(userId.toString());
+        } catch (RuntimeException ex) {
+            log.warn("Không hủy được phiên Keycloak của HR {} (tài khoản vẫn đã bị khóa): {}", userId, ex.getMessage());
+        }
         log.info("ADMIN đã từ chối HR {}", userId);
         return toResponse(user);
     }
@@ -405,6 +425,14 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "HR not found"));
         if (hr.isVerified()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "HR is already approved");
+        }
+        // Đã bị từ chối (khóa) thì không duyệt đè được: trước đây ra trạng thái nửa vời
+        // (hrVerified = true, có role HR nhưng active = false)
+        boolean disabled = userRepository.findById(userId)
+                .map(user -> !user.isActive() || user.isDeleted())
+                .orElse(true);
+        if (disabled) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "HR account has been rejected or disabled");
         }
         return hr;
     }

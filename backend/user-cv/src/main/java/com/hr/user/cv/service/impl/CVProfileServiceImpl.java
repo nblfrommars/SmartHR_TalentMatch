@@ -23,8 +23,7 @@ import com.hr.user.cv.enums.SkillStatus;
 import com.hr.user.cv.enums.UserRole;
 import com.hr.user.cv.event.CVProfileEventPublisher;
 import com.hr.user.cv.event.CVProfileEventType;
-import com.hr.user.cv.event.CVProfileEventData;
-import com.hr.user.cv.event.CVProfileSkillEventData;
+import com.hr.user.cv.event.CVProfileEventMapper;
 import com.hr.user.cv.integration.JobServiceClient;
 import com.hr.user.cv.event.CVProfileDeletedEventData;
 import com.hr.user.cv.repository.CVProfileRepository;
@@ -33,6 +32,7 @@ import com.hr.user.cv.repository.LocationRepository;
 import com.hr.user.cv.repository.PositionRepository;
 import com.hr.user.cv.repository.SkillRepository;
 import com.hr.user.cv.repository.UserRepository;
+import com.hr.user.cv.service.AttachmentService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -48,6 +48,8 @@ public class CVProfileServiceImpl {
     private final SkillRepository skillRepository;
     private final CVProfileEventPublisher eventPublisher;
     private final JobServiceClient jobServiceClient;
+    private final CVProfileEventMapper eventMapper;
+    private final AttachmentService attachmentService;
 
     @Transactional(readOnly = true)
     public CVDetailResponse get(UUID userId) {
@@ -65,7 +67,7 @@ public class CVProfileServiceImpl {
         apply(profile, request, userId);
         CVProfile saved = cvProfileRepository.save(profile);
         CVDetailResponse response = toResponse(saved);
-        eventPublisher.publish(CVProfileEventType.CREATED, userId, toEventData(response));
+        eventPublisher.publish(CVProfileEventType.CREATED, userId, eventMapper.toEventData(response));
         return response;
     }
 
@@ -73,36 +75,31 @@ public class CVProfileServiceImpl {
     public CVDetailResponse update(UUID userId, CreateCVProfileRequest request) {
         requireApplicant(userId);
         CVProfile profile = findOwnedUserCv(userId);
+        List<UUID> previousFiles = files(profile);
         apply(profile, request, userId);
-        CVProfile saved = cvProfileRepository.save(profile);
+        CVProfile saved = cvProfileRepository.saveAndFlush(profile);
+        // File cũ vừa bị thay / bỏ khỏi hồ sơ: dọn nếu không còn đơn ứng tuyển nào dùng
+        previousFiles.stream().filter(id -> !files(saved).contains(id)).forEach(attachmentService::deleteIfUnused);
         CVDetailResponse response = toResponse(saved);
-        eventPublisher.publish(CVProfileEventType.UPDATED, userId, toEventData(response));
+        eventPublisher.publish(CVProfileEventType.UPDATED, userId, eventMapper.toEventData(response));
         return response;
-    }
-
-    static CVProfileEventData toEventData(CVDetailResponse response) {
-        return new CVProfileEventData(
-                response.getUserId(),
-                response.getPositionId(),
-                response.getWorkLocationId(),
-                response.getLocationId(),
-                response.getCvAttachmentId(),
-                response.getSummary(),
-                response.getEduLevel(),
-                response.getEducation(),
-                response.isSearchable(),
-                response.getSkills().stream()
-                        .map(skill -> new CVProfileSkillEventData(skill.getSkill(), skill.getYearsOfExperience()))
-                        .toList());
     }
 
     @Transactional
     public void delete(UUID userId) {
         requireApplicant(userId);
         CVProfile profile = findOwnedUserCv(userId);
+        List<UUID> previousFiles = files(profile);
         cvProfileRepository.delete(profile);
+        cvProfileRepository.flush();
+        previousFiles.forEach(attachmentService::deleteIfUnused);
         // ai-matching xóa CV khỏi chỉ mục: HR không tìm thấy, không còn gợi ý theo CV này
         eventPublisher.publish(CVProfileEventType.DELETED, userId, new CVProfileDeletedEventData(userId));
+    }
+
+    private static List<UUID> files(CVProfile profile) {
+        return java.util.stream.Stream.of(profile.getCvAttachmentId(), profile.getImageAttachmentId())
+                .filter(java.util.Objects::nonNull).toList();
     }
 
     private CVProfile findOwnedUserCv(UUID userId) {
