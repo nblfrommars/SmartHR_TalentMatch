@@ -14,6 +14,11 @@ export class JobSnapshotMissingError extends Error {
  * - job_application.created        -> HR: APPLICATION_RECEIVED
  * - job_application.withdrawn      -> HR: APPLICATION_WITHDRAWN
  * - job_application.status_changed -> ứng viên: APPLICATION_STATUS_CHANGED
+ * - job_invitation.created          -> ứng viên: INVITATION_RECEIVED
+ * - job_invitation.cancelled        -> ứng viên: INVITATION_CANCELLED
+ * - job_invitation.declined         -> HR: INVITATION_DECLINED
+ * Ứng viên đồng ý lời mời thì user-cv phát job_application.created có invitationId (HR: APPLICATION_RECEIVED).
+ * Event lời mời đã có sẵn jobTitle và hrId nên không cần snapshot job.
  */
 export async function handleApplicationEvent(pool, envelope) {
   switch (envelope.type) {
@@ -23,6 +28,10 @@ export async function handleApplicationEvent(pool, envelope) {
       return handleApplicationWithdrawn(pool, envelope);
     case 'job_application.status_changed':
       return handleStatusChanged(pool, envelope);
+    case 'job_invitation.created':
+    case 'job_invitation.cancelled':
+    case 'job_invitation.declined':
+      return handleInvitationEvent(pool, envelope);
     default:
       return false;
   }
@@ -56,11 +65,14 @@ async function handleApplicationCreated(pool, envelope) {
   }
 
   const applicantName = applicantNameOf(data);
+  const fromInvitation = typeof data.invitationId === 'string' && data.invitationId.length > 0;
   await insertNotification(pool, {
     recipientId: job.hr_user_id,
     type: 'APPLICATION_RECEIVED',
-    title: 'Có ứng viên mới',
-    body: `${applicantName ?? 'Một ứng viên'} vừa ứng tuyển vào "${job.title}".`,
+    title: fromInvitation ? 'Ứng viên nhận lời mời' : 'Có ứng viên mới',
+    body: fromInvitation
+      ? `${applicantName ?? 'Một ứng viên'} đã đồng ý lời mời và ứng tuyển vào "${job.title}".`
+      : `${applicantName ?? 'Một ứng viên'} vừa ứng tuyển vào "${job.title}".`,
     entityType: 'APPLICATION',
     entityId: data.applicationId,
     // FE dùng jobId để mở danh sách ứng viên (GET /api/v1/applications/jobs/{jobId} của user-cv)
@@ -72,6 +84,7 @@ async function handleApplicationCreated(pool, envelope) {
       applicantId: data.applicantId,
       applicantName,
       appliedAt: data.appliedAt ?? null,
+      invitationId: fromInvitation ? data.invitationId : null,
     },
     sourceEventId: envelope.eventId,
   });
@@ -141,6 +154,52 @@ async function handleStatusChanged(pool, envelope) {
       status,
       previousStatus: typeof data.previousStatus === 'string' ? data.previousStatus : null,
     },
+    sourceEventId: envelope.eventId,
+  });
+  return true;
+}
+
+const INVITATION_NOTIFICATIONS = Object.freeze({
+  'job_invitation.created': {
+    to: 'candidate',
+    type: 'INVITATION_RECEIVED',
+    title: 'Bạn được mời ứng tuyển',
+    body: (jobTitle) => `Nhà tuyển dụng mời bạn ứng tuyển vào "${jobTitle}".`,
+  },
+  'job_invitation.cancelled': {
+    to: 'candidate',
+    type: 'INVITATION_CANCELLED',
+    title: 'Lời mời đã bị hủy',
+    body: (jobTitle) => `Nhà tuyển dụng đã hủy lời mời ứng tuyển vào "${jobTitle}".`,
+  },
+  'job_invitation.declined': {
+    to: 'hr',
+    type: 'INVITATION_DECLINED',
+    title: 'Ứng viên từ chối lời mời',
+    body: (jobTitle) => `Một ứng viên đã từ chối lời mời ứng tuyển vào "${jobTitle}".`,
+  },
+});
+
+async function handleInvitationEvent(pool, envelope) {
+  const { data } = envelope;
+  requireUuids(data, ['invitationId', 'jobId', 'hrId', 'candidateId'], envelope.type);
+  const spec = INVITATION_NOTIFICATIONS[envelope.type];
+  const jobTitle = typeof data.jobTitle === 'string' && data.jobTitle.trim()
+    ? data.jobTitle.trim().slice(0, 200)
+    : 'tin tuyển dụng';
+  // Lời nhắn của HR chỉ gửi kèm khi mời; cắt bớt để payload pg_notify không quá lớn
+  const message = envelope.type === 'job_invitation.created' && typeof data.message === 'string'
+    ? data.message.trim().slice(0, 500) || null
+    : null;
+  await insertNotification(pool, {
+    recipientId: spec.to === 'hr' ? data.hrId : data.candidateId,
+    type: spec.type,
+    title: spec.title,
+    body: spec.body(jobTitle),
+    entityType: 'INVITATION',
+    entityId: data.invitationId,
+    // FE: ứng viên mở /me/invitations, HR mở trang gợi ý ứng viên của job
+    data: { invitationId: data.invitationId, jobId: data.jobId, jobTitle, message },
     sourceEventId: envelope.eventId,
   });
   return true;

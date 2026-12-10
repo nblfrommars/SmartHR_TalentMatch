@@ -12,6 +12,9 @@ describe("notificationLink", () => {
 
   it("ứng viên: đổi trạng thái mở trang đơn ứng tuyển", () => {
     expect(notificationLink({ type: "APPLICATION_STATUS_CHANGED", data: { jobId: "j1" } })).toBe("/me/applications");
+    expect(notificationLink({ type: "INVITATION_RECEIVED", data: { jobId: "j1" } })).toBe("/me/invitations");
+    expect(notificationLink({ type: "INVITATION_CANCELLED", data: { jobId: "j1" } })).toBe("/me/invitations");
+    expect(notificationLink({ type: "INVITATION_DECLINED", data: { jobId: "j1" } })).toBe("/hr/jobs/j1/matches");
   });
 });
 
