@@ -27,6 +27,9 @@ import { deleteOldDeletedJobs } from '../src/jobs/job-snapshot-repo.js';
 
 const ADMIN_URL = process.env.TEST_DATABASE_URL;
 const ISSUER = 'http://test-issuer/realms/smarthr';
+// Token giả cho các test REST: chuỗi token chính là userId
+const bearer = (userId) => `Bearer ${userId}`;
+const fakeVerify = async (token) => ({ userId: token, expiresAt: null });
 
 function envelope(type, data) {
   return { eventId: randomUUID(), type, version: 1, occurredAt: new Date().toISOString(), data };
@@ -75,7 +78,8 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     pool = createPool(dbUrl);
     await runMigrations(pool);
     await runMigrations(pool); // chạy lại không lỗi, không chạy trùng
-    app = createApp({ pool });
+    // Token giả: chuỗi token chính là userId. Verify thật (JWKS) được test ở phần WebSocket và REST bên dưới
+    app = createApp({ pool, verifyToken: fakeVerify });
   });
 
   afterAll(async () => {
@@ -110,7 +114,7 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     await handleApplicationEvent(pool, event);
     await handleApplicationEvent(pool, event);
 
-    const list = await request(app).get('/api/v1/notifications').set('X-User-Id', job.createdBy);
+    const list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(job.createdBy));
     expect(list.status).toBe(200);
     expect(list.body.items).toHaveLength(1);
     expect(list.body.items[0]).toMatchObject({
@@ -131,32 +135,33 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     }
     const hr = job.createdBy;
 
-    const page1 = await request(app).get('/api/v1/notifications?limit=3').set('X-User-Id', hr);
+    const page1 = await request(app).get('/api/v1/notifications?limit=3').set('Authorization', bearer(hr));
     expect(page1.body.items).toHaveLength(3);
     const page2 = await request(app)
       .get(`/api/v1/notifications?limit=3&cursor=${page1.body.nextCursor}`)
-      .set('X-User-Id', hr);
+      .set('Authorization', bearer(hr));
     expect(page2.body.items).toHaveLength(2);
     expect(page2.body.nextCursor).toBeNull();
     const ids = [...page1.body.items, ...page2.body.items].map((n) => n.id);
     expect(new Set(ids).size).toBe(5);
 
     const target = ids[0];
-    const other = await request(app).patch(`/api/v1/notifications/${target}/read`).set('X-User-Id', randomUUID());
+    const other = await request(app).patch(`/api/v1/notifications/${target}/read`).set('Authorization', bearer(randomUUID()));
     expect(other.status).toBe(404);
 
-    const read = await request(app).patch(`/api/v1/notifications/${target}/read`).set('X-User-Id', hr);
+    const read = await request(app).patch(`/api/v1/notifications/${target}/read`).set('Authorization', bearer(hr));
     expect(read.body.read).toBe(true);
-    expect((await request(app).get('/api/v1/notifications/unread-count').set('X-User-Id', hr)).body.count).toBe(4);
+    expect((await request(app).get('/api/v1/notifications/unread-count').set('Authorization', bearer(hr))).body.count).toBe(4);
 
-    const all = await request(app).patch('/api/v1/notifications/read-all').set('X-User-Id', hr);
+    const all = await request(app).patch('/api/v1/notifications/read-all').set('Authorization', bearer(hr));
     expect(all.body.updated).toBe(4);
-    expect((await request(app).get('/api/v1/notifications/unread-count').set('X-User-Id', hr)).body.count).toBe(0);
+    expect((await request(app).get('/api/v1/notifications/unread-count').set('Authorization', bearer(hr))).body.count).toBe(0);
   });
 
-  it('REST: thiếu X-User-Id thì 401, cursor sai thì 400', async () => {
+  it('REST: thiếu token thì 401, X-User-Id tự gửi không có tác dụng, cursor sai thì 400', async () => {
     expect((await request(app).get('/api/v1/notifications')).status).toBe(401);
-    const bad = await request(app).get('/api/v1/notifications?cursor=abc').set('X-User-Id', randomUUID());
+    expect((await request(app).get('/api/v1/notifications').set('X-User-Id', randomUUID())).status).toBe(401);
+    const bad = await request(app).get('/api/v1/notifications?cursor=abc').set('Authorization', bearer(randomUUID()));
     expect(bad.status).toBe(400);
     expect(bad.body).toMatchObject({ status: 400, error: 'Bad Request', path: '/api/v1/notifications?cursor=abc' });
   });
@@ -167,22 +172,60 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     await handleApplicationEvent(pool, envelope('job_application.created', {
       applicationId: randomUUID(), jobId: job.id, applicantId: randomUUID(), applicantName: '  Nguyễn Văn A ',
     }));
-    const list = await request(app).get('/api/v1/notifications').set('X-User-Id', job.createdBy);
+    const list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(job.createdBy));
     expect(list.body.items[0].body).toBe('Nguyễn Văn A vừa ứng tuyển vào "Backend Developer".');
     expect(list.body.items[0].data.applicantName).toBe('Nguyễn Văn A');
+  });
+
+  it('job_application.withdrawn: báo cho HR; status_changed: báo cho ứng viên', async () => {
+    const job = jobRes();
+    const applicant = randomUUID();
+    const applicationId = randomUUID();
+    await handleJobEvent(pool, envelope('job.created', job));
+    await handleApplicationEvent(pool, envelope('job_application.status_changed', {
+      applicationId, jobId: job.id, applicantId: applicant, status: 'SHORTLISTED', previousStatus: 'APPLIED',
+    }));
+    let list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(applicant));
+    expect(list.body.items[0]).toMatchObject({
+      type: 'APPLICATION_STATUS_CHANGED',
+      body: 'Đơn ứng tuyển vào "Backend Developer" chuyển sang trạng thái: Vào vòng trong.',
+      data: { status: 'SHORTLISTED', previousStatus: 'APPLIED', jobId: job.id },
+    });
+
+    await handleApplicationEvent(pool, envelope('job_application.withdrawn', {
+      applicationId, jobId: job.id, applicantId: applicant, applicantName: 'Trần B', status: 'WITHDRAWN',
+    }));
+    list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(job.createdBy));
+    expect(list.body.items[0]).toMatchObject({
+      type: 'APPLICATION_WITHDRAWN',
+      body: 'Trần B đã rút đơn ứng tuyển vào "Backend Developer".',
+    });
+
+    // Job bị xóa: ứng viên được báo đơn không còn được xét
+    await handleJobEvent(pool, envelope('job.deleted', job));
+    await handleApplicationEvent(pool, envelope('job_application.status_changed', {
+      applicationId, jobId: job.id, applicantId: applicant, status: 'JOB_REMOVED', previousStatus: 'REVIEWING',
+    }));
+    list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(applicant));
+    expect(list.body.items[0].body).toBe(
+      'Tin tuyển dụng "Backend Developer" đã bị gỡ, đơn ứng tuyển của bạn không còn được xét.');
+
+    await expect(handleApplicationEvent(pool, envelope('job_application.status_changed', {
+      applicationId, jobId: job.id, applicantId: applicant, status: 'KHONG_CO',
+    }))).rejects.toThrow('status không hợp lệ');
   });
 
   it('job.expired: báo cho HR đã đăng job', async () => {
     const job = jobRes({ status: 'CLOSED', version: 3 });
     await handleJobEvent(pool, envelope('job.expired', job));
-    const list = await request(app).get('/api/v1/notifications').set('X-User-Id', job.createdBy);
+    const list = await request(app).get('/api/v1/notifications').set('Authorization', bearer(job.createdBy));
     expect(list.body.items).toHaveLength(1);
     expect(list.body.items[0]).toMatchObject({ type: 'JOB_EXPIRED', entityType: 'JOB', entityId: job.id });
   });
 
   it('/health: báo từng thành phần, có thành phần DOWN thì 503', async () => {
     expect((await request(app).get('/health')).body).toEqual({ status: 'UP', components: { db: 'UP' } });
-    const degraded = createApp({ pool, checks: { kafka: () => false, listener: () => true } });
+    const degraded = createApp({ pool, verifyToken: fakeVerify, checks: { kafka: () => false, listener: () => true } });
     const res = await request(degraded).get('/health');
     expect(res.status).toBe(503);
     expect(res.body.components).toEqual({ db: 'UP', kafka: 'DOWN', listener: 'UP' });
@@ -211,7 +254,7 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
 
   it('HTTP: trả lại X-Correlation-Id nhận được, thiếu thì tự sinh, giá trị lạ thì thay', async () => {
     const given = await request(app).get('/api/v1/notifications/unread-count')
-      .set('X-User-Id', randomUUID()).set('X-Correlation-Id', 'abc-123');
+      .set('Authorization', bearer(randomUUID())).set('X-Correlation-Id', 'abc-123');
     expect(given.headers['x-correlation-id']).toBe('abc-123');
     const generated = await request(app).get('/health');
     expect(generated.headers['x-correlation-id']).toMatch(/^[0-9a-f-]{36}$/);
@@ -220,7 +263,7 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
   });
 
   it('/metrics: có metrics HTTP, thông báo, Kafka, WebSocket', async () => {
-    await request(app).get(`/api/v1/notifications/${randomUUID()}/read`).set('X-User-Id', randomUUID());
+    await request(app).get(`/api/v1/notifications/${randomUUID()}/read`).set('Authorization', bearer(randomUUID()));
     const res = await request(app).get('/metrics');
     expect(res.status).toBe(200);
     expect(res.headers['content-type']).toMatch(/text\/plain/);
@@ -251,6 +294,7 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     const ORIGIN = 'http://localhost:5173';
     const AUTH_TIMEOUT_MS = 500;
     let sign;
+    let realVerify;
     let server;
     let wsServer;
     let listener;
@@ -260,6 +304,7 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
     beforeAll(async () => {
       const { publicKey, privateKey } = await generateKeyPair('RS256');
       const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: 'RS256', kid: 'k1' }] });
+      realVerify = createTokenVerifier({ issuer: ISSUER, jwks });
       sign = (sub, exp = '5m') =>
         new SignJWT({}).setProtectedHeader({ alg: 'RS256', kid: 'k1' })
           .setSubject(sub).setIssuer(ISSUER).setExpirationTime(exp).sign(privateKey);
@@ -309,6 +354,23 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
       ws.connectedMsg = await connected;
       return ws;
     }
+
+    it('REST với verify thật: token hợp lệ thì 200; token ký sai, hết hạn, hay X-User-Id giả thì 401', async () => {
+      const restApp = createApp({ pool, verifyToken: realVerify });
+      const hr = randomUUID();
+      const ok = await request(restApp).get('/api/v1/notifications/unread-count')
+        .set('Authorization', `Bearer ${await sign(hr)}`);
+      expect(ok.status).toBe(200);
+
+      const { privateKey: otherKey } = await generateKeyPair('RS256');
+      const forged = await new SignJWT({}).setProtectedHeader({ alg: 'RS256', kid: 'k1' })
+        .setSubject(hr).setIssuer(ISSUER).setExpirationTime('5m').sign(otherKey);
+      expect((await request(restApp).get('/api/v1/notifications').set('Authorization', `Bearer ${forged}`)).status).toBe(401);
+
+      const expired = await sign(hr, Math.floor(Date.now() / 1000) - 60);
+      expect((await request(restApp).get('/api/v1/notifications').set('Authorization', `Bearer ${expired}`)).status).toBe(401);
+      expect((await request(restApp).get('/api/v1/notifications').set('X-User-Id', hr)).status).toBe(401);
+    });
 
     it('Origin lạ bị từ chối ngay lúc bắt tay (403)', async () => {
       const status = await new Promise((resolve) => {
@@ -401,19 +463,19 @@ describe.skipIf(!ADMIN_URL)('notification-service trên Postgres thật', () => 
         }));
         await created;
       }
-      const { body } = await request(app).get('/api/v1/notifications').set('X-User-Id', hr);
+      const { body } = await request(app).get('/api/v1/notifications').set('Authorization', bearer(hr));
       const [first] = body.items;
 
       const readMsg = nextMessage(tabB, (m) => m.type === 'notification.read');
-      await request(app).patch(`/api/v1/notifications/${first.id}/read`).set('X-User-Id', hr);
+      await request(app).patch(`/api/v1/notifications/${first.id}/read`).set('Authorization', bearer(hr));
       expect((await readMsg).data).toEqual({ ids: [first.id] });
 
       // Đọc lại thông báo đã đọc: không phát lại
       const before = tabA.received.length;
-      await request(app).patch(`/api/v1/notifications/${first.id}/read`).set('X-User-Id', hr);
+      await request(app).patch(`/api/v1/notifications/${first.id}/read`).set('Authorization', bearer(hr));
 
       const readAll = nextMessage(tabB, (m) => m.type === 'notification.read_all');
-      await request(app).patch('/api/v1/notifications/read-all').set('X-User-Id', hr);
+      await request(app).patch('/api/v1/notifications/read-all').set('Authorization', bearer(hr));
       expect(Date.parse((await readAll).data.readAt)).not.toBeNaN();
       await new Promise((r) => setTimeout(r, 100));
       expect(tabA.received.slice(before).map((m) => m.type)).toEqual(['notification.read_all']);

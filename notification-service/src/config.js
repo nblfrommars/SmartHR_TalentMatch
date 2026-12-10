@@ -16,8 +16,11 @@ export const config = Object.freeze({
   port: int('PORT', 8084),
   logLevel: process.env.LOG_LEVEL ?? 'info',
 
+  // DATABASE_URL, hoặc để trống và dùng PGHOST / PGPORT / PGUSER / PGPASSWORD / PGDATABASE
+  // (thư viện pg tự đọc). Compose dùng PG* để mật khẩu có ký tự @ : / # ? không làm hỏng URL.
   databaseUrl:
-    process.env.DATABASE_URL ?? 'postgres://postgres:postgres@localhost:5432/notification_db',
+    process.env.DATABASE_URL ||
+    (process.env.PGHOST ? undefined : 'postgres://postgres:postgres@localhost:5432/notification_db'),
 
   kafka: Object.freeze({
     enabled: process.env.KAFKA_ENABLED !== 'false',

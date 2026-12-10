@@ -53,27 +53,27 @@ Không dùng `companyId`: hợp đồng dữ liệu của job-service không có
 
 ## Topic `job.application.events` (user-cv)
 
-`data` là `JobApplicationEventData`.
+`data` là `JobApplicationEventData`, giống nhau cho mọi type.
 
-| `type` | Xử lý |
-|---|---|
-| `job_application.created` | Tạo thông báo `APPLICATION_RECEIVED` cho HR đã đăng job (tra trong `job_snapshots`) |
+| `type` | Thông báo | Người nhận |
+|---|---|---|
+| `job_application.created` | `APPLICATION_RECEIVED` | HR đã đăng job (tra trong `job_snapshots`) |
+| `job_application.withdrawn` | `APPLICATION_WITHDRAWN` | HR đã đăng job |
+| `job_application.status_changed` | `APPLICATION_STATUS_CHANGED` | Ứng viên (`applicantId`) |
+
+`status_changed` có hai nguồn: HR đổi trạng thái đơn (`PATCH /api/v1/applications/{id}/status` của user-cv), hoặc
+HR xóa job, khi đó user-cv chuyển các đơn còn đang xét sang `JOB_REMOVED`.
 
 | Trường | Bắt buộc | Dùng để |
 |---|---|---|
 | `applicationId` | Có, UUID | `entityId` của thông báo |
 | `jobId` | Có, UUID | Tìm HR và tên job trong `job_snapshots` |
-| `applicantId` | Có, UUID | Đưa vào `data` |
+| `applicantId` | Có, UUID | Người nhận của `status_changed`; đưa vào `data` |
+| `applicantName` | Không | Thông báo ghi tên ứng viên, không có thì ghi "Một ứng viên" |
+| `status` | Có với `status_changed` | `APPLIED`, `REVIEWING`, `SHORTLISTED`, `REJECTED`, `HIRED`, `WITHDRAWN`, `JOB_REMOVED`. Giá trị khác đi thẳng vào DLQ |
+| `previousStatus` | Không | Đưa vào `data` |
 | `appliedAt` | Không | Đưa vào `data` |
-| `applicantName` | Không | **user-cv chưa gửi.** Có thì thông báo ghi tên, không có thì ghi "Một ứng viên" |
-| `cvAttachmentId`, `coverLetter`, `status` | Không | Không dùng |
-
-Đã có sẵn type thông báo nhưng **chưa có handler**, chờ user-cv phát event:
-
-| Event cần có | Thông báo |
-|---|---|
-| Đổi trạng thái đơn (HR duyệt / từ chối…) | `APPLICATION_STATUS_CHANGED` gửi ứng viên |
-| Ứng viên rút đơn | `APPLICATION_WITHDRAWN` gửi HR |
+| `cvAttachmentId`, `coverLetter`, `updatedAt` | Không | Không dùng |
 
 ## Khi xử lý lỗi
 

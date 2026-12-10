@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { processMessage } from '../src/kafka/consumer.js';
+import { ensureTopics, processMessage, retryKafka } from '../src/kafka/consumer.js';
 import { parseEnvelope, PoisonMessageError } from '../src/kafka/envelope.js';
 import { decodeCursor, encodeCursor } from '../src/notifications/cursor.js';
 import { toNotificationDto } from '../src/notifications/notification-dto.js';
@@ -160,5 +160,57 @@ describe('replayHeaders', () => {
     };
     expect(replayHeaders(headers)).toEqual({ 'event-type': headers['event-type'], 'x-dlq-replay-count': '1' });
     expect(replayHeaders({ 'x-dlq-replay-count': Buffer.from('2') })['x-dlq-replay-count']).toBe('3');
+  });
+});
+
+describe('ensureTopics', () => {
+  it('chỉ tạo topic còn thiếu, đã đủ thì không gọi createTopics', async () => {
+    const created = [];
+    const admin = {
+      listTopics: async () => ['job.events'],
+      createTopics: async ({ topics }) => { created.push(...topics.map((t) => t.topic)); return true; },
+    };
+    expect(await ensureTopics(admin, ['job.events', 'job.application.events'])).toEqual(['job.application.events']);
+    expect(created).toEqual(['job.application.events']);
+
+    const admin2 = { listTopics: async () => ['a', 'b'], createTopics: async () => { throw new Error('không được gọi'); } };
+    expect(await ensureTopics(admin2, ['a', 'b'])).toEqual([]);
+  });
+});
+
+describe('retryKafka', () => {
+  const noSleep = async () => {};
+
+  it('thử lại lỗi retriable (topic đang được service khác tạo) rồi chạy tiếp', async () => {
+    let calls = 0;
+    const result = await retryKafka(
+      'test',
+      async () => {
+        calls += 1;
+        if (calls < 3) throw Object.assign(new Error('This server does not host this topic-partition'), { retriable: true });
+        return 'ok';
+      },
+      { sleep: noSleep },
+    );
+    expect(result).toBe('ok');
+    expect(calls).toBe(3);
+  });
+
+  it('lỗi không retriable hoặc hết lượt thì ném ra', async () => {
+    await expect(retryKafka('test', async () => { throw new Error('sai cấu hình'); }, { sleep: noSleep })).rejects.toThrow(
+      'sai cấu hình',
+    );
+    let calls = 0;
+    await expect(
+      retryKafka(
+        'test',
+        async () => {
+          calls += 1;
+          throw Object.assign(new Error('tạm'), { retriable: true });
+        },
+        { attempts: 4, sleep: noSleep },
+      ),
+    ).rejects.toThrow('tạm');
+    expect(calls).toBe(4);
   });
 });

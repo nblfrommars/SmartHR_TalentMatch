@@ -23,9 +23,9 @@ function parseLimit(raw) {
 }
 
 /** /api/v1/notifications: mọi route chỉ thao tác trên thông báo của chính người gọi. */
-export function notificationRoutes(pool) {
+export function notificationRoutes(pool, { verifyToken }) {
   const router = Router();
-  router.use(requireUser);
+  router.use(requireUser(verifyToken));
 
   // GET /api/v1/notifications?limit=20&cursor=<nextCursor của trang trước>
   router.get('/', async (req, res) => {

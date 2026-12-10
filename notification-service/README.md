@@ -57,7 +57,7 @@ npm run dev
 | Biến | Mặc định | Ghi chú |
 |---|---|---|
 | `PORT` | `8084` | |
-| `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/notification_db` | Mật khẩu có ký tự đặc biệt (`@ : /`) phải mã hóa URL |
+| `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/notification_db` | Mật khẩu có ký tự đặc biệt (`@ : /`) phải mã hóa URL. Hoặc bỏ trống và dùng `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` (compose dùng cách này) |
 | `KAFKA_ENABLED` | `true` | `false`: chỉ chạy REST và WebSocket |
 | `KAFKA_BROKERS` | `localhost:9095` | Nhiều broker cách nhau bằng dấu phẩy |
 | `KAFKA_GROUP_ID` | `notification-service` | |
@@ -76,8 +76,9 @@ npm run dev
 
 ## REST API
 
-Đi qua gateway: `http://localhost:8080`, header `Authorization: Bearer <access token Keycloak>`. Gateway verify token
-rồi gắn `X-User-Id`; mọi API chỉ thao tác trên thông báo của chính người gọi.
+Đi qua gateway: `http://localhost:8080`, header `Authorization: Bearer <access token Keycloak>`. Service tự verify
+token (JWKS, `iss`, `exp`) và lấy người gọi từ `sub`; header `X-User-Id` không được dùng, nên gọi thẳng cổng 8084
+với `X-User-Id` tự đặt sẽ bị 401. Mọi API chỉ thao tác trên thông báo của chính người gọi.
 
 ### `GET /api/v1/notifications?limit=20&cursor=…`
 
@@ -115,6 +116,8 @@ Mới nhất trước. `limit` từ 1 đến 100. Trang sau: truyền `nextCurso
 | Type | `entityType` / `entityId` | `data` |
 |---|---|---|
 | `APPLICATION_RECEIVED` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, applicantId, applicantName, appliedAt` |
+| `APPLICATION_WITHDRAWN` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, applicantId, applicantName` |
+| `APPLICATION_STATUS_CHANGED` | `APPLICATION` / applicationId | `applicationId, jobId, jobTitle, status, previousStatus` |
 | `JOB_EXPIRED` | `JOB` / jobId | `jobId, jobTitle, deadline` |
 
 ### Các API khác
@@ -333,8 +336,5 @@ rồi xóa khi xong. Không đặt thì chỉ chạy unit test.
 
 ## Giới hạn hiện tại
 
-- Thông báo chưa có tên ứng viên: event của user-cv chưa có `applicantName`.
-- Danh sách ứng viên (user-cv) chưa có tên; HR chưa lấy được link CV của ứng viên (endpoint link chỉ cho người
-  upload hoặc admin).
-- Chưa có thông báo cho ứng viên (đổi trạng thái đơn) và cho HR khi ứng viên rút đơn: user-cv chưa phát event.
 - Độ trễ apply → thông báo khoảng 2 giây, phần lớn do outbox relay của user-cv quét mỗi 2 giây.
+- Thông báo không tự dịch theo ngôn ngữ người dùng (nội dung tiếng Việt cố định).
