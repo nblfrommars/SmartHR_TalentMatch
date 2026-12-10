@@ -30,6 +30,20 @@ spring:
                 key-resolver: "#{@userOrIpKeyResolver}"
                 redis-rate-limiter.replenishRate: 30
                 redis-rate-limiter.burstCapacity: 60
+        # Đăng ký là endpoint công khai: giới hạn theo IP. Mỗi request tốn 20 token, nạp 1 token/giây,
+        # nên được 5 lần liên tiếp, sau đó mỗi 20 giây thêm 1 lần (~3 lần/phút)
+        - id: user-service-register
+          uri: ${USER_SERVICE_URL:http://user-service:8081}
+          predicates:
+            - Path=/api/v1/users/register
+            - Method=POST
+          filters:
+            - name: RequestRateLimiter
+              args:
+                key-resolver: "#{@ipKeyResolver}"
+                redis-rate-limiter.replenishRate: 1
+                redis-rate-limiter.burstCapacity: 100
+                redis-rate-limiter.requestedTokens: 20
         - id: user-service-users
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
@@ -89,7 +103,8 @@ spring:
           predicates:
             - Path=/api/v1/notifications/**
         # WebSocket: trình duyệt không gửi được header Authorization khi mở WebSocket nên route này
-        # được permitAll trong SecurityConfig; notification-service tự verify token (?access_token=)
+        # được permitAll trong SecurityConfig; notification-service tự verify token trong message đầu tiên
+        # {"type":"auth","token"} (token không nằm trên URL)
         - id: notification-service-ws
           uri: ${NOTIFICATION_SERVICE_WS_URL:ws://notification-service:8084}
           predicates:

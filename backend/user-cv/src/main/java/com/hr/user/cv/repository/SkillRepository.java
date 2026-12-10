@@ -17,4 +17,9 @@ import java.util.Optional;
 @Repository 
 public interface SkillRepository extends JpaRepository<Skill, Long> {
     Optional<Skill> findByNormalizedTitle(String normalizedTitle);
+
+    /** Gợi ý kỹ năng cho ô nhập ở form CV: tìm theo tiền tố, bỏ skill đã bị gộp vào skill khác. */
+    List<Skill> findTop20ByNormalizedTitleStartingWithAndMergedIntoIdIsNullOrderByTitleAsc(String prefix);
+
+    List<Skill> findTop50ByMergedIntoIdIsNullOrderByTitleAsc();
 }

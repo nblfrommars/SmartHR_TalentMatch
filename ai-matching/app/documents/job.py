@@ -57,6 +57,7 @@ def build_job_document(job: JobSnapshot) -> IndexDocument:
     payload = {
         "job_id": job.job_id,
         "company_id": job.company_id,
+        "created_by": job.created_by,
         "company_name": clean_text(job.company_name) or None,
         "title": title,
         "status": job.status,

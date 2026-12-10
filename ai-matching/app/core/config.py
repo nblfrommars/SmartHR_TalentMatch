@@ -14,6 +14,8 @@ class Settings(BaseSettings):
 
     app_name: str = "ai-matching"
     environment: str = "dev"
+    # Swagger UI (/docs) và /openapi.json. Tắt khi deploy (AI_DOCS_ENABLED=false)
+    docs_enabled: bool = True
     log_level: str = "INFO"
     # Giải thích bằng LLM (cần AI_OPENAI_API_KEY): chỉ top-K kết quả, timeout ngắn, lỗi thì
     # dùng template. Mặc định tắt (tốn thêm độ trễ và chi phí token)
@@ -25,6 +27,11 @@ class Settings(BaseSettings):
     # true: bắt buộc có header X-User-Id (mọi request phải đi qua api-gateway).
     # false (mặc định): cho phép service nội bộ gọi thẳng không kèm danh tính
     require_identity: bool = False
+    # Tự verify access token Keycloak (Authorization: Bearer) thay vì tin X-User-Id / X-User-Role.
+    # Đặt cả hai thì header X-User-* bị bỏ qua: gọi thẳng vào cổng service mà tự gửi header giả
+    # cũng không có tác dụng. Để trống: tin header của gateway (dev/test).
+    jwt_jwks_url: str | None = None
+    jwt_issuer: str | None = None
     # Bật API nội bộ /ai/internal/* (nhận event qua HTTP thay Kafka) — chỉ dùng khi dev/test
     internal_api_enabled: bool = False
 

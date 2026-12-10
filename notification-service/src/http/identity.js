@@ -1,13 +1,26 @@
-import { isUuid } from '../notifications/cursor.js';
 import { unauthorized } from './errors.js';
 
 /**
- * Gateway đã verify JWT, xóa header X-User-* client tự gửi và gắn lại X-User-Id = sub.
- * Service tin header này, nên cổng của service không được mở ra ngoài mạng nội bộ.
+ * Xác định người gọi REST bằng access token Keycloak trong header Authorization.
+ *
+ * Service tự verify token (chữ ký JWKS, iss, exp) chứ không tin X-User-Id: gateway có gắn header này,
+ * nhưng nếu ai đó gọi thẳng vào cổng của service thì tự gửi X-User-Id của người khác được.
+ * Gateway vẫn chuyển tiếp nguyên header Authorization nên client không phải đổi gì.
+ *
+ * @param verifyToken hàm trả về { userId } hoặc throw khi token không hợp lệ (xem token-verifier.js)
  */
-export function requireUser(req, _res, next) {
-  const userId = req.get('X-User-Id');
-  if (!isUuid(userId)) return next(unauthorized('Thiếu hoặc sai X-User-Id'));
-  req.userId = userId;
-  next();
+export function requireUser(verifyToken) {
+  return async function requireUserMiddleware(req, _res, next) {
+    const header = req.get('Authorization') ?? '';
+    const match = /^Bearer\s+(\S+)$/i.exec(header);
+    if (!match) return next(unauthorized('Thiếu access token (Authorization: Bearer ...)'));
+    try {
+      const { userId } = await verifyToken(match[1]);
+      req.userId = userId;
+      return next();
+    } catch (err) {
+      (req.log ?? console).debug?.({ err: err.message }, 'Access token không hợp lệ');
+      return next(unauthorized('Access token không hợp lệ hoặc đã hết hạn'));
+    }
+  };
 }

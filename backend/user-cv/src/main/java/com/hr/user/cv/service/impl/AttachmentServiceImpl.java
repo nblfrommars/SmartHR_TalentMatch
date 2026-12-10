@@ -1,5 +1,6 @@
 package com.hr.user.cv.service.impl;
 
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -59,6 +60,12 @@ public class AttachmentServiceImpl implements AttachmentService {
 
         UUID attachmentId = UUID.randomUUID();
         String filename = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
+        // Content-Type do server quyết định theo nội dung file, không tin giá trị client gửi
+        FileKind kind = FileKind.detect(filename, readHeader(file));
+        if (kind == null) {
+            throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                    "Only PDF, DOCX, PNG, JPEG or WEBP files are allowed");
+        }
         String objectKey = userId + "/" + attachmentId + "/" + sanitize(filename);
         ensureBucket();
         try {
@@ -66,7 +73,7 @@ public class AttachmentServiceImpl implements AttachmentService {
                     .bucket(bucket)
                     .object(objectKey)
                     .stream(file.getInputStream(), file.getSize(), -1)
-                    .contentType(file.getContentType() == null ? "application/octet-stream" : file.getContentType())
+                    .contentType(kind.contentType)
                     .build());
 
             Attachment attachment = new Attachment();
@@ -74,7 +81,7 @@ public class AttachmentServiceImpl implements AttachmentService {
             attachment.setBucket(bucket);
             attachment.setObjectKey(objectKey);
             attachment.setOriginalFilename(filename);
-            attachment.setContentType(file.getContentType() == null ? "application/octet-stream" : file.getContentType());
+            attachment.setContentType(kind.contentType);
             attachment.setFileSize(file.getSize());
             attachment.setCreatedBy(userId);
             return toResponse(attachmentRepository.save(attachment));
@@ -90,18 +97,28 @@ public class AttachmentServiceImpl implements AttachmentService {
     }
 
     @Override
-    public AttachmentUrlResponse createInternalDownloadUrl(UUID userId, UUID attachmentId) {
-        Attachment attachment = findAuthorized(userId, false, attachmentId);
-        return createUrl(minioClient, attachment);
+    public boolean isOwner(UUID userId, UUID attachmentId) {
+        return attachmentRepository.findById(attachmentId)
+                .map(attachment -> userId.equals(attachment.getCreatedBy()))
+                .orElse(false);
     }
 
     private AttachmentUrlResponse createUrl(MinioClient client, Attachment attachment) {
         try {
+            // MinIO trả đúng các header này khi tải file. File cũ (trước khi kiểm tra loại) có thể mang
+            // content-type bất kỳ: chỉ cho xem trực tiếp PDF / ảnh, còn lại luôn tải về
+            String contentType = attachment.getContentType();
+            boolean inline = FileKind.INLINE_TYPES.contains(contentType);
+            String disposition = (inline ? "inline" : "attachment") + "; filename=\""
+                    + sanitize(attachment.getOriginalFilename()) + "\"";
             String url = client.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
                     .method(Method.GET)
                     .bucket(attachment.getBucket())
                     .object(attachment.getObjectKey())
                     .expiry(URL_EXPIRY_SECONDS, TimeUnit.SECONDS)
+                    .extraQueryParams(Map.of(
+                            "response-content-disposition", disposition,
+                            "response-content-type", inline ? contentType : "application/octet-stream"))
                     .build());
             return new AttachmentUrlResponse(attachment.getId(), url, URL_EXPIRY_SECONDS);
         } catch (Exception ex) {
@@ -150,6 +167,68 @@ public class AttachmentServiceImpl implements AttachmentService {
     }
 
     private String sanitize(String filename) {
-        return filename.replaceAll("[^a-zA-Z0-9._-]", "_");
+        return (filename == null ? "attachment" : filename).replaceAll("[^a-zA-Z0-9._-]", "_");
+    }
+
+    private static byte[] readHeader(MultipartFile file) {
+        try (var in = file.getInputStream()) {
+            return in.readNBytes(16);
+        } catch (java.io.IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read file", ex);
+        }
+    }
+
+    /** Loại file được phép, nhận diện bằng đuôi file và các byte đầu (magic bytes). */
+    enum FileKind {
+        PDF("application/pdf", ".pdf"),
+        DOCX("application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".docx"),
+        PNG("image/png", ".png"),
+        JPEG("image/jpeg", ".jpg", ".jpeg"),
+        WEBP("image/webp", ".webp");
+
+        static final java.util.Set<String> INLINE_TYPES = java.util.Set.of(
+                PDF.contentType, PNG.contentType, JPEG.contentType, WEBP.contentType);
+
+        final String contentType;
+        final java.util.List<String> extensions;
+
+        FileKind(String contentType, String... extensions) {
+            this.contentType = contentType;
+            this.extensions = java.util.List.of(extensions);
+        }
+
+        static FileKind detect(String filename, byte[] head) {
+            String lower = filename.toLowerCase(java.util.Locale.ROOT);
+            for (FileKind kind : values()) {
+                if (kind.extensions.stream().anyMatch(lower::endsWith) && kind.matches(head)) {
+                    return kind;
+                }
+            }
+            return null;
+        }
+
+        boolean matches(byte[] h) {
+            return switch (this) {
+                case PDF -> startsWith(h, '%', 'P', 'D', 'F', '-');
+                // DOCX là file ZIP
+                case DOCX -> startsWith(h, 'P', 'K', 3, 4);
+                case PNG -> startsWith(h, 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A);
+                case JPEG -> startsWith(h, 0xFF, 0xD8, 0xFF);
+                case WEBP -> startsWith(h, 'R', 'I', 'F', 'F') && h.length >= 12
+                        && h[8] == 'W' && h[9] == 'E' && h[10] == 'B' && h[11] == 'P';
+            };
+        }
+
+        private static boolean startsWith(byte[] h, int... expected) {
+            if (h.length < expected.length) {
+                return false;
+            }
+            for (int i = 0; i < expected.length; i++) {
+                if ((h[i] & 0xFF) != expected[i]) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 }

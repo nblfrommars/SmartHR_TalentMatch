@@ -62,6 +62,44 @@ async function processMessageInner({ pool, topic, message, heartbeat, sendToDlq,
   }
 }
 
+/**
+ * Tạo topic nếu chưa có. Kafka mới tinh chưa có topic nào cho tới khi producer gửi message đầu tiên;
+ * subscribe khi topic chưa tồn tại làm kafkajs báo "This server does not host this topic-partition"
+ * và consumer crash (process thoát một lần rồi Docker mới dựng lại).
+ * Topic đã có thì giữ nguyên; producer (job-service, user-cv) tạo trước với cấu hình của họ cũng không sao.
+ */
+export async function ensureTopics(admin, topics, { numPartitions = 3, replicationFactor = 1 } = {}) {
+  const existing = new Set(await admin.listTopics());
+  const missing = topics.filter((t) => !existing.has(t));
+  if (missing.length === 0) return [];
+  await admin.createTopics({
+    waitForLeaders: true,
+    topics: missing.map((topic) => ({ topic, numPartitions, replicationFactor })),
+  });
+  logger.info({ topics: missing }, 'Đã tạo topic Kafka còn thiếu');
+  return missing;
+}
+
+/**
+ * Thử lại khi Kafka trả lỗi tạm thời (`retriable`), ví dụ `UNKNOWN_TOPIC_OR_PARTITION` lúc service khác đang tạo
+ * cùng topic, hoặc broker chưa bầu xong leader khi Kafka vừa khởi động. Lỗi khác thì ném ra ngay.
+ */
+export async function retryKafka(label, fn, { attempts = 10, delayMs = 1000, sleep = defaultSleep } = {}) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (!err?.retriable || attempt >= attempts) throw err;
+      logger.warn({ err: err.message, attempt, label }, 'Kafka chưa sẵn sàng, thử lại');
+      await sleep(delayMs * Math.min(attempt, 5));
+    }
+  }
+}
+
+function defaultSleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function startConsumer(pool) {
   const kafka = createKafka();
   const consumer = kafka.consumer({ groupId: config.kafka.groupId });
@@ -110,7 +148,8 @@ export async function startConsumer(pool) {
   await admin.connect();
   await consumer.connect();
   // fromBeginning: lần đầu chạy phải đọc lại toàn bộ job.events để dựng đủ job_snapshots
-  await consumer.subscribe({ topics: Object.keys(HANDLERS), fromBeginning: true });
+  await retryKafka('ensureTopics', () => ensureTopics(admin, Object.keys(HANDLERS)));
+  await retryKafka('subscribe', () => consumer.subscribe({ topics: Object.keys(HANDLERS), fromBeginning: true }));
   await consumer.run({
     eachMessage: ({ topic, message, heartbeat }) =>
       processMessage({ pool, topic, message, heartbeat, sendToDlq, backoffMs: config.kafka.retryBackoffMs }),

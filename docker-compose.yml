@@ -1,3 +1,8 @@
+# Cổng mở ra máy host:
+#   - gateway (8080), Keycloak (8180), MinIO (9000) là những cổng trình duyệt cần gọi: bind vào
+#     ${HOST_BIND:-127.0.0.1}. Cần demo qua mạng LAN thì đặt HOST_BIND=0.0.0.0 trong .env.
+#   - Còn lại (DB, Kafka, Redis, Qdrant, cổng riêng từng service...) chỉ để dev xem / debug, luôn bind
+#     127.0.0.1 để máy khác trong mạng không gọi thẳng được, bỏ qua gateway.
 networks:
   smarthr-net:
     name: smarthr-network
@@ -13,7 +18,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env (see .env.example)}
       POSTGRES_DB: postgres
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - ./docker/postgres/init_databases.sql:/docker-entrypoint-initdb.d/init_databases.sql:ro
       - smarthr_pgdata:/var/lib/postgresql/data
@@ -30,7 +35,7 @@ services:
     container_name: kafka-broker
     restart: unless-stopped
     ports:
-      - "${KAFKA_EXTERNAL_PORT:-9095}:29092"
+      - "127.0.0.1:${KAFKA_EXTERNAL_PORT:-9095}:29092"
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -57,7 +62,8 @@ services:
     depends_on:
       - kafka
     ports:
-      - "8090:8080"
+      # Kafka UI không có đăng nhập: chỉ mở cho máy mình
+      - "127.0.0.1:8090:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
@@ -68,25 +74,31 @@ services:
     image: redis:7-alpine
     container_name: redis
     restart: unless-stopped
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env (see .env.example)}"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     ports:
-      - "6379:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     volumes:
       - smarthr_redisdata:/data
     networks:
       - smarthr-net
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
       interval: 5s
       timeout: 3s
       retries: 5
 
   qdrant:
-    image: qdrant/qdrant:v1.12.4
+    # Cùng phiên bản với qdrant-client trong ai-matching/uv.lock
+    image: qdrant/qdrant:v1.20.3
     container_name: qdrant
     restart: unless-stopped
+    environment:
+      QDRANT__SERVICE__API_KEY: ${QDRANT_API_KEY:?Set QDRANT_API_KEY in .env (see .env.example)}
     ports:
-      - "6333:6333"
-      - "6334:6334"
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
     volumes:
       - smarthr_qdrantdata:/qdrant/storage
     networks:
@@ -98,35 +110,17 @@ services:
     restart: unless-stopped
     command: server /bitnami/minio/data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Set MINIO_ROOT_USER in .env (see .env.example)}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Set MINIO_ROOT_PASSWORD in .env (see .env.example)}
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      # 9000: trình duyệt tải file CV qua link có chữ ký. 9001: trang quản trị, chỉ máy mình
+      - "${HOST_BIND:-127.0.0.1}:9000:9000"
+      - "127.0.0.1:9001:9001"
     volumes:
       - smarthr_miniodata:/bitnami/minio/data
     networks:
       - smarthr-net
 
-  rabbitmq:
-    image: rabbitmq:3.13-management
-    container_name: rabbitmq
-    restart: unless-stopped
-    environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-smarthr}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-smarthr123}
-    ports:
-      - "5673:5672"
-      - "15673:15672"
-    volumes:
-      - smarthr_rabbitdata:/var/lib/rabbitmq
-    networks:
-      - smarthr-net
-    healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.0
@@ -139,9 +133,12 @@ services:
       KC_DB_USERNAME: ${POSTGRES_USER:-postgres}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env (see .env.example)}
+      # Thay cho ${...} trong keycloak/import/smarthr-realm.json (chỉ dùng khi realm được import lần đầu)
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Set KEYCLOAK_ADMIN_CLIENT_SECRET in .env (see .env.example)}
+      SMARTHR_ADMIN_PASSWORD: ${SMARTHR_ADMIN_PASSWORD:?Set SMARTHR_ADMIN_PASSWORD in .env (see .env.example)}
     ports:
-      - "8180:8080"
+      - "${HOST_BIND:-127.0.0.1}:8180:8080"
     volumes:
       - ./keycloak/import:/opt/keycloak/data/import:ro
     depends_on:
@@ -172,8 +169,10 @@ services:
       AUTH_ISSUER_URI: http://localhost:8180/realms/smarthr
       AUTH_JWK_SET_URI: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
       APP_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      # Swagger UI ở http://localhost:8082/swagger-ui.html, chỉ mở cho máy mình. Deploy thật: false
+      SPRINGDOC_ENABLED: ${SPRINGDOC_ENABLED:-true}
     ports:
-      - "8082:8082"
+      - "127.0.0.1:8082:8082"
     networks:
       - smarthr-net
 
@@ -186,8 +185,6 @@ services:
     restart: unless-stopped
     depends_on:
       postgres:
-        condition: service_healthy
-      rabbitmq:
         condition: service_healthy
       minio:
         condition: service_started
@@ -202,26 +199,22 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
-      SPRING_RABBITMQ_HOST: rabbitmq
-      SPRING_RABBITMQ_PORT: 5672
-      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_DEFAULT_USER:-smarthr}
-      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_DEFAULT_PASS:-smarthr123}
       AUTH_ISSUER_URI: http://localhost:8180/realms/smarthr
       AUTH_JWK_SET_URI: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
       KEYCLOAK_BASE_URL: http://keycloak:8080
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-smarthr}
       KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-smarthr-admin-service}
-      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-smarthr-admin-secret}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Set KEYCLOAK_ADMIN_CLIENT_SECRET in .env (see .env.example)}
       MINIO_ENDPOINT: http://minio:9000
       MINIO_PUBLIC_ENDPOINT: ${MINIO_PUBLIC_ENDPOINT:-http://localhost:9000}
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
       MINIO_BUCKET: ${MINIO_BUCKET:-cv-files}
       JOB_SERVICE_BASE_URL: http://job-service:8082
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       APP_CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
     ports:
-      - "8081:8081"
+      - "127.0.0.1:8081:8081"
     networks:
       - smarthr-net
 
@@ -254,9 +247,10 @@ services:
       NOTIFICATION_SERVICE_WS_URL: ws://notification-service:8084
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
     ports:
-      - "8080:8080"
+      - "${HOST_BIND:-127.0.0.1}:8080:8080"
     networks:
       - smarthr-net
 
@@ -278,22 +272,29 @@ services:
       AI_KAFKA_ENABLED: "true"
       AI_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       AI_QDRANT_URL: http://qdrant:6333
-      # DB 1 để tách khỏi dữ liệu của api-gateway (rate limit) ở DB 0
-      AI_REDIS_URL: redis://redis:6379/1
+      AI_QDRANT_API_KEY: ${QDRANT_API_KEY}
+      # DB 1 để tách khỏi dữ liệu của api-gateway (rate limit) ở DB 0.
+      # REDIS_PASSWORD nằm trong URL nên chỉ dùng chữ, số, - và _
+      AI_REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/1
       AI_EMBEDDING_CACHE: redis
       # Chưa có OpenAI key thì dùng "hashing" (chạy được, gợi ý kém chính xác hơn).
       # Có key: đặt AI_EMBEDDING_PROVIDER=openai và OPENAI_API_KEY trong .env
       AI_EMBEDDING_PROVIDER: ${AI_EMBEDDING_PROVIDER:-hashing}
       AI_OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       AI_LLM_EXPLANATIONS: ${AI_LLM_EXPLANATIONS:-false}
-      # user-cv chưa có cờ "cho phép HR tìm kiếm": false = HR chưa tìm thấy CV nào
+      # Event CV có cờ searchable (ứng viên tự bật ở trang CV). Biến này chỉ dùng cho event cũ không có cờ
       AI_CV_SEARCHABLE_DEFAULT: ${AI_CV_SEARCHABLE_DEFAULT:-false}
+      # Tự verify access token Keycloak, không tin header X-User-* (gọi thẳng cổng 8083 cũng phải có token)
+      AI_JWT_JWKS_URL: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
+      AI_JWT_ISSUER: http://localhost:8180/realms/smarthr
+      AI_REQUIRE_IDENTITY: "true"
+      AI_DOCS_ENABLED: ${AI_DOCS_ENABLED:-true}
       # API nội bộ nhận event qua HTTP chỉ dùng khi test; đã có Kafka nên tắt
       AI_INTERNAL_API_ENABLED: "false"
     ports:
       # Chỉ để dev gọi thẳng / xem Swagger (http://localhost:8083/docs).
       # Client thật đi qua api-gateway (/api/v1/ai/**)
-      - "${AI_MATCHING_PORT:-8083}:8000"
+      - "127.0.0.1:${AI_MATCHING_PORT:-8083}:8000"
     networks:
       - smarthr-net
 
@@ -310,7 +311,12 @@ services:
       keycloak:
         condition: service_started
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@postgres:5432/notification_db
+      # Tách từng biến (thư viện pg tự đọc) để mật khẩu có ký tự @ : / # ? không làm hỏng URL
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: notification_db
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       # Nhận job.events (job-service) và job.application.events (user-cv)
       KAFKA_ENABLED: "true"
       KAFKA_BROKERS: kafka:9092
@@ -318,14 +324,13 @@ services:
       AUTH_JWK_SET_URI: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
     ports:
       # Chỉ để dev gọi thẳng. Client thật đi qua api-gateway (/api/v1/notifications, /ws/notifications)
-      - "${NOTIFICATION_SERVICE_PORT:-8084}:8084"
+      - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-8084}:8084"
     networks:
       - smarthr-net
 
 volumes:
   smarthr_pgdata:
   smarthr_kafkadata:
-  smarthr_rabbitdata:
   smarthr_redisdata:
   smarthr_qdrantdata:
   smarthr_miniodata:

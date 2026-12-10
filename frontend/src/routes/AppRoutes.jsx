@@ -5,12 +5,14 @@ import Home from "../pages/Home";
 import HrApplicants from "../pages/HrApplicants";
 import HrJobEditor from "../pages/HrJobEditor";
 import HrJobs from "../pages/HrJobs";
+import HrMatches from "../pages/HrMatches";
 import JobDetail from "../pages/JobDetail";
 import Jobs from "../pages/Jobs";
 import Login from "../pages/Login";
 import MyApplications from "../pages/MyApplications";
 import MyCv from "../pages/MyCv";
 import MyDashboard from "../pages/MyDashboard";
+import MyRecommendations from "../pages/MyRecommendations";
 import NotFound from "../pages/NotFound";
 import Notifications from "../pages/Notifications";
 import Register from "../pages/Register";
@@ -32,12 +34,14 @@ export default function AppRoutes() {
       <Route path="/me" element={guard(["USER"], <MyDashboard />)} />
       <Route path="/me/cv" element={guard(["USER"], <MyCv />)} />
       <Route path="/me/applications" element={guard(["USER"], <MyApplications />)} />
+      <Route path="/me/recommendations" element={guard(["USER"], <MyRecommendations />)} />
 
       {/* Nhà tuyển dụng */}
       <Route path="/hr/jobs" element={guard(["HR"], <HrJobs />)} />
       <Route path="/hr/jobs/new" element={guard(["HR"], <HrJobEditor />)} />
       <Route path="/hr/jobs/:id/edit" element={guard(["HR"], <HrJobEditor />)} />
       <Route path="/hr/jobs/:id/applicants" element={guard(["HR"], <HrApplicants />)} />
+      <Route path="/hr/jobs/:id/matches" element={guard(["HR"], <HrMatches />)} />
 
       {/* Mọi tài khoản đã đăng nhập */}
       <Route path="/notifications" element={guard(null, <Notifications />)} />

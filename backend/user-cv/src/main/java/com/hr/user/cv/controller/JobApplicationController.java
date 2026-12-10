@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.hr.user.cv.dto.request.ApplyJobRequest;
+import com.hr.user.cv.dto.request.UpdateApplicationStatusRequest;
 import com.hr.user.cv.dto.response.JobApplicationResponse;
 import com.hr.user.cv.service.JobApplicationService;
 
@@ -46,7 +48,15 @@ public class JobApplicationController {
     @GetMapping("/jobs/{jobId}")
     public List<JobApplicationResponse> getApplicationsForJob(@AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID jobId) {
-        return applicationService.getApplicationsForOwnedJob(userId(jwt), jobId);
+        return applicationService.getApplicationsForOwnedJob(userId(jwt), jobId, jwt.getTokenValue());
+    }
+
+    /** HR (người tạo job) đổi trạng thái đơn; ứng viên nhận thông báo. */
+    @PatchMapping("/{applicationId}/status")
+    public JobApplicationResponse updateStatus(@AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID applicationId,
+            @Valid @RequestBody UpdateApplicationStatusRequest request) {
+        return applicationService.updateStatus(userId(jwt), applicationId, request.getStatus(), jwt.getTokenValue());
     }
 
     @DeleteMapping("/{applicationId}")

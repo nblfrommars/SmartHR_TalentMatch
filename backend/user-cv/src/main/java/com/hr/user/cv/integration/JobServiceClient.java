@@ -1,9 +1,16 @@
 package com.hr.user.cv.integration;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,40 +22,67 @@ import lombok.Data;
 @Component
 public class JobServiceClient {
 
+    private static final Duration LOCATION_CACHE_TTL = Duration.ofMinutes(10);
+
     private final RestClient restClient;
+
+    private volatile Set<UUID> locationIds = Set.of();
+    private volatile Instant locationsLoadedAt = Instant.EPOCH;
 
     public JobServiceClient(@Value("${job-service.base-url}") String baseUrl) {
         this.restClient = RestClient.builder().baseUrl(baseUrl).build();
     }
 
+    /** Job còn nhận đơn: endpoint công khai, không cần token. */
     public JobSnapshot getOpenJob(UUID jobId) {
-        try {
-            JobSnapshot job = restClient.get()
-                    .uri("/api/v1/jobs/{id}", jobId)
-                    .retrieve()
-                    .body(JobSnapshot.class);
+        JobSnapshot job = fetch(jobId, null, "Unable to verify job");
+        if (!"OPEN".equalsIgnoreCase(job.getStatus())
+                || job.getDeadline() == null || !job.getDeadline().isAfter(OffsetDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Job is not open for applications");
+        }
+        return job;
+    }
 
-            if (job == null || !"OPEN".equalsIgnoreCase(job.getStatus())
-                    || job.getDeadline() == null || !job.getDeadline().isAfter(OffsetDateTime.now())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Job is not open for applications");
-            }
-            return job;
-        } catch (ResponseStatusException ex) {
-            throw ex;
-        } catch (RestClientResponseException ex) {
-            if (ex.getStatusCode().value() == 404) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Job not found", ex);
-            }
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to verify job", ex);
+    /**
+     * Lấy job kèm access token của người gọi. job-service chỉ trả job đã đóng / hết hạn cho người tạo, nên
+     * phải chuyển tiếp token của HR thì HR mới xem được ứng viên của job đã đóng.
+     */
+    public JobSnapshot getJob(UUID jobId, String bearerToken) {
+        return fetch(jobId, bearerToken, "Unable to verify job owner");
+    }
+
+    /** Id có trong danh mục địa điểm của job-service ({@code GET /api/v1/jobs/locations}). */
+    public boolean locationExists(UUID locationId) {
+        if (Duration.between(locationsLoadedAt, Instant.now()).compareTo(LOCATION_CACHE_TTL) > 0
+                || !locationIds.contains(locationId)) {
+            reloadLocations();
+        }
+        return locationIds.contains(locationId);
+    }
+
+    private synchronized void reloadLocations() {
+        try {
+            List<LocationItem> items = restClient.get()
+                    .uri("/api/v1/jobs/locations")
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<LocationItem>>() {});
+            locationIds = items == null ? Set.of()
+                    : items.stream().map(LocationItem::getId).collect(Collectors.toUnmodifiableSet());
+            locationsLoadedAt = Instant.now();
         } catch (Exception ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Job-service is unavailable", ex);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to load locations from job-service", ex);
         }
     }
 
-    public JobSnapshot getJob(UUID jobId) {
+    private JobSnapshot fetch(UUID jobId, String bearerToken, String failureMessage) {
         try {
             JobSnapshot job = restClient.get()
                     .uri("/api/v1/jobs/{id}", jobId)
+                    .headers(h -> {
+                        if (bearerToken != null) {
+                            h.set(HttpHeaders.AUTHORIZATION, "Bearer " + bearerToken);
+                        }
+                    })
                     .retrieve()
                     .body(JobSnapshot.class);
             if (job == null) {
@@ -61,7 +95,7 @@ public class JobServiceClient {
             if (ex.getStatusCode().value() == 404) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Job not found", ex);
             }
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to verify job owner", ex);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, failureMessage, ex);
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Job-service is unavailable", ex);
         }
@@ -74,5 +108,11 @@ public class JobServiceClient {
         private String status;
         private OffsetDateTime deadline;
         private UUID createdBy;
+    }
+
+    @Data
+    public static class LocationItem {
+        private UUID id;
+        private String name;
     }
 }

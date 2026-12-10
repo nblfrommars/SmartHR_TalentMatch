@@ -38,6 +38,7 @@ class CvEventType(StrEnum):
 
     CREATED = "cv_profile.created"
     UPDATED = "cv_profile.updated"
+    DELETED = "cv_profile.deleted"
 
 
 class JobEvent(EventEnvelope[JobRes]):
@@ -51,7 +52,10 @@ class JobEvent(EventEnvelope[JobRes]):
 
 
 class CvEvent(EventEnvelope[CvProfileData]):
-    """Message trên topic `cv.profile.events`. created/updated đều kèm CV profile đầy đủ."""
+    """Message trên topic `cv.profile.events`.
+
+    created/updated kèm CV profile đầy đủ, deleted chỉ có userId.
+    """
 
     type: CvEventType
 
@@ -109,7 +113,7 @@ class EventHandler:
         self.processed = processed
         # Job/CV thay đổi thì kết quả gợi ý đã cache không còn đúng
         self.rec_cache = rec_cache
-        # user-cv chưa có cờ "cho phép HR tìm kiếm" nên dùng giá trị cấu hình cho mọi CV
+        # Event CV cũ không có cờ searchable thì dùng giá trị cấu hình
         self.cv_searchable_default = cv_searchable_default
 
     async def handle_job(self, event: JobEvent) -> bool:
@@ -154,11 +158,17 @@ class EventHandler:
             logger.info("Bỏ qua event trùng %s", event.event_id)
             return False
 
-        # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ
-        snapshot = event.data.to_snapshot(
-            updated_at=event.occurred_at, searchable=self.cv_searchable_default
-        )
-        await self.indexer.index_cvs([snapshot])
+        if event.type == CvEventType.DELETED:
+            # Ứng viên xóa CV: bỏ khỏi chỉ mục để HR không tìm thấy và không còn gợi ý theo CV này
+            await self.indexer.delete_cv(event.cv_id)
+        else:
+            # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ
+            searchable = event.data.searchable
+            snapshot = event.data.to_snapshot(
+                updated_at=event.occurred_at,
+                searchable=self.cv_searchable_default if searchable is None else searchable,
+            )
+            await self.indexer.index_cvs([snapshot])
         if self.rec_cache is not None:
             await self.rec_cache.invalidate_cv(event.cv_id)
 
