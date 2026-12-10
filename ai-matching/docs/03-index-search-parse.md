@@ -115,7 +115,8 @@ Message trên topic `cv.profile.events` (key = userId), khớp `CVProfileEventDa
   "producer": "user-service", "correlationId": "...",
   "data": {
     "userId": "uuid", "positionId": 12, "workLocationId": 1,
-    "cvAttachmentId": "uuid", "cvAttachmentUrl": "link MinIO ký sẵn (bỏ qua)",
+    "locationId": "uuid địa điểm của job-service", "searchable": true,
+    "cvAttachmentId": "uuid",
     "summary": "...", "eduLevel": 6, "education": "ĐH Bách khoa - CNTT",
     "skills": [{"skill": "Java", "yearsOfExperience": 1}]
   }
@@ -126,8 +127,10 @@ Message trên topic `cv.profile.events` (key = userId), khớp `CVProfileEventDa
 - `eduLevel` là **số** 0–7 (Jackson `@JsonValue`), map sang `EduLevel`; `6` (Sinh viên) → level `INTERN`. Các giá trị khác không suy ra level (điểm level trung tính).
 - Số năm kinh nghiệm = số năm lớn nhất trong các skill.
 - `summary` vào dense và sparse (đã loại PII); `education` vào phần học vấn (được tách từ vào sparse).
-- `cvAttachmentUrl` bị bỏ qua, không lưu vào Qdrant (link bí mật, hết hạn sau 5 phút).
-- user-cv chưa có cờ cho phép HR tìm kiếm: mọi CV lấy `AI_CV_SEARCHABLE_DEFAULT` (mặc định `false`).
+- `locationId` dùng chung danh mục địa điểm với job-service, nên so được địa điểm CV với địa điểm job.
+- `searchable` do ứng viên bật trong trang Hồ sơ CV. Event cũ không có trường này thì lấy `AI_CV_SEARCHABLE_DEFAULT` (mặc định `false`).
+- Event không còn link MinIO ký sẵn (trước đây là `cvAttachmentUrl`).
+- `cv_profile.deleted` (`data = {"userId": ...}`): xóa CV khỏi Qdrant.
 
 ### `ingestion/events.py`: `EventHandler`
 
@@ -137,6 +140,7 @@ Message trên topic `cv.profile.events` (key = userId), khớp `CVProfileEventDa
 | `job.expired` | Như trên, ép `status = CLOSED` |
 | `job.deleted` | Xóa point |
 | `cv_profile.created`, `cv_profile.updated` | Index lại toàn bộ CV |
+| `cv_profile.deleted` | Xóa point của CV |
 
 - **Idempotent:** mỗi `eventId` chỉ xử lý một lần (lưu ở RAM hoặc Redis, TTL 7 ngày). Kafka có thể giao lại event cũ; có test bảo đảm event `created` giao lại sau khi đã `deleted` không làm job "sống lại".
 - **Bỏ event cũ đến muộn:** nếu `data.version` nhỏ hơn version của bản đang index thì bỏ qua.
@@ -312,7 +316,7 @@ AI_QDRANT_URL=:memory: AI_EMBEDDING_PROVIDER=hashing AI_INTERNAL_API_ENABLED=tru
 - [ ] HR tìm bằng câu hỏi tự do ("Java dev biết Kafka ở Hà Nội"): LLM tách thành `{semantic_text, skills, filters}`.
 
 **Chờ nhóm khác:**
-- [ ] user-cv chưa gửi event khi **xóa CV** (cần `cv_profile.deleted` để xóa khỏi Qdrant) và chưa có cờ `searchable`.
+- [x] user-cv gửi `cv_profile.deleted` khi xóa CV và có cờ `searchable`.
 - [ ] Script `reindex` từ Postgres: chờ job-service / candidate-service có DB.
 - [x] Chạy với Kafka + Qdrant + Redis server thật (docker-compose) và image ai-matching: kiểm thử đầu-cuối đạt.
 - [ ] `POST /ai/feedback`: cần chốt nơi lưu feedback (Phase 8).

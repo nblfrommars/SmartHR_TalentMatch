@@ -106,7 +106,8 @@ def test_payload_for_frontend():
     assert payload["job_type"] == "INTERNSHIP"
     assert payload["required_skills"] == ["spring boot", "java"]
     assert payload["salary_max"] is None  # lương thỏa thuận
-    assert "createdBy" not in payload and "created_by" not in payload
+    # created_by chỉ để kiểm tra HR sở hữu job; API gợi ý việc làm bỏ trường này trước khi trả về
+    assert payload["created_by"] == "c0ffee00-0000-4000-8000-000000000002"
 
 
 @pytest.mark.parametrize(
@@ -230,3 +231,9 @@ def test_invalid_message_is_rejected_at_parse_time():
         JobEvent.model_validate(
             job_envelope("job.updated", make_job_res(salaryMin=50_000_000, salaryMax=1))
         )
+
+
+async def test_job_recommendations_hide_created_by():
+    from app.api.recommendations import _public_job
+
+    assert _public_job({"job_id": "j", "created_by": "hr"}) == {"job_id": "j"}

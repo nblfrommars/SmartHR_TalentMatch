@@ -25,21 +25,26 @@ Qua api-gateway, các route trên nằm dưới `/api/v1/ai/**` (gateway cần `
 
 ## 2. Phân quyền (`app/api/auth.py`)
 
-api-gateway xác thực JWT (Keycloak), xóa `X-User-Id` / `X-User-Role` do client tự gửi rồi gắn lại:
+ai-matching **tự verify** access token Keycloak trong header `Authorization: Bearer` (chữ ký qua JWKS `AI_JWT_JWKS_URL`,
+`iss` = `AI_JWT_ISSUER`, `exp`), không tin header do client hay gateway gắn:
 
-- `X-User-Id` = `sub` của token, cũng là `userId` của CV bên user-cv (vì `cvId = userId`).
-- `X-User-Role` = `ADMIN` / `HR` / `USER`.
+- Người gọi = `sub` của token, cũng là `userId` của CV bên user-cv (vì `cvId = userId`).
+- Vai trò lấy từ `realm_access.roles`: ưu tiên `ADMIN` > `HR` > `USER`. Token không có vai trò nào (HR chưa được duyệt) bị 403.
+- Gửi `X-User-Id` / `X-User-Role` mà không có token thì bị 401 (chặn giả danh khi gọi thẳng cổng 8083).
+
+Khi `AI_JWT_JWKS_URL` để trống (chạy test, chạy riêng không có Keycloak) thì quay lại đọc `X-User-Id` / `X-User-Role`.
 
 | Tình huống | Kết quả |
 |------------|---------|
 | USER xem gợi ý theo CV của người khác | 403 (kể cả CV không tồn tại, để không lộ CV nào có thật) |
 | USER xem CV của mình nhưng CV chưa được index | 404 |
-| Không có `X-User-Id` (service nội bộ gọi thẳng trong mạng Docker) | Cho qua; bật `AI_REQUIRE_IDENTITY=true` để chặn (401) |
+| Không có token | 401 khi `AI_REQUIRE_IDENTITY=true` (compose bật sẵn) |
+| Token sai chữ ký, sai issuer, hết hạn | 401 |
 
 Kiểm tra quyền chạy **trước** khi đọc cache, nên cache không thành đường vòng qua phân quyền.
 Cổng của ai-matching không được mở ra Internet: mọi request từ ngoài phải đi qua gateway.
 
-Chưa kiểm tra được HR có thuộc công ty sở hữu job hay không (gateway chưa gửi `X-Company-Id`).
+Chưa kiểm tra HR có phải người đăng job hay không: HR nào cũng tìm được ứng viên cho job bất kỳ (chỉ thấy CV đã bật `searchable`). Cần thêm `createdBy` vào payload job để so với `sub`.
 
 ---
 
@@ -150,7 +155,11 @@ Vector của hai cách không so được với nhau dù cùng 1536 chiều, nê
 
 | Biến | Mặc định | Ý nghĩa |
 |------|----------|---------|
-| `AI_REQUIRE_IDENTITY` | `false` | `true`: bắt buộc có `X-User-Id` |
+| `AI_REQUIRE_IDENTITY` | `false` | `true`: bắt buộc có người gọi (compose đặt `true`) |
+| `AI_JWT_JWKS_URL` | trống | JWKS của Keycloak; có giá trị thì verify Bearer token |
+| `AI_JWT_ISSUER` | trống | `iss` hợp lệ của token |
+| `AI_DOCS_ENABLED` | `true` | `false`: tắt `/docs`, `/redoc`, `/openapi.json` |
+| `AI_QDRANT_API_KEY` | trống | API key Qdrant (compose bắt buộc) |
 | `AI_REC_CACHE_TTL_SECONDS` | `600` | TTL cache gợi ý, `0` = tắt |
 | `AI_LLM_EXPLANATIONS` | `false` | Bật giải thích bằng LLM |
 | `AI_LLM_EXPLAIN_TOP_K` | `5` | Số kết quả được viết lại |

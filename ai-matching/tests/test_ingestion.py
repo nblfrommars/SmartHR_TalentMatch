@@ -160,6 +160,34 @@ async def test_cv_lifecycle(container: Container):
     assert await store.count(Kind.CV) == 1  # một User một CV: ghi đè, không tạo thêm
 
 
+async def test_cv_searchable_flag_and_location_from_event(container: Container):
+    """user-cv gửi cờ searchable (ứng viên tự bật) và locationId (danh mục của job-service)."""
+    loc = "11111111-2222-4333-8444-555555555555"
+    data = make_cv_profile(searchable=True, locationId=loc)
+    await container.events.handle_cv(
+        CvEvent.model_validate(cv_envelope("cv_profile.created", data))
+    )
+    payload = (await container.store.get(Kind.CV, USER_ID)).payload
+    assert payload["searchable"] is True
+    assert payload["location_id"] == loc
+
+    # Ứng viên tắt cờ: HR không tìm thấy nữa (cấu hình mặc định không ghi đè giá trị event)
+    off = make_cv_profile(searchable=False)
+    await container.events.handle_cv(CvEvent.model_validate(cv_envelope("cv_profile.updated", off)))
+    assert (await container.store.get(Kind.CV, USER_ID)).payload["searchable"] is False
+
+
+async def test_cv_deleted_removes_point(container: Container):
+    created = CvEvent.model_validate(cv_envelope("cv_profile.created", make_cv_profile()))
+    await container.events.handle_cv(created)
+    assert await container.store.count(Kind.CV) == 1
+
+    deleted = CvEvent.model_validate(cv_envelope("cv_profile.deleted", {"userId": USER_ID}))
+    assert await container.events.handle_cv(deleted) is True
+    assert await container.store.count(Kind.CV) == 0
+    assert await container.store.get(Kind.CV, USER_ID) is None
+
+
 async def test_cv_searchable_default_from_config():
     c = await build_container(
         Settings(

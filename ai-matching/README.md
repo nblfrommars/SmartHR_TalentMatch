@@ -68,8 +68,8 @@ from app.skills import get_normalizer, to_sparse_token
 
 n = get_normalizer()
 n.normalize_many(["ReactJS", "k8s", "Spring-Boot"])  # ["react", "kubernetes", "spring boot"]
-to_sparse_token("spring boot")                         # "spring_boot" (token cho BM25)
-to_sparse_token("c++")                                 # "c_plus_plus"
+to_sparse_token("spring boot")  # "spring_boot" (token cho BM25)
+to_sparse_token("c++")  # "c_plus_plus"
 ```
 
 ## Dựng document cho Qdrant
@@ -81,9 +81,9 @@ from app.documents import build_job_document
 from app.schemas import JobSnapshot
 
 doc = build_job_document(JobSnapshot.model_validate(event["payload"]))
-doc.dense_text   # gửi đi embedding (OpenAI)
+doc.dense_text  # gửi đi embedding (OpenAI)
 doc.sparse_text  # đưa vào BM25 (fastembed)
-doc.payload      # lưu vào Qdrant để filter / re-score
+doc.payload  # lưu vào Qdrant để filter / re-score
 ```
 
 ## Tài liệu

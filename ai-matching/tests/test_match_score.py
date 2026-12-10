@@ -80,7 +80,7 @@ async def test_not_indexed_is_404(http):
 
 async def test_permissions(http):
     client, _ = http
-    assert (await score(client, "job-java", {"X-User-Id": "hr", "X-User-Role": "HR"})).is_success
+    assert (await score(client, "job-java", {"X-User-Id": "hr-1", "X-User-Role": "HR"})).is_success
     own = {"X-User-Id": USER_ID, "X-User-Role": "USER"}
     assert (await score(client, "job-java", own)).is_success
     other = {"X-User-Id": "someone-else", "X-User-Role": "USER"}

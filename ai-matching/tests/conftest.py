@@ -18,6 +18,8 @@ os.environ.update(
         "AI_KAFKA_ENABLED": "false",
         "AI_INTERNAL_API_ENABLED": "false",
         "AI_REQUIRE_IDENTITY": "false",
+        "AI_JWT_JWKS_URL": "",
+        "AI_JWT_ISSUER": "",
         "AI_CV_SEARCHABLE_DEFAULT": "false",
     }
 )
