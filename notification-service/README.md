@@ -60,7 +60,7 @@ npm run dev
 | `DATABASE_URL` | `postgres://postgres:postgres@localhost:5432/notification_db` | Mật khẩu có ký tự đặc biệt (`@ : /`) phải mã hóa URL. Hoặc bỏ trống và dùng `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` (compose dùng cách này) |
 | `KAFKA_ENABLED` | `true` | `false`: chỉ chạy REST và WebSocket |
 | `KAFKA_BROKERS` | `localhost:9095` | Nhiều broker cách nhau bằng dấu phẩy |
-| `KAFKA_GROUP_ID` | `notification-service` | |
+| `KAFKA_GROUP_ID` | `notification-service` | Group của `job.events`; `job.application.events` dùng `<KAFKA_GROUP_ID>-applications` (xem EVENTS.md) |
 | `KAFKA_RETRY_BACKOFF_MS` | `1000,5000,30000` | Thời gian chờ giữa các lần thử lại trước khi vào DLQ |
 | `AUTH_ISSUER_URI` | `http://localhost:8180/realms/smarthr` | Phải trùng claim `iss` của token (URL trình duyệt dùng để đăng nhập) |
 | `AUTH_JWK_SET_URI` | `http://localhost:8180/realms/smarthr/protocol/openid-connect/certs` | Trong compose: `http://keycloak:8080/...` |
