@@ -18,11 +18,15 @@ export function notificationLink(notification) {
   const data = notification?.data || {};
   switch (notification?.type) {
     case "APPLICATION_RECEIVED":
+    case "APPLICATION_WITHDRAWN":
       return data.jobId
         ? `/hr/jobs/${data.jobId}/applicants${data.applicationId ? `?highlight=${data.applicationId}` : ""}`
         : null;
     case "JOB_EXPIRED":
-      return data.jobId ? `/jobs/${data.jobId}` : null;
+      // HR mở danh sách ứng viên của tin vừa hết hạn (user-cv nay xem được cả tin đã đóng)
+      return data.jobId ? `/hr/jobs/${data.jobId}/applicants` : null;
+    case "APPLICATION_STATUS_CHANGED":
+      return "/me/applications";
     default:
       if (notification?.entityType === "JOB" && notification.entityId) return `/jobs/${notification.entityId}`;
       return null;

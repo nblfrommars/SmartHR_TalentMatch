@@ -106,21 +106,16 @@ function ApplyPanel({ job }) {
 
   if (state.loading) return <Loading label="Đang kiểm tra hồ sơ..." />;
 
-  if (state.existing) {
+  // Đã rút đơn thì được nộp lại (user-cv dùng lại đơn cũ), nên vẫn hiện form ứng tuyển
+  const reapply = state.existing?.status === "WITHDRAWN";
+  if (state.existing && !reapply) {
     const status = APPLICATION_STATUS[state.existing.status] || { label: state.existing.status, tone: "neutral" };
-    const withdrawn = state.existing.status === "WITHDRAWN";
     return (
       <div className="space-y-3 text-sm">
         <p className="text-zinc-700">
-          Bạn đã ứng tuyển lúc <strong>{formatDateTime(state.existing.appliedAt)}</strong>
-          {withdrawn ? " và đã rút đơn." : "."}
+          Bạn đã ứng tuyển lúc <strong>{formatDateTime(state.existing.appliedAt)}</strong>.
         </p>
         <Badge tone={status.tone}>{status.label}</Badge>
-        {withdrawn && (
-          <p className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600">
-            Mỗi tài khoản chỉ nộp được một đơn cho mỗi tin, kể cả khi đã rút. Bạn vẫn ứng tuyển các tin khác bình thường.
-          </p>
-        )}
         <Link to="/me/applications" className="block font-semibold text-brand-600 hover:underline">
           Xem các đơn đã nộp
         </Link>
@@ -135,6 +130,11 @@ function ApplyPanel({ job }) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
+      {reapply && (
+        <p className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600">
+          Bạn đã rút đơn ứng tuyển tin này. Có thể nộp lại bên dưới.
+        </p>
+      )}
       <fieldset className="space-y-2 text-sm">
         <legend className="mb-1 font-medium text-zinc-700">File CV gửi kèm</legend>
         <label className={`flex items-center gap-2 ${state.profileCvId ? "" : "opacity-50"}`}>
@@ -155,7 +155,7 @@ function ApplyPanel({ job }) {
         {source === "upload" && (
           <input
             type="file"
-            accept=".pdf,.doc,.docx"
+            accept=".pdf,.docx"
             onChange={(e) => setFile(e.target.files?.[0] || null)}
             className="block w-full text-sm text-zinc-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-2 file:font-semibold file:text-brand-700"
           />
