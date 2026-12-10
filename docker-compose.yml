@@ -249,6 +249,8 @@ services:
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
+      # framework: tin X-Forwarded-For (chỉ bật khi gateway đứng sau reverse proxy) để rate limit theo IP thật
+      FORWARD_HEADERS_STRATEGY: ${FORWARD_HEADERS_STRATEGY:-none}
     ports:
       - "${HOST_BIND:-127.0.0.1}:8080:8080"
     networks:
