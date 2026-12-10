@@ -124,10 +124,12 @@ def test_explanations():
     skills = skill_match(["java", "docker"], ["java", "kafka"], ["docker"], [], 0.1)
     user = explain_for_candidate(skills, _breakdown(exp=0.5))
     assert user.match_summary.startswith("Bạn có 1/2 kỹ năng bắt buộc (java). Còn thiếu: kafka.")
-    assert "docker" in user.match_summary
+    # Kỹ năng Điểm cộng (docker) là tiêu chí ngầm: ứng viên không thấy, HR thì thấy
+    assert "docker" not in user.match_summary and user.nice_to_have_matched == []
     assert "kinh nghiệm" in user.match_summary
     assert user.suggestion == "Bổ sung kinh nghiệm hoặc dự án có dùng kafka."
 
     hr = explain_for_recruiter(skills, _breakdown())
     assert hr.match_summary.startswith("Ứng viên có 1/2 kỹ năng bắt buộc")
+    assert "docker" in hr.match_summary and hr.nice_to_have_matched == ["docker"]
     assert hr.suggestion is None

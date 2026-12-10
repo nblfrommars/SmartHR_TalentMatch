@@ -11,6 +11,7 @@ CV event dùng đúng định dạng của user-cv: `EventEnvelope` với `data`
 """
 
 import logging
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
 
@@ -19,6 +20,7 @@ from redis.asyncio import Redis
 from app.ingestion.indexer import Indexer
 from app.retrieval.cache import RecommendationCache
 from app.schemas import CvProfileData, EventEnvelope, JobRes, JobStatus
+from app.vectorstore import Kind
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +149,15 @@ class EventHandler:
         logger.info("Đã xử lý %s job_id=%s", event.type, event.job_id)
         return True
 
+    async def _is_stale_cv(self, cv_id: str, occurred_at: datetime | None) -> bool:
+        if occurred_at is None:
+            return False
+        if occurred_at.tzinfo is None:
+            occurred_at = occurred_at.replace(tzinfo=UTC)
+        payload = await self.indexer.store.get_payload(Kind.CV, cv_id)
+        current = payload.get("updated_ts") if payload else None
+        return current is not None and datetime.fromisoformat(current) > occurred_at
+
     async def _is_stale(self, job_id: str, version: int | None) -> bool:
         if version is None:
             return False
@@ -162,7 +173,12 @@ class EventHandler:
             # Ứng viên xóa CV: bỏ khỏi chỉ mục để HR không tìm thấy và không còn gợi ý theo CV này
             await self.indexer.delete_cv(event.cv_id)
         else:
-            # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ
+            # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ. Event cũ hơn bản đang
+            # index (đến muộn, hoặc replay từ DLQ) thì bỏ, không ghi đè CV mới bằng CV cũ
+            if await self._is_stale_cv(event.cv_id, event.occurred_at):
+                logger.info("Bỏ qua %s cv_id=%s: cũ hơn bản đã index", event.type, event.cv_id)
+                await self.processed.mark(event.event_id)
+                return False
             searchable = event.data.searchable
             snapshot = event.data.to_snapshot(
                 updated_at=event.occurred_at,

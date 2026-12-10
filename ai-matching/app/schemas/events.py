@@ -186,8 +186,13 @@ class CvProfileData(CamelModel):
 
     user_id: str
     position_id: int | None = None
+    # Mã / tên vị trí (danh mục của user-cv). Mã trùng Level (INTERN … MANAGER): dùng làm cấp bậc
+    position_code: str | None = None
+    position_name: str | None = None
     work_location_id: int | None = None
     location_id: str | None = None
+    # Tên địa điểm (danh mục của job-service), để lọc ứng viên theo địa điểm
+    location_name: str | None = None
     # Ứng viên cho phép HR tìm thấy CV. None (event cũ) thì dùng AI_CV_SEARCHABLE_DEFAULT
     searchable: bool | None = None
     cv_attachment_id: str | None = None
@@ -195,6 +200,12 @@ class CvProfileData(CamelModel):
     edu_level: EduLevel | None = None
     education: str | None = None
     skills: list[CvProfileSkill] | None = None
+
+    def _level(self) -> Level | None:
+        code = (self.position_code or "").strip().upper()
+        if code in Level.__members__:
+            return Level(code)
+        return Level.INTERN if self.edu_level == EduLevel.STUDENT else None
 
     def to_snapshot(
         self, updated_at: datetime | None = None, searchable: bool = False
@@ -221,8 +232,10 @@ class CvProfileData(CamelModel):
             summary=self.summary,
             # Số năm kinh nghiệm ước lượng = số năm lớn nhất trong các skill
             years_experience=max(years) if years else None,
-            # Chỉ suy ra cấp bậc khi chắc chắn (đang là sinh viên); còn lại để trống (trung tính)
-            level=Level.INTERN if self.edu_level == EduLevel.STUDENT else None,
+            # Cấp bậc lấy từ vị trí mong muốn; không có thì chỉ suy ra khi chắc chắn (sinh viên)
+            level=self._level(),
+            headline=self.position_name,
+            location=self.location_name,
             skills=[CvSkill(name=s.skill, years=s.years_of_experience) for s in skills],
             education=education,
             position_id=self.position_id,

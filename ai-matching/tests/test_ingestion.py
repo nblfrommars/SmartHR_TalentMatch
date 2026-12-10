@@ -106,6 +106,19 @@ async def test_stale_event_is_ignored(container: Container):
     assert (await store.get(Kind.JOB, "job-1")).payload["status"] == "OPEN"
 
 
+async def test_stale_cv_event_is_ignored(container: Container):
+    """Event CV cũ (occurredAt sớm hơn bản đang index, ví dụ replay từ DLQ) không ghi đè CV mới."""
+    from tests.factories import USER_ID, cv_envelope, iso, make_cv_profile
+
+    events, store = container.events, container.store
+    newer = cv_envelope("cv_profile.updated", make_cv_profile(positionName="Ban moi"))
+    await events.handle_cv(CvEvent.model_validate(newer))
+    older = cv_envelope("cv_profile.updated", make_cv_profile(positionName="Ban cu"))
+    older["occurredAt"] = iso(-1)
+    assert await events.handle_cv(CvEvent.model_validate(older)) is False
+    assert (await store.get(Kind.CV, USER_ID)).payload["headline"] == "Ban moi"
+
+
 async def test_duplicate_event_is_skipped(container: Container):
     event = job_event("created")
     assert await container.events.handle_job(event) is True

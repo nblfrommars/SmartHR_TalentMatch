@@ -198,3 +198,30 @@ async def test_hr_finds_candidate_from_user_cv(http):
     assert [i["cvId"] for i in items] == [USER_ID]
     assert items[0]["candidate"]["user_id"] == USER_ID
     assert "sv@hust.edu.vn" not in str(items[0])
+
+
+def test_position_code_and_location_name_fill_level_headline_location():
+    from app.schemas import CvProfileData
+    from app.schemas.common import Level
+
+    data = CvProfileData.model_validate(
+        {
+            "userId": "u-1",
+            "positionId": 3,
+            "positionCode": "junior",
+            "positionName": "Junior",
+            "locationId": "loc-1",
+            "locationName": "Hà Nội",
+            "skills": [{"skill": "Java", "yearsOfExperience": 2}],
+        }
+    )
+    snapshot = data.to_snapshot()
+    assert snapshot.level == Level.JUNIOR
+    assert snapshot.headline == "Junior"
+    assert snapshot.location == "Hà Nội"
+
+    # Mã lạ: không đoán cấp bậc; sinh viên vẫn là INTERN
+    unknown = CvProfileData.model_validate({"userId": "u", "positionCode": "X"})
+    assert unknown.to_snapshot().level is None
+    student = CvProfileData.model_validate({"userId": "u", "eduLevel": 6})
+    assert student.to_snapshot().level == Level.INTERN
