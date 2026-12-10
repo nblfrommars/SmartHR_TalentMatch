@@ -22,6 +22,15 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void viPhamRangBuocDuLieuTra409KhongLoSql() {
+        MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/v1/cvs");
+        var res = handler.handleDataIntegrity(new org.springframework.dao.DataIntegrityViolationException(
+                "value too long for type character varying(255)"), req);
+        assertEquals(409, res.getStatusCode().value());
+        assertEquals("The data conflicts with existing data or violates a constraint", res.getBody().message());
+    }
+
+    @Test
     void loiKhongBietVanLa500() {
         MockHttpServletRequest req = new MockHttpServletRequest("GET", "/x");
         var res = handler.handleUnexpected(new IllegalStateException("boom"), req);
