@@ -56,13 +56,14 @@ SmartHR TalentMatch là website tuyển dụng có 3 nhóm người dùng:
 | Dashboard thống kê và chỉ số AI | ❌ | ✅ (job của mình) | ✅ (toàn hệ thống) |
 
 > **Hiện trạng code (2026-12):**
-> - Đã có: đăng ký / đăng nhập, CV, apply, đăng / sửa / đóng / xóa job, HR xem danh sách đơn của job mình, thông báo cho HR, Admin xem user và quản lý danh mục vị trí / địa điểm.
-> - Chưa có:
->   - HR **chưa phải chờ duyệt** (đăng ký là có quyền HR ngay);
->   - chưa có API cập nhật trạng thái đơn;
->   - Admin chưa duyệt HR, chưa khóa tài khoản;
->   - chưa có dashboard.
-> - Gợi ý job / tìm CV bằng AI đã có ở ai-matching, nhưng frontend chưa gọi tới.
+> - Đã có:
+>   - đăng ký / đăng nhập; HR tự đăng ký phải chờ ADMIN duyệt (ADMIN duyệt hoặc từ chối ở trang Người dùng);
+>   - CV (có cờ "cho phép nhà tuyển dụng tìm thấy"), apply, rút đơn, nộp lại sau khi rút;
+>   - đăng / sửa / đóng / xóa job; HR xem ứng viên (cả job đã đóng), mở file CV, đổi trạng thái đơn;
+>   - thông báo realtime cho HR (đơn mới, rút đơn) và cho ứng viên (đổi trạng thái đơn);
+>   - gợi ý việc làm (ứng viên) và gợi ý ứng viên (HR) bằng AI trên frontend;
+>   - Admin xem user, quản lý danh mục vị trí / địa điểm.
+> - Chưa có: khóa / mở khóa user bất kỳ (mới có khi từ chối HR), dashboard.
 
 ### 1.3 Phạm vi
 
@@ -83,9 +84,9 @@ SmartHR TalentMatch là website tuyển dụng có 3 nhóm người dùng:
 | | WebSocket thường (API `WebSocket` của trình duyệt) | Nhận thông báo realtime; token gửi bằng message `auth` sau khi mở kết nối (không để trên URL) |
 | | Vitest + Testing Library, ESLint | Test và lint |
 | **Đăng nhập / định danh** | **Keycloak 26** (realm `smarthr`) | Thay cho auth-service tự viết: Keycloak giữ tài khoản, mật khẩu, role (`USER`, `HR`, `ADMIN`) và cấp JWT RS256 |
-| **API Gateway** | Spring Cloud Gateway (WebFlux) | Định tuyến, verify JWT, CORS, rate limit (Redis), gắn `X-User-Id` / `X-User-Role` / `X-Correlation-Id` |
+| **API Gateway** | Spring Cloud Gateway (WebFlux) | Định tuyến, verify JWT, CORS, rate limit theo user / IP (Redis có mật khẩu), gắn `X-User-Id` / `X-User-Role` / `X-Correlation-Id` |
 | **Backend Java** | Java 21, Spring Boot 3.x, Maven multi-module (`backend/pom.xml`) | `job-service`, `user-cv`, `api-gateway`, `common-lib` |
-| | Spring Security OAuth2 Resource Server | job-service và user-cv **tự verify JWT** (không chỉ tin header của gateway) |
+| | Spring Security OAuth2 Resource Server | job-service và user-cv **tự verify JWT** (không chỉ tin header của gateway). ai-matching (PyJWT) và notification-service (`jose`) cũng tự verify |
 | | Spring Data JPA | job-service dùng **Flyway** (`db/migration`); user-cv để Hibernate tự tạo bảng (`ddl-auto: update`) |
 | | Spring Kafka (producer) | Outbox relay publish event lên Kafka |
 | | MinIO Java SDK | user-cv lưu file CV, cấp link tải có hạn 5 phút |
@@ -101,14 +102,13 @@ SmartHR TalentMatch là website tuyển dụng có 3 nhóm người dùng:
 | | PostgreSQL `LISTEN` / `NOTIFY` | Đẩy thông báo tới mọi instance, không cần Redis Pub/Sub hay STOMP broker |
 | | `prom-client`, `pino` | Metrics Prometheus, log JSON có correlation-id |
 | **Database** | PostgreSQL 16, **một server**, mỗi service một database | `job_db`, `user_db`, `notification_db`, `keycloak_db` (tạo bởi `docker/postgres/init_databases.sql`) |
-| **Vector DB** | Qdrant (image `v1.12.4`) | Collection `jobs`, `candidates`: named dense + sparse vector, payload filter, RRF fusion |
+| **Vector DB** | Qdrant (image `v1.20.3`, bật API key) | Collection `jobs`, `candidates`: named dense + sparse vector, payload filter, RRF fusion |
 | **Cache** | Redis 7 | DB 0: rate limit của gateway; DB 1: cache embedding của ai-matching |
 | **Message broker** | Apache Kafka 3.8 (KRaft, 1 node) + Kafka UI | Event giữa các service |
 | **Object storage** | MinIO (tương thích S3) | Bucket `cv-files`, private |
-| **Có trong compose nhưng chưa dùng** | RabbitMQ 3.13 | user-cv có dependency `spring-boot-starter-amqp` nhưng không có code gửi / nhận message |
 | **DevOps** | Docker, Docker Compose, GitHub Actions | Môi trường dev và CI |
 | **Testing** | JUnit 5, Testcontainers (job-service), pytest, Vitest | |
-| **Observability** *(dự kiến)* | Prometheus, Grafana, OpenTelemetry, Loki | Hiện mới có Actuator (job-service, gateway) và `/metrics` của notification-service |
+| **Observability** *(dự kiến)* | Prometheus, Grafana, OpenTelemetry, Loki | Hiện mới có Actuator (job-service, gateway, user-cv `health`) và `/metrics` của notification-service |
 
 ### 2.1 Cấu trúc monorepo
 
@@ -118,7 +118,7 @@ SmartHR_TalentMatch/
 ├── ARCHITECTURE.md
 ├── RUNNING.md                    # Hướng dẫn chạy local
 ├── docker-compose.yml            # Toàn bộ hệ thống: hạ tầng + 5 service + Keycloak
-├── docker-compose.local.yml      # Bản rút gọn cho người làm user-cv (postgres :5433, rabbitmq, minio, keycloak)
+├── docker-compose.local.yml      # Bản rút gọn cho người làm user-cv (postgres :5433, minio, keycloak)
 ├── .env.example                  # Biến môi trường mẫu (copy thành .env, không commit .env)
 ├── docker/postgres/init_databases.sql   # Tạo job_db, user_db, keycloak_db, notification_db (chỉ chạy khi volume mới)
 ├── keycloak/import/smarthr-realm.json   # Realm smarthr: role, client, tài khoản admin seed
@@ -206,11 +206,12 @@ flowchart LR
 ```mermaid
 flowchart LR
     JOB["job-service"] -- "job.events<br/>created, updated, closed,<br/>expired, deleted" --> K{{"Kafka"}}
-    UCV["user-cv"] -- "cv.profile.events<br/>created, updated" --> K
-    UCV -- "job.application.events<br/>created" --> K
+    UCV["user-cv"] -- "cv.profile.events<br/>created, updated, deleted" --> K
+    UCV -- "job.application.events<br/>created, status_changed,<br/>withdrawn" --> K
+    K -- "job.events (deleted)" --> UCV
     K -- "job.events<br/>cv.profile.events" --> AI["ai-matching<br/>→ Qdrant jobs / candidates"]
     K -- "job.events<br/>job.application.events" --> NOTI["notification-service<br/>→ thông báo"]
-    NOTI -- "WebSocket (qua gateway)" --> FE["React (HR)"]
+    NOTI -- "WebSocket (qua gateway)" --> FE["React (HR, ứng viên)"]
 ```
 
 Tất cả `job_db`, `user_db`, `notification_db`, `keycloak_db` nằm trên **cùng một container Postgres**, nhưng mỗi service chỉ đọc / ghi database của mình.
@@ -221,10 +222,11 @@ Tất cả `job_db`, `user_db`, `notification_db`, `keycloak_db` nằm trên **c
 |------------|---------------|---------|
 | api-gateway | Verify JWT bằng JWKS của Keycloak + kiểm tra `iss` | Route công khai: `GET /api/v1/jobs/**`, `POST /api/v1/users/register`, `GET /ws/notifications`. Gateway xóa `X-User-*` do client gửi rồi gắn lại `X-User-Id` = `sub`, `X-User-Role`, và chuyển tiếp nguyên header `Authorization` |
 | job-service, user-cv | **Tự verify JWT lần nữa**, role lấy từ `realm_access.roles` | Không tin `X-User-Id`. Gọi thẳng cổng 8081 / 8082 mà không có token thì 401 |
-| ai-matching | Tin `X-User-Id`, `X-User-Role` của gateway | Không có `X-User-Id` thì coi là lời gọi nội bộ (trừ khi bật `AI_REQUIRE_IDENTITY`) |
-| notification-service | REST: tin `X-User-Id`. WebSocket: tự verify token trong message `auth` | |
+| ai-matching | **Tự verify JWT** (JWKS `AI_JWT_JWKS_URL`, `iss`, `exp`), role từ `realm_access.roles` | Gửi `X-User-*` mà không có token thì 401. HR chỉ tìm / chấm ứng viên cho job do mình đăng (`created_by` của job) |
+| notification-service | **Tự verify JWT**: REST qua header `Authorization`, WebSocket qua message `auth` | Không dùng `X-User-Id` |
 
-> **Cần sửa:** gateway hiện chưa đọc `realm_access.roles` nên `X-User-Role` luôn rỗng, khiến ai-matching trả 403 cho mọi người dùng. Ngoài ra, compose mở cổng của mọi service ra ngoài (`0.0.0.0`), nên gọi thẳng ai-matching / notification-service là vượt qua được gateway. Hai lỗi này là A1 và B1 trong bản rà soát.
+Gateway đọc role từ `realm_access.roles` (`KeycloakRealmRoleConverter`). Mọi cổng trong compose chỉ bind `127.0.0.1`;
+gateway, Keycloak, MinIO dùng `HOST_BIND` (mặc định `127.0.0.1`, đặt `0.0.0.0` khi demo qua LAN).
 
 **Cổng trong `docker-compose.yml`** (cột "Trong mạng Docker" là địa chỉ các container gọi nhau):
 
@@ -238,11 +240,10 @@ Tất cả `job_db`, `user_db`, `notification_db`, `keycloak_db` nằm trên **c
 | Keycloak | 8180 | `keycloak:8080` | Trang đăng nhập + admin console. Token có `iss = http://localhost:8180/realms/smarthr` |
 | Postgres | 5432 | `postgres:5432` | |
 | Kafka | 9095 | `kafka:9092` | |
-| Kafka UI | 8090 | – | Xem topic, message |
-| Redis | 6379 | `redis:6379` | |
-| Qdrant | 6333, 6334 | `qdrant:6333` | |
+| Kafka UI | 8090 | – | Xem topic, message (chỉ `127.0.0.1`) |
+| Redis | 6379 | `redis:6379` | Cần `REDIS_PASSWORD` |
+| Qdrant | 6333, 6334 | `qdrant:6333` | Cần header `api-key` (`QDRANT_API_KEY`) |
 | MinIO | 9000 (API), 9001 (console) | `minio:9000` | Link tải file CV trỏ tới `localhost:9000` |
-| RabbitMQ | 5673, 15673 | `rabbitmq:5672` | Chưa dùng |
 
 **Nguyên tắc thiết kế:**
 
@@ -262,10 +263,10 @@ Tất cả `job_db`, `user_db`, `notification_db`, `keycloak_db` nằm trên **c
 
 | Service | Trách nhiệm | Dữ liệu sở hữu | API chính |
 |---------|-------------|----------------|-----------|
-| **api-gateway** | Routing, verify JWT, CORS, rate limit (Redis), gắn `X-User-*` và correlation-id, chặn `/api/v1/ai/internal/**` | – | Không có API riêng |
+| **api-gateway** | Routing, verify JWT, CORS, rate limit (Redis: theo userId hoặc IP; riêng đăng ký ~3 lần / phút / IP), gắn `X-User-*` và correlation-id, chặn `/api/v1/ai/internal/**` | – | Không có API riêng |
 | **Keycloak** (thay auth-service) | Trang đăng nhập, lưu tài khoản / mật khẩu / role, cấp và refresh token | `keycloak_db` | OIDC: `/realms/smarthr/protocol/openid-connect/*` |
 | **job-service** | CRUD job, tìm kiếm SQL + filter, scheduler đóng job hết hạn (5 phút / lần), danh mục ngành và địa điểm | `jobs`, `job_skills`, `industries`, `locations`, `outbox` | `GET /api/v1/jobs?industryId=&locationId=&salaryMin=&salaryMax=&level=&companyName=&keyword=` (công khai, chỉ job OPEN chưa hết hạn), `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/my` (HR), `POST /api/v1/jobs`, `PUT /api/v1/jobs/{id}`, `PATCH /api/v1/jobs/{id}/close`, `DELETE /api/v1/jobs/{id}` (HR chủ job), `GET /api/v1/jobs/industries`, `GET /api/v1/jobs/locations` |
-| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `position`, `location`, `attachment`, `job_application`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url`, `DELETE /api/v1/attachments/{id}`, `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN) |
+| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `position`, `location`, `attachment`, `job_application`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `GET /api/v1/users/hr/pending`, `POST /api/v1/users/{id}/hr/approve`, `POST /api/v1/users/{id}/hr/reject` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url` (chủ file, ADMIN, hoặc HR chủ job mà file được nộp vào), `DELETE /api/v1/attachments/{id}`, `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job), `PATCH /api/v1/applications/{id}/status` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN), `GET /api/v1/skills?q=`, `GET /actuator/health` |
 | **notification-service** (Node.js) | Nhận event qua Kafka, lưu thông báo, đẩy realtime qua WebSocket, đánh dấu đã đọc | `notifications`, `job_snapshots` (read-model từ `job.events`: job nào do HR nào đăng) | `GET /api/v1/notifications?limit=&cursor=`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all`, WS `/ws/notifications` (chi tiết: `notification-service/README.md`) |
 | **ai-matching** (FastAPI) | Parse CV, embedding, đồng bộ Qdrant từ Kafka, hybrid search, giải thích, đánh giá | Qdrant `jobs`, `candidates`; Redis DB 1 | `GET /api/v1/ai/recommendations/jobs?cvId=` (USER; `cvId` = `userId`), `GET /api/v1/ai/search/candidates?jobId=` (HR), `POST /api/v1/ai/search/candidates/query` (HR, truy vấn tự do, cần OpenAI), `GET /api/v1/ai/match-score`, `POST /api/v1/ai/cv/parse` (USER, cần OpenAI). `/ai/internal/events/*` chỉ dùng khi test, gateway chặn |
 
@@ -273,8 +274,9 @@ Tất cả `job_db`, `user_db`, `notification_db`, `keycloak_db` nằm trên **c
 
 | Bên gọi | Bên nhận | Khi nào |
 |---------|----------|---------|
-| user-cv | Keycloak Admin API (client `smarthr-admin-service`, service account) | Đăng ký: tạo user, gán role `USER` / `HR`; xóa user nếu lưu DB lỗi |
-| user-cv | job-service `GET /api/v1/jobs/{id}` (không kèm token) | Apply: kiểm tra job OPEN, chưa hết hạn. HR xem ứng viên: kiểm tra HR là chủ job |
+| user-cv | Keycloak Admin API (client `smarthr-admin-service`, service account) | Đăng ký: tạo user, gán role `USER` (HR chưa có role tới khi được duyệt); ADMIN duyệt HR: gán role `HR`; từ chối: khóa user |
+| user-cv | job-service `GET /api/v1/jobs/{id}` | Apply: không kèm token, chỉ thấy job OPEN. HR xem ứng viên / đổi trạng thái đơn: **chuyển tiếp token của HR** nên thấy được cả job đã đóng của mình |
+| user-cv | job-service `GET /api/v1/jobs/locations` (cache 10 phút) | Lưu CV: kiểm tra `locationId` có trong danh mục địa điểm của job-service |
 | user-cv | MinIO | Upload, xóa file, tạo link tải có hạn 5 phút |
 | ai-matching | Qdrant, Redis, OpenAI | Ghi / tìm vector, cache embedding, LLM |
 
@@ -294,7 +296,7 @@ sequenceDiagram
     FE->>GW: POST /api/v1/users/register {userName, email, password, fullName, role USER|HR}
     GW->>UC: forward (route công khai)
     UC->>KC: lấy token client_credentials (smarthr-admin-service)
-    UC->>KC: Admin API: tạo user + gán realm role USER hoặc HR
+    UC->>KC: Admin API: tạo user (+ gán role USER, HR chưa có role)
     UC->>UC: INSERT users (+ hr_profile nếu HR), id = id của Keycloak
     UC-->>FE: 201 (lưu DB lỗi thì xóa user vừa tạo trên Keycloak)
 
@@ -325,12 +327,14 @@ sequenceDiagram
   - `preferred_username`, `email`.
   - `iss = http://localhost:8180/realms/smarthr`: địa chỉ trình duyệt thấy. Các service trong Docker lấy JWKS qua `http://keycloak:8080/...`.
 - **Client trong realm** (`keycloak/import/smarthr-realm.json`):
-  - `smarthr-frontend`: public, PKCE, tắt direct grant, redirect `http://localhost:5173/*`.
-  - `smarthr-admin-service`: confidential, service account có quyền quản lý user, dùng cho user-cv.
+  - `smarthr-frontend`: public, PKCE, tắt direct grant, redirect `http://localhost:5173/*` và `http://localhost:5174/*`.
+  - `smarthr-admin-service`: confidential, service account có quyền quản lý user, dùng cho user-cv. Secret lấy từ `KEYCLOAK_ADMIN_CLIENT_SECRET` lúc import realm.
   - `smarthr-backend`.
 - **Thời hạn:** access token 5 phút; phiên SSO hết khi rảnh 30 phút, tối đa 10 giờ (mặc định Keycloak). Đăng xuất bằng `keycloak.logout()`.
-- **Tài khoản seed:** `admin@smarthr.local` (role ADMIN). Tài khoản này chỉ có trên Keycloak, chưa có dòng trong `user_db`.
-- **Chưa có:** password policy, chống dò mật khẩu, xác minh email, HR chờ duyệt.
+- **Tài khoản seed:** `admin@smarthr.local` (role ADMIN, mật khẩu `SMARTHR_ADMIN_PASSWORD`). Lần đầu gọi `/api/v1/users/me/context`, user-cv tự tạo dòng trong `user_db` từ token.
+- **Mật khẩu:** 8–128 ký tự, có chữ cái và số, không trùng username / email (user-cv kiểm tra trước, Keycloak kiểm tra lại). Sai 5 lần thì khóa tạm, thời gian khóa tăng dần tới 15 phút.
+- **HR chờ duyệt:** HR đăng ký xong đăng nhập được nhưng token chưa có role nào, nên chưa gọi được API của HR. ADMIN duyệt (`POST /api/v1/users/{id}/hr/approve`) thì user-cv gán role `HR`; HR đăng nhập lại để nhận token mới. Từ chối (`.../hr/reject`) thì khóa tài khoản.
+- **Chưa có:** xác minh email.
 - **Defense-in-depth:** service vẫn kiểm tra quyền sở hữu.
   - job-service: so `created_by` với `sub`.
   - user-cv: so chủ file, chủ đơn, và chủ job khi HR xem ứng viên.
@@ -422,10 +426,10 @@ flowchart TD
     F2 --> F
     F --> G["Lưu: POST /api/v1/cvs<br/>hoặc PUT /api/v1/cvs/me"]
     G --> H["user-cv: lưu cv_profile + cv_skill<br/>+ cv_profile_outbox trong cùng transaction"]
-    H --> I["Kafka cv.profile.events<br/>cv_profile.created / cv_profile.updated"]
+    H --> I["Kafka cv.profile.events<br/>cv_profile.created / updated / deleted"]
     I --> J["ai-matching: dựng CV document<br/>dense + sparse embedding"]
     J --> K[(Qdrant collection candidates)]
-    K --> M["FE gọi GET /api/v1/ai/recommendations/jobs?cvId=userId<br/>(frontend chưa có trang này)"]
+    K --> M["FE gọi GET /api/v1/ai/recommendations/jobs?cvId=userId<br/>(trang Việc làm gợi ý)"]
 ```
 
 - Mỗi user có **một** CV (`cv_profile` dùng `user_id` làm khóa chính), nên `cvId` = `userId`.
@@ -612,33 +616,56 @@ sequenceDiagram
     NS->>NS: INSERT notification(recipient = HR, type = APPLICATION_RECEIVED), trigger pg_notify
     NS-->>HR: WebSocket {"type":"notification.created", data}
     Note over HR: HR offline thì thấy khi đăng nhập lại (GET /api/v1/notifications)
-    HR->>UC: GET /api/v1/applications/jobs/{jobId}: danh sách đơn (chỉ HR chủ job)
+    HR->>UC: GET /api/v1/applications/jobs/{jobId}: danh sách đơn có tên, email ứng viên (chỉ HR chủ job)
+    HR->>UC: GET /api/v1/attachments/{cvAttachmentId}/url: link file CV (HR chủ job ứng viên đã nộp)
 
-    Note over U,HR: Chưa có: HR đổi trạng thái đơn, event status_changed, thông báo cho ứng viên
+    Note over U,HR: HR đổi trạng thái đơn
+    HR->>UC: PATCH /api/v1/applications/{id}/status {status}
+    UC->>JS: GET /api/v1/jobs/{jobId} kèm token HR: HR là chủ job
+    UC->>UDB: UPDATE status + outbox job_application.status_changed
+    UC->>K: job.application.events
+    K->>NS: consume
+    NS-->>U: WebSocket APPLICATION_STATUS_CHANGED (người nhận = applicantId)
+
+    Note over U,HR: Ứng viên rút đơn
+    U->>UC: DELETE /api/v1/applications/{id}
+    UC->>K: job_application.withdrawn
+    K->>NS: consume
+    NS-->>HR: WebSocket APPLICATION_WITHDRAWN
 ```
 
 **Trạng thái đơn** (`ApplicationStatus` trong user-cv): `APPLIED`, `REVIEWING`, `SHORTLISTED`, `REJECTED`, `HIRED`, `WITHDRAWN`.
 
-- Hiện mới có `APPLIED` (khi apply) và `WITHDRAWN` (ứng viên rút đơn khi đang `APPLIED` / `REVIEWING`).
-- Chưa có API cho HR chuyển sang các trạng thái khác.
-- Rút đơn chưa phát event, nên HR không nhận được thông báo.
+Ngoài ra có `JOB_REMOVED`: HR xóa job thì user-cv (nghe `job.deleted` trên `job.events`) chuyển các đơn còn đang xét sang
+`JOB_REMOVED` và phát `status_changed`, nên ứng viên được báo tin đã bị gỡ.
+
+- HR đổi trạng thái theo đúng thứ tự bên dưới; bước sai thì 409. Mỗi lần đổi phát `job_application.status_changed`.
+- Ứng viên rút đơn khi đang `APPLIED` / `REVIEWING` / `SHORTLISTED`, phát `job_application.withdrawn`.
+- Đã rút thì nộp lại được: dùng lại đơn cũ, trạng thái về `APPLIED`, phát lại `job_application.created`.
 
 ```mermaid
 stateDiagram-v2
     [*] --> APPLIED: ứng viên apply
-    APPLIED --> WITHDRAWN: ứng viên rút đơn (đã có)
-    APPLIED --> REVIEWING: HR xem (dự kiến)
-    REVIEWING --> WITHDRAWN: ứng viên rút đơn (đã có)
-    REVIEWING --> SHORTLISTED: dự kiến
-    REVIEWING --> REJECTED: dự kiến
-    SHORTLISTED --> HIRED: dự kiến
-    SHORTLISTED --> REJECTED: dự kiến
+    APPLIED --> REVIEWING: HR
+    APPLIED --> SHORTLISTED: HR
+    APPLIED --> REJECTED: HR
+    REVIEWING --> SHORTLISTED: HR
+    REVIEWING --> REJECTED: HR
+    SHORTLISTED --> HIRED: HR
+    SHORTLISTED --> REJECTED: HR
+    APPLIED --> WITHDRAWN: ứng viên rút
+    REVIEWING --> WITHDRAWN: ứng viên rút
+    SHORTLISTED --> WITHDRAWN: ứng viên rút
+    WITHDRAWN --> APPLIED: ứng viên nộp lại
+    APPLIED --> JOB_REMOVED: HR xóa job
+    REVIEWING --> JOB_REMOVED: HR xóa job
+    SHORTLISTED --> JOB_REMOVED: HR xóa job
     HIRED --> [*]
     REJECTED --> [*]
-    WITHDRAWN --> [*]
+    JOB_REMOVED --> [*]
 ```
 
-- Khi apply, user-cv **gọi REST sang job-service** để kiểm tra job, chưa có read-model `job_snapshot`.
+- Khi apply, user-cv **gọi REST sang job-service** để kiểm tra job, chưa có read-model `job_snapshot`. user-cv chỉ nghe `job.events` để xử lý `job.deleted`.
 - `matchScore` lúc apply *(dự kiến)*: gọi ai-matching `/ai/match-score` và lưu lại để HR sắp xếp ứng viên.
 - Nhiều instance notification-service: trigger trên bảng `notifications` gọi `pg_notify`. Mọi instance `LISTEN` và chỉ đẩy tới socket đang kết nối với mình, nên không cần Redis Pub/Sub hay STOMP broker. Đánh dấu đã đọc cũng phát `NOTIFY` để các tab khác của cùng user cập nhật.
 - WebSocket xác thực bằng message đầu tiên `{"type":"auth","token"}` (giống frame `CONNECT` của STOMP). Gửi lại `auth` với token mới để gia hạn mà không cần kết nối lại. Mã đóng: `4401` xác thực thất bại, `4001` token hết hạn.
@@ -648,9 +675,9 @@ stateDiagram-v2
 
 | Topic | Producer | Consumer | Key | Event `type` | `data` |
 |-------|----------|----------|-----|--------------|--------|
-| `job.events` | job-service | ai-matching, notification-service | `jobId` | `job.created`, `job.updated`, `job.closed`, `job.expired`, `job.deleted` | `JobRes` đầy đủ (kể cả khi xóa) |
-| `cv.profile.events` | user-cv (envelope ghi `producer: user-service`) | ai-matching | `userId` | `cv_profile.created`, `cv_profile.updated` (**chưa có** `deleted`) | Hồ sơ CV: vị trí, nơi làm việc, trình độ, tóm tắt, kỹ năng, `cvAttachmentId` |
-| `job.application.events` | user-cv | notification-service | `applicationId` | `job_application.created` (**chưa có** `status_changed`, `withdrawn`) | `applicationId`, `jobId`, `applicantId`, `cvAttachmentId`, `coverLetter`, `status`, `appliedAt` |
+| `job.events` | job-service | ai-matching, notification-service, user-cv (chỉ `job.deleted`) | `jobId` | `job.created`, `job.updated`, `job.closed`, `job.expired`, `job.deleted` | `JobRes` đầy đủ (kể cả khi xóa) |
+| `cv.profile.events` | user-cv (envelope ghi `producer: user-service`) | ai-matching | `userId` | `cv_profile.created`, `cv_profile.updated`, `cv_profile.deleted` | Hồ sơ CV: vị trí, `locationId` (danh mục của job-service), trình độ, tóm tắt, kỹ năng, `searchable`, `cvAttachmentId` (không kèm link file). `deleted` chỉ có `userId` |
+| `job.application.events` | user-cv | notification-service | `applicationId` | `job_application.created`, `job_application.status_changed`, `job_application.withdrawn` | `applicationId`, `jobId`, `applicantId`, `applicantName`, `cvAttachmentId`, `coverLetter`, `status`, `previousStatus`, `appliedAt`, `updatedAt` |
 | `<topic>.DLQ` / `<topic>.dlq` | notification-service (`.DLQ`), ai-matching (`.dlq`) | Người vận hành | giữ key gốc | – | Message lỗi sau khi thử lại hết lượt (hoặc message hỏng). notification-service có `npm run dlq:replay` để đẩy lại |
 | `user.events` *(dự kiến)* | – | – | `userId` | registered, hr_approved, locked | Chưa có service nào phát |
 
@@ -741,10 +768,12 @@ erDiagram
             bool is_deleted }
     HR_PROFILE { uuid user_id PK
                  uuid company_id
-                 bool is_verified }
+                 bool is_verified "false tới khi ADMIN duyệt" }
     CV_PROFILE { uuid user_id PK
                  long position_id
                  long work_location_id
+                 uuid location_id "danh mục địa điểm của job-service"
+                 boolean is_searchable "mặc định false"
                  uuid cv_attachment_id
                  uuid image_attachment_id
                  text summary
@@ -777,7 +806,7 @@ erDiagram
                       uuid applicant_id FK
                       uuid cv_attachment_id
                       text cover_letter
-                      string status
+                      string status "APPLIED … WITHDRAWN, JOB_REMOVED"
                       timestamptz applied_at }
 ```
 
@@ -935,19 +964,19 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 
 > **Hiện trạng (2026-12):**
 > - **Đã có:**
->   - JWT được verify ở gateway, job-service, user-cv và WebSocket;
->   - kiểm tra quyền sở hữu tài nguyên;
->   - bucket MinIO private + link tải 5 phút;
->   - header bảo mật ở gateway;
->   - rate limit cho người đã đăng nhập.
+>   - JWT được verify ở gateway và ở cả 4 service (job-service, user-cv, ai-matching, notification-service), kể cả WebSocket;
+>   - kiểm tra quyền sở hữu tài nguyên (job, đơn, file CV, tìm ứng viên theo job của HR);
+>   - mọi cổng chỉ bind `127.0.0.1` (gateway / Keycloak / MinIO theo `HOST_BIND`); Redis có mật khẩu, Qdrant có API key;
+>   - secret Keycloak và mật khẩu hạ tầng không còn nằm trong repo, compose báo lỗi nếu `.env` thiếu;
+>   - password policy, chống dò mật khẩu (Keycloak), HR chờ ADMIN duyệt;
+>   - upload chỉ nhận PDF / DOCX / PNG / JPEG / WEBP (kiểm tra đuôi + magic bytes), server tự đặt content-type,
+>     link tải ép `Content-Disposition` và `nosniff`; bucket MinIO private + link 5 phút;
+>   - rate limit theo userId hoặc IP (không gồm cổng nguồn); riêng đăng ký ~3 lần / phút / IP;
+>   - header bảo mật ở gateway; có thể tắt Swagger bằng `SPRINGDOC_ENABLED=false` / `AI_DOCS_ENABLED=false`.
 > - **Chưa có:**
->   - rate limit theo IP cho người chưa đăng nhập: có cấu hình nhưng chưa hoạt động, vì key có cả cổng nguồn;
->   - kiểm tra loại file khi upload;
->   - password policy, chống dò mật khẩu;
->   - HR chờ duyệt;
->   - bind cổng nội bộ về `127.0.0.1`;
->   - Resilience4j;
->   - tracing.
+>   - user-cv vẫn dùng `ddl-auto: update` (chưa có Flyway);
+>   - mỗi service một user Postgres riêng;
+>   - xác minh email, Resilience4j, tracing.
 >
 > Các bullet dưới đây là thiết kế mục tiêu.
 
@@ -968,16 +997,16 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 ### - [ ] Phase 0: Khởi tạo dự án và hạ tầng
 - [x] Tạo monorepo theo cấu trúc mục 2.1, `.gitignore`, `.editorconfig`
 - [x] `docker-compose.yml`: Postgres, Redis, Kafka (KRaft), Kafka UI, Qdrant, MinIO, Keycloak, cùng toàn bộ service
-- [x] GitHub Actions CI (`.github/workflows/ci.yml`) *(chưa có job cho notification-service)*
+- [x] GitHub Actions CI (`.github/workflows/ci.yml`), có job cho notification-service
 - [x] `common-lib`: event envelope, error response chuẩn, correlation-id *(không cần JWT util vì dùng Keycloak)*
 - **DoD:** `docker compose up` chạy đủ hạ tầng; CI xanh trên PR đầu tiên.
 
 ### - [ ] Phase 1: Đăng nhập (Keycloak), Gateway, RBAC
 - [x] Keycloak: realm `smarthr` import sẵn, role `USER` / `HR` / `ADMIN`, client frontend dùng PKCE
 - [x] Đăng ký qua user-cv (tạo user trên Keycloak bằng service account)
-- [ ] HR đăng ký ở trạng thái chờ duyệt, Admin duyệt *(hiện HR có quyền ngay)*
-- [ ] Password policy, chống dò mật khẩu, xác minh email
-- [x] api-gateway: verify JWT, định tuyến, forward header, CORS, rate limit *(còn lỗi: `X-User-Role` rỗng; rate limit theo IP chưa hoạt động)*
+- [x] HR đăng ký ở trạng thái chờ duyệt, Admin duyệt / từ chối
+- [ ] Password policy, chống dò mật khẩu, xác minh email *(đã có policy và chống dò; chưa xác minh email)*
+- [x] api-gateway: verify JWT, định tuyến, forward header, CORS, rate limit *(role đọc từ `realm_access.roles`; rate limit theo userId / IP)*
 - **DoD:** Integration test cho luồng đăng ký / đăng nhập; Swagger chạy được.
 
 ### - [ ] Phase 2: Job service
@@ -989,9 +1018,9 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 
 ### - [ ] Phase 3: CV (trong user-cv)
 - [x] CRUD CV dạng form (vị trí, nơi làm việc, trình độ, học vấn, tóm tắt, kỹ năng) *(chưa có kinh nghiệm làm việc, dự án, mong muốn)*
-- [x] Upload file lên MinIO, giới hạn 5MB, link tải có hạn 5 phút *(chưa kiểm tra loại file / magic bytes)*
-- [ ] Nhiều CV/user, `is_primary`, `searchable`, versioning *(hiện 1 CV/user, chưa có cờ `searchable`)*
-- [x] Outbox `cv.profile.events` *(chưa có event khi xóa CV)*
+- [x] Upload file lên MinIO, giới hạn 5MB, link tải có hạn 5 phút, kiểm tra loại file bằng magic bytes
+- [ ] Nhiều CV/user, `is_primary`, `searchable`, versioning *(đã có cờ `searchable`; vẫn 1 CV/user)*
+- [x] Outbox `cv.profile.events` (created / updated / deleted), relay `SKIP LOCKED`, tự dọn outbox cũ
 - **DoD:** Upload, xem lại, sửa, lưu CV hoàn chỉnh.
 
 ### - [ ] Phase 4: AI service, ingestion
@@ -1014,16 +1043,16 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 
 ### - [ ] Phase 6: Ứng tuyển (trong user-cv) và Notification
 - [x] Apply, chống apply trùng, kiểm tra job còn mở (gọi REST job-service), rút đơn
-- [ ] HR đổi trạng thái đơn, lịch sử trạng thái, event `status_changed` / `withdrawn`
+- [ ] HR đổi trạng thái đơn, lịch sử trạng thái, event `status_changed` / `withdrawn` *(đã có đổi trạng thái và 2 event; chưa lưu lịch sử)*
 - [ ] Lưu `matchScore` khi apply; HR sắp xếp ứng viên theo điểm
-- [x] notification-service: consumer, lưu DB, WebSocket, đánh dấu đã đọc *(Node.js + Express; HR nhận thông báo khi có người apply, qua gateway ~1,5–2s, phần lớn do outbox của user-cv quét 2s; thông báo cho ứng viên khi HR đổi trạng thái chờ user-cv phát event)*
+- [x] notification-service: consumer, lưu DB, WebSocket, đánh dấu đã đọc *(Node.js + Express; HR nhận thông báo khi có người apply / rút đơn, ứng viên nhận thông báo khi đổi trạng thái đơn; độ trễ ~1,5–2s, phần lớn do outbox của user-cv quét 2s)*
 - **DoD:** User apply thì HR nhận thông báo realtime < 2s; HR đổi trạng thái thì User nhận thông báo.
 
 ### - [ ] Phase 7: Frontend
 - [x] Layout, routing theo role (`/me/*` USER, `/hr/*` HR, `/admin/*` ADMIN), đăng nhập Keycloak (keycloak-js tự refresh token)
-- [ ] User: tìm / lọc job, chi tiết job, form CV + đính kèm file, lịch sử apply *(đã có)*; màn xem kết quả parse PDF, trang "Gợi ý cho bạn" *(chưa có)*
-- [ ] HR: quản lý job, danh sách ứng viên theo job, chuông thông báo realtime *(đã có)*; AI tìm CV, cập nhật trạng thái đơn, mở file CV ứng viên *(chưa có)*
-- [ ] Admin: danh sách user, quản lý danh mục vị trí *(đã có)*; duyệt HR, khóa user, dashboard *(chưa có)*
+- [ ] User: tìm / lọc job, chi tiết job, form CV + đính kèm file, lịch sử apply, trang "Việc làm gợi ý" *(đã có)*; màn xem kết quả parse PDF *(chưa có)*
+- [x] HR: quản lý job, danh sách ứng viên (tên, email, mở file CV, đổi trạng thái), gợi ý ứng viên bằng AI, chuông thông báo realtime
+- [ ] Admin: danh sách user, quản lý danh mục vị trí, duyệt / từ chối HR *(đã có)*; khóa user bất kỳ, dashboard *(chưa có)*
 - **DoD:** E2E Playwright cho 3 luồng chính (User apply, HR đăng job + nhận thông báo, Admin duyệt HR).
 
 ### - [ ] Phase 8: Đánh giá AI và tinh chỉnh
