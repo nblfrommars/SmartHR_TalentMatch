@@ -82,4 +82,6 @@ class CvSnapshot(CvContent):
     # id tham chiếu bên user-cv (bảng position, location riêng của user-cv), lưu lại để tra cứu
     position_id: int | None = None
     work_location_id: int | None = None
+    # id địa điểm trong danh mục của job-service (cùng loại với location_id của job)
+    location_id: str | None = None
     edu_level: str | None = None

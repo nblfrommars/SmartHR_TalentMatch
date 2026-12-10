@@ -12,7 +12,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import Field
 
-from app.api.auth import IdentityDep, Role, ensure_cv_access
+from app.api.auth import IdentityDep, Role, ensure_cv_access, ensure_job_access
 from app.core.container import Container, get_container
 from app.explain.llm import facts_for
 from app.explain.template import Explanation
@@ -80,6 +80,14 @@ THIN_CV_NOTICE = (
 class CandidateMatches(CamelModel):
     job_id: str
     items: list[CandidateMatch]
+
+
+# Chỉ dùng để kiểm tra quyền, không trả cho ứng viên (mã HR đăng tin)
+_PRIVATE_JOB_FIELDS = ("created_by",)
+
+
+def _public_job(payload: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in payload.items() if k not in _PRIVATE_JOB_FIELDS}
 
 
 def _breakdown(match: Match) -> ScoreBreakdown:
@@ -162,7 +170,7 @@ async def recommend_jobs(
                 is_fallback=m.is_fallback,
                 breakdown=_breakdown(m),
                 explanation=_explanation(explanation),
-                job=m.payload,
+                job=_public_job(m.payload),
             )
             for m, explanation in zip(result.matches, explanations, strict=True)
         ],
@@ -191,6 +199,7 @@ async def search_candidates(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CandidateMatches:
     identity.require_roles(Role.HR, Role.ADMIN)
+    await ensure_job_access(identity, container, job_id)
     flt = filters.candidate_filter(locations=location, levels=level, min_years=min_years)
     try:
         matches = await container.recommender.search_candidates(job_id, flt, limit=limit)
@@ -252,6 +261,7 @@ async def match_score(
     identity.require_roles(Role.USER, Role.HR, Role.ADMIN)
     if identity.role == Role.USER:
         await ensure_cv_access(identity, container, cv_id)
+    await ensure_job_access(identity, container, job_id)
     try:
         pair = await container.recommender.match_pair(cv_id, job_id)
     except NotIndexedError as exc:

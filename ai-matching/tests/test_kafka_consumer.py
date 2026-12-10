@@ -75,7 +75,7 @@ async def test_job_and_cv_messages_are_indexed(processor, container, dlq):
         (JOB_TOPIC, b"", "rỗng"),
         (JOB_TOPIC, None, "rỗng"),
         (JOB_TOPIC, encode(job_envelope("job.archived", make_job_res())), "sai định dạng"),
-        (CV_TOPIC, encode(cv_envelope("cv_profile.deleted", make_cv_profile())), "sai định dạng"),
+        (CV_TOPIC, encode(cv_envelope("cv_profile.archived", make_cv_profile())), "sai định dạng"),
         (JOB_TOPIC, encode(cv_envelope("cv_profile.created", make_cv_profile())), "sai định dạng"),
         ("other.topic", encode(job_envelope("job.created", make_job_res())), "không được hỗ trợ"),
     ],

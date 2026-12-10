@@ -30,6 +30,11 @@ async def http():
     await container.events.handle_job(
         JobEvent.model_validate(job_envelope("job.created", make_job_res("job-1")))
     )
+    await container.events.handle_job(
+        JobEvent.model_validate(
+            job_envelope("job.created", make_job_res("job-owned", createdBy="hr-owner"))
+        )
+    )
     for user in (ALICE, BOB):
         await container.events.handle_cv(
             CvEvent.model_validate(cv_envelope("cv_profile.created", make_cv_profile(user)))
@@ -76,6 +81,22 @@ async def test_candidate_search_is_hr_or_admin_only(http):
     assert user.status_code == 403
 
 
+async def test_hr_only_searches_candidates_for_own_job(http):
+    url, params = "/ai/search/candidates", {"jobId": "job-owned"}
+    owner = await http.get(url, params=params, headers=as_user("hr-owner", "HR"))
+    assert owner.status_code == 200
+    other = await http.get(url, params=params, headers=as_user("hr-other", "HR"))
+    assert other.status_code == 403
+    assert (await http.get(url, params=params, headers=as_user("a", "ADMIN"))).status_code == 200
+    score = {"cvId": ALICE, "jobId": "job-owned"}
+    assert (
+        await http.get("/ai/match-score", params=score, headers=as_user("hr-other", "HR"))
+    ).status_code == 403
+    assert (
+        await http.get("/ai/match-score", params=score, headers=as_user("hr-owner", "HR"))
+    ).status_code == 200
+
+
 async def test_role_header_is_case_insensitive(http):
     assert (await recs(http, ALICE, as_user(ALICE, "user"))).status_code == 200
 
@@ -113,3 +134,76 @@ async def test_token_without_sub_through_gateway_is_401(http):
     """Token không có `sub`: gateway bỏ hẳn X-User-Id nhưng vẫn gắn X-User-Role (rỗng)."""
     assert (await recs(http, BOB, {"X-User-Role": ""})).status_code == 401
     assert (await recs(http, BOB, {"X-User-Role": "ADMIN"})).status_code == 401
+
+
+# ---- Tự verify access token (AI_JWT_JWKS_URL + AI_JWT_ISSUER) ----
+
+ISSUER = "http://localhost:8180/realms/smarthr"
+
+
+@pytest.fixture
+def jwt_mode(monkeypatch):
+    """Bật verify JWT, thay JWKS từ Keycloak bằng một cặp khóa sinh trong test."""
+    import time
+    from types import SimpleNamespace
+
+    import jwt as pyjwt
+    from cryptography.hazmat.primitives.asymmetric import rsa
+
+    from app.api import auth
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+    class FakeJwks:
+        def get_signing_key_from_jwt(self, _token):
+            return SimpleNamespace(key=key.public_key())
+
+    monkeypatch.setattr(auth, "_jwks_client", lambda _url: FakeJwks())
+    monkeypatch.setenv("AI_JWT_JWKS_URL", "http://keycloak/certs")
+    monkeypatch.setenv("AI_JWT_ISSUER", ISSUER)
+    monkeypatch.setenv("AI_REQUIRE_IDENTITY", "true")
+    get_settings.cache_clear()
+
+    def sign(sub, roles, *, signer=key, exp_in=300, iss=ISSUER):
+        claims = {
+            "sub": sub,
+            "iss": iss,
+            "exp": int(time.time()) + exp_in,
+            "realm_access": {"roles": roles},
+        }
+        return {"Authorization": "Bearer " + pyjwt.encode(claims, signer, algorithm="RS256")}
+
+    sign.other = other
+    yield sign
+    get_settings.cache_clear()
+
+
+async def test_jwt_valid_token_uses_sub_and_realm_roles(http, jwt_mode):
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER", "offline_access"]))).status_code == 200
+    # Token của Alice không dùng được CV của Bob
+    assert (await recs(http, BOB, jwt_mode(ALICE, ["USER"]))).status_code == 403
+
+
+async def test_jwt_forged_headers_are_ignored(http, jwt_mode):
+    """Gọi thẳng cổng service với X-User-Id / X-User-Role tự đặt: không có token thì 401."""
+    assert (await recs(http, BOB, as_user(BOB, "ADMIN"))).status_code == 401
+    assert (await recs(http, BOB, {})).status_code == 401
+    # Có token USER của Alice mà gắn thêm header ADMIN: vẫn tính theo token
+    headers = {**jwt_mode(ALICE, ["USER"]), **as_user(BOB, "ADMIN")}
+    assert (await recs(http, BOB, headers)).status_code == 403
+
+
+async def test_jwt_bad_signature_expired_or_wrong_issuer_is_401(http, jwt_mode):
+    forged = jwt_mode(ALICE, ["USER"], signer=jwt_mode.other)
+    assert (await recs(http, ALICE, forged)).status_code == 401
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER"], exp_in=-60))).status_code == 401
+    wrong_issuer = jwt_mode(ALICE, ["USER"], iss="http://evil/realms/x")
+    assert (await recs(http, ALICE, wrong_issuer)).status_code == 401
+
+
+async def test_jwt_hr_role_from_token(http, jwt_mode):
+    # HR không dùng gợi ý việc làm cho CV (chỉ USER, ADMIN)
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["HR"]))).status_code == 403
+    # ADMIN được dùng CV của người khác
+    assert (await recs(http, BOB, jwt_mode(ALICE, ["ADMIN", "USER"]))).status_code == 200

@@ -87,6 +87,7 @@ def build_cv_document(cv: CvSnapshot) -> IndexDocument:
         "edu_level": cv.edu_level,
         "position_id": cv.position_id,
         "work_location_id": cv.work_location_id,
+        "location_id": cv.location_id,
         "updated_ts": to_utc_iso(cv.updated_at),
         "version": cv.version,
         "embedding_version": settings.embedding_version,
