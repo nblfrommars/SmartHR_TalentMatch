@@ -322,6 +322,8 @@ services:
       KAFKA_BROKERS: kafka:9092
       AUTH_ISSUER_URI: http://localhost:8180/realms/smarthr
       AUTH_JWK_SET_URI: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
+      # Origin được mở WebSocket / gọi REST (trước đây không truyền, chỉ dùng mặc định trong code)
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:5174}
     ports:
       # Chỉ để dev gọi thẳng. Client thật đi qua api-gateway (/api/v1/notifications, /ws/notifications)
       - "127.0.0.1:${NOTIFICATION_SERVICE_PORT:-8084}:8084"
