@@ -6,9 +6,9 @@ const tones = {
   success: "bg-emerald-50 text-emerald-700",
 };
 
-export default function Badge({ children, tone = "neutral" }) {
+export default function Badge({ children, tone = "neutral", className = "" }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[tone]} ${className}`}>
       {children}
     </span>
   );

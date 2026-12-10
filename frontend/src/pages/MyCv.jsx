@@ -5,14 +5,17 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import { Button, Card, Field } from "../components/Form";
 import { ErrorBox, Loading } from "../components/PageState";
 import { ApiError } from "../lib/api";
-import { EDU_LEVELS, formatFileSize } from "../lib/format";
+import { EDU_LEVELS, formatFileSize, toTree } from "../lib/format";
+import { jobApi } from "../lib/jobApi";
+import TreeSelect from "../components/TreeSelect";
 import { useToast } from "../lib/toastContext";
 import { inputClass } from "../lib/ui";
 import { userApi } from "../lib/userApi";
 
 const EMPTY = {
   positionId: "",
-  workLocationId: "",
+  locationId: "",
+  searchable: false,
   eduLevel: "",
   education: "",
   summary: "",
@@ -25,7 +28,9 @@ function cvToForm(cv) {
   if (!cv) return EMPTY;
   return {
     positionId: cv.positionId != null ? String(cv.positionId) : "",
-    workLocationId: cv.workLocationId != null ? String(cv.workLocationId) : "",
+    // Địa điểm theo danh mục của job-service (cùng danh mục với tin tuyển dụng)
+    locationId: cv.locationId || "",
+    searchable: Boolean(cv.searchable),
     eduLevel: cv.eduLevel != null ? String(cv.eduLevel) : "",
     education: cv.education || "",
     summary: cv.summary || "",
@@ -38,8 +43,8 @@ function cvToForm(cv) {
 function toBody(form) {
   return {
     positionId: form.positionId ? Number(form.positionId) : null,
-    // Gửi giá trị thô như frontend hiện tại của user-cv (backend đang nhận Long)
-    workLocationId: form.workLocationId || null,
+    locationId: form.locationId || null,
+    searchable: form.searchable,
     eduLevel: form.eduLevel === "" ? null : Number(form.eduLevel),
     education: form.education.trim() || null,
     summary: form.summary.trim() || null,
@@ -177,7 +182,7 @@ export default function MyCv() {
 
   useEffect(() => {
     let active = true;
-    Promise.allSettled([userApi.getCv(getToken), userApi.positions(getToken), userApi.locations(getToken)]).then(
+    Promise.allSettled([userApi.getCv(getToken), userApi.positions(getToken), jobApi.locations()]).then(
       ([cv, positions, locations]) => {
         if (!active) return;
         if (cv.status === "rejected" && !(cv.reason instanceof ApiError && cv.reason.status === 404)) {
@@ -256,8 +261,8 @@ export default function MyCv() {
               <FileSlot
                 image
                 label="Ảnh đại diện"
-                hint="JPG/PNG"
-                accept="image/*"
+                hint="JPG/PNG/WEBP"
+                accept=".png,.jpg,.jpeg,.webp"
                 attachmentId={form.imageAttachmentId}
                 uploaded={uploaded.image}
                 onUploaded={(res) => {
@@ -271,8 +276,8 @@ export default function MyCv() {
               />
               <FileSlot
                 label="File CV"
-                hint="PDF/DOC/DOCX — dùng khi ứng tuyển"
-                accept=".pdf,.doc,.docx"
+                hint="PDF/DOCX — dùng khi ứng tuyển"
+                accept=".pdf,.docx"
                 attachmentId={form.cvAttachmentId}
                 uploaded={uploaded.cv}
                 onUploaded={(res) => {
@@ -309,19 +314,18 @@ export default function MyCv() {
               <Field
                 label="Địa điểm làm việc"
                 htmlFor="cv-location"
-                error={errors.workLocationId}
-                hint={catalog.locations.length ? undefined : "Danh mục địa điểm của user-service đang trống"}
+                error={errors.locationId}
+                hint={catalog.locations.length ? undefined : "Không tải được danh mục địa điểm"}
               >
-                <select id="cv-location" value={form.workLocationId} onChange={set("workLocationId")} className={inputClass}>
-                  <option value="" disabled hidden>
-                    Chọn địa điểm
-                  </option>
-                  {catalog.locations.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
+                <TreeSelect
+                  id="cv-location"
+                  value={form.locationId}
+                  onChange={(value) => setForm((f) => ({ ...f, locationId: value }))}
+                  tree={toTree(catalog.locations)}
+                  placeholder="Chọn địa điểm"
+                  hidePlaceholder
+                  className={inputClass}
+                />
               </Field>
               <Field label="Trình độ học vấn" htmlFor="cv-edu" required error={errors.eduLevel}>
                 <select id="cv-edu" value={form.eduLevel} onChange={set("eduLevel")} className={inputClass}>
@@ -363,6 +367,25 @@ export default function MyCv() {
                 className={inputClass}
               />
             </Field>
+          </Card>
+
+          <Card title="Quyền riêng tư">
+            <label htmlFor="cv-searchable" className="flex items-start gap-3 text-sm text-zinc-700">
+              <input
+                id="cv-searchable"
+                type="checkbox"
+                checked={form.searchable}
+                onChange={(event) => setForm((f) => ({ ...f, searchable: event.target.checked }))}
+                className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-brand-600"
+              />
+              <span>
+                <span className="font-semibold text-zinc-900">Cho phép nhà tuyển dụng tìm thấy hồ sơ của tôi</span>
+                <span className="mt-0.5 block text-zinc-500">
+                  Khi bật, nhà tuyển dụng có thể thấy hồ sơ của bạn trong danh sách ứng viên phù hợp với tin của họ.
+                  Tắt thì chỉ nhà tuyển dụng bạn đã ứng tuyển mới xem được.
+                </span>
+              </span>
+            </label>
           </Card>
 
           <Card
