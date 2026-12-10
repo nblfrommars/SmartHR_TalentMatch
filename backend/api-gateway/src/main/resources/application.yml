@@ -65,7 +65,7 @@ spring:
         - id: user-service-applications
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:
-            - Path=/api/v1/applications/**
+            - Path=/api/v1/applications/**,/api/v1/invitations/**
         - id: user-service-master-data
           uri: ${USER_SERVICE_URL:http://user-service:8081}
           predicates:

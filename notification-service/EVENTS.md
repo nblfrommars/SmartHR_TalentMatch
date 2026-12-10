@@ -53,13 +53,23 @@ Không dùng `companyId`: hợp đồng dữ liệu của job-service không có
 
 ## Topic `job.application.events` (user-cv)
 
-`data` là `JobApplicationEventData`, giống nhau cho mọi type.
+Event `job_application.*` có `data` là `JobApplicationEventData`, giống nhau cho mọi type.
 
 | `type` | Thông báo | Người nhận |
 |---|---|---|
 | `job_application.created` | `APPLICATION_RECEIVED` | HR đã đăng job (tra trong `job_snapshots`) |
 | `job_application.withdrawn` | `APPLICATION_WITHDRAWN` | HR đã đăng job |
 | `job_application.status_changed` | `APPLICATION_STATUS_CHANGED` | Ứng viên (`applicantId`) |
+| `job_invitation.created` | `INVITATION_RECEIVED` | Ứng viên (`candidateId`) |
+| `job_invitation.cancelled` | `INVITATION_CANCELLED` | Ứng viên (`candidateId`) |
+| `job_invitation.declined` | `INVITATION_DECLINED` | HR (`hrId`) |
+
+Ứng viên đồng ý lời mời thì user-cv phát `job_application.created` có thêm `invitationId`: HR nhận `APPLICATION_RECEIVED`
+với tiêu đề "Ứng viên nhận lời mời" (`data.invitationId` có giá trị).
+
+Event `job_invitation.*` có `data` là `JobInvitationEventData`: `invitationId`, `jobId`, `hrId`, `candidateId` (bắt buộc, UUID),
+`jobTitle`, `message` (lời nhắn của HR, chỉ đưa vào thông báo `INVITATION_RECEIVED`), `status`, `invitedAt`. Event đã có
+`jobTitle` và `hrId` nên không cần `job_snapshots`. Thông báo có `entityType = 'INVITATION'`, `entityId = invitationId`.
 
 `status_changed` có hai nguồn: HR đổi trạng thái đơn (`PATCH /api/v1/applications/{id}/status` của user-cv), hoặc
 HR xóa job, khi đó user-cv chuyển các đơn còn đang xét sang `JOB_REMOVED`.

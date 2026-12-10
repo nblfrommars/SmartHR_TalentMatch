@@ -1,5 +1,6 @@
 package com.hr.user.cv.kafka;
 
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -9,14 +10,16 @@ import org.springframework.stereotype.Component;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hr.user.cv.service.JobApplicationService;
+import com.hr.user.cv.service.JobInvitationService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
- * Nghe job.events của job-service. Hiện chỉ cần job.deleted: HR xóa job thì các đơn còn đang xét chuyển
- * sang JOB_REMOVED và ứng viên nhận thông báo (trước đây đơn kẹt ở APPLIED mãi).
- * Xử lý lại cùng một event không đổi gì thêm (đơn đã JOB_REMOVED được bỏ qua).
+ * Nghe job.events của job-service:
+ * - job.deleted: các đơn còn đang xét chuyển sang JOB_REMOVED (ứng viên nhận thông báo).
+ * - job.closed / job.expired / job.deleted: lời mời ứng tuyển đang chờ hết hiệu lực (EXPIRED).
+ * Xử lý lại cùng một event không đổi gì thêm (đơn / lời mời đã kết thúc được bỏ qua).
  */
 @Component
 @RequiredArgsConstructor
@@ -26,16 +29,20 @@ public class JobEventsListener {
 
     static final String TOPIC = "job.events";
     static final String JOB_DELETED = "job.deleted";
+    static final Set<String> JOB_GONE = Set.of("job.closed", "job.expired", JOB_DELETED);
 
     private final ObjectMapper objectMapper;
     private final JobApplicationService applicationService;
+    private final JobInvitationService invitationService;
 
     @KafkaListener(topics = TOPIC, groupId = "${app.kafka.consumer-group:user-cv}")
     public void onMessage(String payload) {
         UUID jobId;
+        String type;
         try {
             JsonNode envelope = objectMapper.readTree(payload);
-            if (!JOB_DELETED.equals(envelope.path("type").asText())) {
+            type = envelope.path("type").asText();
+            if (!JOB_GONE.contains(type)) {
                 return;
             }
             jobId = UUID.fromString(envelope.path("data").path("id").asText());
@@ -44,6 +51,9 @@ public class JobEventsListener {
             log.warn("Bỏ qua message không đọc được trên {}: {}", TOPIC, ex.getMessage());
             return;
         }
-        applicationService.onJobDeleted(jobId);
+        invitationService.expireForJob(jobId);
+        if (JOB_DELETED.equals(type)) {
+            applicationService.onJobDeleted(jobId);
+        }
     }
 }

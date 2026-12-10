@@ -21,8 +21,10 @@ import com.hr.user.cv.dto.response.JobApplicationResponse;
 import com.hr.user.cv.entity.Attachment;
 import com.hr.user.cv.entity.CVProfile;
 import com.hr.user.cv.entity.JobApplication;
+import com.hr.user.cv.entity.JobInvitation;
 import com.hr.user.cv.entity.User;
 import com.hr.user.cv.enums.ApplicationStatus;
+import com.hr.user.cv.enums.InvitationStatus;
 import com.hr.user.cv.enums.UserRole;
 import com.hr.user.cv.event.JobApplicationEventData;
 import com.hr.user.cv.event.JobApplicationEventPublisher;
@@ -31,6 +33,7 @@ import com.hr.user.cv.integration.JobServiceClient;
 import com.hr.user.cv.repository.AttachmentRepository;
 import com.hr.user.cv.repository.CVProfileRepository;
 import com.hr.user.cv.repository.JobApplicationRepository;
+import com.hr.user.cv.repository.JobInvitationRepository;
 import com.hr.user.cv.repository.UserRepository;
 import com.hr.user.cv.service.JobApplicationService;
 
@@ -48,6 +51,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     private final AttachmentRepository attachmentRepository;
     private final CVProfileRepository cvProfileRepository;
     private final JobApplicationEventPublisher eventPublisher;
+    private final JobInvitationRepository invitationRepository;
 
     @Override
     @Transactional
@@ -77,8 +81,13 @@ public class JobApplicationServiceImpl implements JobApplicationService {
 
         try {
             JobApplication saved = applicationRepository.saveAndFlush(application);
+            // Đang có lời mời của HR cho job này: nộp đơn (từ nút "Đồng ý" hay tự nộp) tức là nhận lời mời
+            UUID invitationId = invitationRepository.findByJobIdAndCandidateId(jobId, applicantId)
+                    .filter(invitation -> invitation.getStatus() == InvitationStatus.PENDING)
+                    .map(invitation -> acceptInvitation(invitation, saved.getId()))
+                    .orElse(null);
             eventPublisher.publish(JobApplicationEventType.CREATED, saved.getId(),
-                    eventData(saved, applicant, null));
+                    eventData(saved, applicant, null, invitationId));
             return toResponse(saved, applicant);
         } catch (DataIntegrityViolationException ex) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You have already applied to this job", ex);
@@ -119,7 +128,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         application.setStatus(ApplicationStatus.WITHDRAWN);
         JobApplication saved = applicationRepository.saveAndFlush(application);
         eventPublisher.publish(JobApplicationEventType.WITHDRAWN, saved.getId(),
-                eventData(saved, userRepository.findById(applicantId).orElse(null), previous));
+                eventData(saved, userRepository.findById(applicantId).orElse(null), previous, null));
     }
 
     @Override
@@ -142,7 +151,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         JobApplication saved = applicationRepository.saveAndFlush(application);
         User applicant = userRepository.findById(saved.getApplicantId()).orElse(null);
         eventPublisher.publish(JobApplicationEventType.STATUS_CHANGED, saved.getId(),
-                eventData(saved, applicant, previous));
+                eventData(saved, applicant, previous, null));
         log.info("HR {} chuyển đơn {} từ {} sang {}", hrId, applicationId, previous, status);
         return toResponse(saved, applicant);
     }
@@ -178,13 +187,21 @@ public class JobApplicationServiceImpl implements JobApplicationService {
             application.setStatus(ApplicationStatus.JOB_REMOVED);
             JobApplication saved = applicationRepository.saveAndFlush(application);
             eventPublisher.publish(JobApplicationEventType.STATUS_CHANGED, saved.getId(),
-                    eventData(saved, userRepository.findById(saved.getApplicantId()).orElse(null), previous));
+                    eventData(saved, userRepository.findById(saved.getApplicantId()).orElse(null), previous, null));
             changed++;
         }
         if (changed > 0) {
             log.info("Job {} đã bị xóa: chuyển {} đơn sang JOB_REMOVED", jobId, changed);
         }
         return changed;
+    }
+
+    private UUID acceptInvitation(JobInvitation invitation, UUID applicationId) {
+        invitation.setStatus(InvitationStatus.ACCEPTED);
+        invitation.setApplicationId(applicationId);
+        invitation.setRespondedAt(Instant.now());
+        invitationRepository.save(invitation);
+        return invitation.getId();
     }
 
     /** Người gọi phải là HR đang hoạt động và là người tạo job (kiểm tra qua job-service bằng token của HR). */
@@ -202,11 +219,12 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     }
 
     private static JobApplicationEventData eventData(JobApplication application, User applicant,
-            ApplicationStatus previousStatus) {
+            ApplicationStatus previousStatus, UUID invitationId) {
         return new JobApplicationEventData(
                 application.getId(), application.getJobId(), application.getApplicantId(),
                 applicantName(applicant), application.getCvAttachmentId(), application.getCoverLetter(),
-                application.getStatus(), previousStatus, application.getAppliedAt(), application.getUpdatedAt());
+                application.getStatus(), previousStatus, application.getAppliedAt(), application.getUpdatedAt(),
+                invitationId);
     }
 
     private static String applicantName(User applicant) {
