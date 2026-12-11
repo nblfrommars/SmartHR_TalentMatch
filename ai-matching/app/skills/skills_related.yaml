@@ -1,0 +1,43 @@
+# Nhóm kỹ năng "gần đúng": CV có một kỹ năng trong nhóm thì được một phần điểm (related_skill_credit
+# trong retrieval/weights.yaml) cho kỹ năng khác cùng nhóm mà job yêu cầu.
+# Khác với skills_alias.yaml (cùng MỘT kỹ năng, nhiều cách viết): ở đây là các kỹ năng KHÁC NHAU
+# nhưng chuyển đổi được, nên chỉ được nửa điểm. Skill must_have vẫn phải khớp đúng.
+# Tên viết như form (tự được chuẩn hóa qua skills_alias.yaml). Áp dụng cho mọi ngành nghề.
+
+# Công nghệ thông tin
+- [spring framework, spring boot]
+- [sql, postgresql, mysql, sql server, oracle database]
+- [react, vue.js, angular]
+- [javascript, typescript]
+- [aws, gcp, azure]
+- [docker, podman]
+- [kiểm thử tự động, selenium, cypress]
+- [kiểm thử thủ công, kiểm thử tự động]
+- [python, r]
+- [power bi, tableau, looker studio]
+
+# Văn phòng, kế toán
+- [excel, google sheets, tin học văn phòng]
+- [kế toán, kế toán tổng hợp, kế toán thuế, kế toán công nợ]
+- [kê khai thuế, kế toán thuế]
+- [misa, fast accounting, bravo]
+
+# Kinh doanh, chăm sóc khách hàng
+- [bán hàng, telesales]
+- [chăm sóc khách hàng, xử lý khiếu nại]
+
+# Marketing, nội dung
+- [facebook ads, google ads, tiktok ads]
+- [viết content, content marketing, copywriting]
+- [canva, photoshop]
+
+# Thiết kế
+- [photoshop, illustrator, coreldraw]
+- [figma, adobe xd, sketch]
+- [ui design, ux research]
+
+# Nhân sự
+- [tuyển dụng, phỏng vấn]
+
+# Logistics
+- [logistics, xuất nhập khẩu, khai báo hải quan]

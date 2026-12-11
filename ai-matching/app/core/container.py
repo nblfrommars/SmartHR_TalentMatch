@@ -99,6 +99,7 @@ async def build_container(settings: Settings) -> Container:
         candidates_collection=settings.qdrant_candidates_collection,
     )
     await ensure_collections_with_retry(store, settings.qdrant_startup_attempts)
+    retrieval_config = get_retrieval_config()
 
     dense = build_dense_embedder(settings, redis)
     sparse = Bm25Encoder()
@@ -153,7 +154,11 @@ async def build_container(settings: Settings) -> Container:
         sparse=sparse,
         indexer=indexer,
         events=events,
-        recommender=Recommender(store, get_retrieval_config()),
+        recommender=Recommender(
+            store,
+            retrieval_config,
+            semantic_range=retrieval_config.semantic_range(settings.embedding_provider),
+        ),
         parser=parser,
         consumer=KafkaEventConsumer(settings, events) if settings.kafka_enabled else None,
         rec_cache=rec_cache,

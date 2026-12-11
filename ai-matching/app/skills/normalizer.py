@@ -46,7 +46,11 @@ def to_sparse_token(skill: str) -> str:
 
 
 class SkillNormalizer:
-    def __init__(self, aliases: Mapping[str, Iterable[str]]) -> None:
+    def __init__(
+        self,
+        aliases: Mapping[str, Iterable[str]],
+        related_groups: Iterable[Iterable[str]] = (),
+    ) -> None:
         self._lookup: dict[str, str] = {}
         self._variants: dict[str, set[str]] = {}
         for canonical, alias_list in aliases.items():
@@ -60,14 +64,21 @@ class SkillNormalizer:
                     )
                 self._lookup[key] = canonical_key
                 self._variants.setdefault(canonical_key, {canonical_key}).add(key)
+        self.related: dict[str, list[str]] = _related_map(self, related_groups)
 
     @classmethod
-    def from_yaml(cls, path: Path) -> "SkillNormalizer":
+    def from_yaml(cls, path: Path, related_path: Path | None = None) -> "SkillNormalizer":
         with path.open(encoding="utf-8") as f:
             data = yaml.safe_load(f) or {}
         if not isinstance(data, dict):
             raise ValueError(f"{path} phải là mapping <tên chuẩn>: [alias, ...]")
-        return cls({str(k): v for k, v in data.items()})
+        groups: list = []
+        if related_path is not None and related_path.exists():
+            with related_path.open(encoding="utf-8") as f:
+                groups = yaml.safe_load(f) or []
+            if not isinstance(groups, list) or not all(isinstance(g, list) for g in groups):
+                raise ValueError(f"{related_path} phải là danh sách các nhóm [skill, ...]")
+        return cls({str(k): v for k, v in data.items()}, [[str(x) for x in g] for g in groups])
 
     def normalize(self, raw: str) -> str:
         key = clean_skill(raw)
@@ -93,6 +104,22 @@ class SkillNormalizer:
         return list(result)
 
 
+def _related_map(
+    normalizer: "SkillNormalizer", groups: Iterable[Iterable[str]]
+) -> dict[str, list[str]]:
+    """skill -> các skill gần đúng với nó (đã chuẩn hóa; một skill có thể thuộc nhiều nhóm)."""
+    result: dict[str, dict[str, None]] = {}
+    for group in groups:
+        members = normalizer.normalize_many(group)
+        for skill in members:
+            bucket = result.setdefault(skill, {})
+            for other in members:
+                if other != skill:
+                    bucket.setdefault(other)
+    return {skill: list(others) for skill, others in result.items()}
+
+
 @lru_cache
 def get_normalizer() -> SkillNormalizer:
-    return SkillNormalizer.from_yaml(get_settings().skills_alias_path)
+    alias_path = get_settings().skills_alias_path
+    return SkillNormalizer.from_yaml(alias_path, alias_path.with_name("skills_related.yaml"))

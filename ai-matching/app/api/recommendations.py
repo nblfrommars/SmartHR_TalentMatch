@@ -25,6 +25,7 @@ from app.explain.llm import facts_for
 from app.explain.template import Explanation
 from app.retrieval import filters
 from app.retrieval.nl_query import MAX_QUERY_CHARS, ParsedQuery, build_query_source
+from app.retrieval.scoring import Breakdown
 from app.retrieval.service import Match, NotIndexedError, PairScore
 from app.schemas import JobType, Level
 from app.schemas.common import CamelModel
@@ -37,11 +38,11 @@ ContainerDep = Annotated[Container, Depends(get_container)]
 
 
 class ScoreBreakdown(CamelModel):
-    hybrid: float
-    skill: float
+    semantic: float  # độ giống ngữ nghĩa CV - job (0..1, điểm tuyệt đối)
+    skill: float  # skill bắt buộc khớp, có tính số năm và skill gần đúng
     level: float
-    exp: float
-    salary: float
+    exp: float  # số năm ở các skill liên quan tới job
+    location: float
     recency: float
 
 
@@ -50,6 +51,8 @@ class ExplanationOut(CamelModel):
     matched_skills: list[str]
     missing_skills: list[str]
     nice_to_have_matched: list[str]
+    # skill bắt buộc ứng viên chỉ có gần đúng, dạng "skill của CV ≈ skill của job"
+    related_skills: list[str] = []
     suggestion: str | None = None
     source: str = "template"  # "llm" khi câu tóm tắt do LLM viết lại
 
@@ -113,7 +116,13 @@ def _drop_closed(result: JobRecommendations, now: datetime) -> JobRecommendation
 
 
 def _breakdown(match: Match) -> ScoreBreakdown:
-    return ScoreBreakdown(**{k: round(v, 4) for k, v in vars(match.breakdown).items()})
+    return _breakdown_out(match.breakdown)
+
+
+def _breakdown_out(breakdown: Breakdown) -> ScoreBreakdown:
+    return ScoreBreakdown(
+        **{k: round(getattr(breakdown, k), 4) for k in ScoreBreakdown.model_fields}
+    )
 
 
 def _explanation(explanation: Explanation) -> ExplanationOut:
@@ -305,7 +314,7 @@ def _match_score(cv_id: str, job_id: str, pair: PairScore) -> MatchScore:
         job_id=job_id,
         score=round(pair.score, 4),
         passed=pair.passed,
-        breakdown=ScoreBreakdown(**{k: round(v, 4) for k, v in vars(pair.breakdown).items()}),
+        breakdown=_breakdown_out(pair.breakdown),
         explanation_for_candidate=_explanation(pair.for_candidate),
         explanation_for_recruiter=_explanation(pair.for_recruiter),
     )

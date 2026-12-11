@@ -193,6 +193,8 @@ class CvProfileData(CamelModel):
     location_id: str | None = None
     # Tên địa điểm (danh mục của job-service), để lọc ứng viên theo địa điểm
     location_name: str | None = None
+    # Tỉnh/thành chứa location_id (cho điểm địa điểm: cùng tỉnh khác quận vẫn gần)
+    location_parent_id: str | None = None
     # Ứng viên cho phép HR tìm thấy CV. None (event cũ) thì dùng AI_CV_SEARCHABLE_DEFAULT
     searchable: bool | None = None
     cv_attachment_id: str | None = None
@@ -241,5 +243,6 @@ class CvProfileData(CamelModel):
             position_id=self.position_id,
             work_location_id=self.work_location_id,
             location_id=self.location_id,
+            location_parent_id=self.location_parent_id,
             edu_level=self.edu_level.name if self.edu_level is not None else None,
         )
