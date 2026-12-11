@@ -11,6 +11,8 @@ import com.hr.user.cv.enums.EduLevel;
  * Consumer cần file thì dùng {@code cvAttachmentId}.
  * {@code positionCode} / {@code positionName} / {@code locationName}: để ai-matching có cấp bậc (mã vị trí trùng
  * Level: INTERN … MANAGER), chức danh và tên địa điểm (lọc ứng viên theo địa điểm), không chỉ có id.
+ * {@code locationParentId}: tỉnh/thành chứa {@code locationId}, để ai-matching chấm điểm địa điểm (cùng tỉnh khác
+ * quận vẫn gần). Field mới thêm ở cuối record: consumer cũ bỏ qua field lạ nên không bị ảnh hưởng.
  */
 public record CVProfileEventData(
         UUID userId,
@@ -25,5 +27,6 @@ public record CVProfileEventData(
         EduLevel eduLevel,
         String education,
         boolean searchable,
-        List<CVProfileSkillEventData> skills) {
+        List<CVProfileSkillEventData> skills,
+        UUID locationParentId) {
 }
