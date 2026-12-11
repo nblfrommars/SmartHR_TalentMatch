@@ -172,10 +172,11 @@ Bật bằng `AI_KAFKA_ENABLED=true`; chạy nền trong lifespan của FastAPI,
 ### Pipeline (`retrieval/service.py`)
 1. Đọc point nguồn (CV hoặc job) **kèm vector** từ Qdrant. Chưa index → 404. Nhờ vậy lúc search **không gọi OpenAI**.
 2. Hard filter (`filters.py`), đặt **trong prefetch**:
-   - Job: `status = OPEN`, `deadline_ts >= now`, location / jobType / industry, lương (job "thỏa thuận" vẫn qua), loại job đã apply (`excludeJobIds`).
-   - Ứng viên: chỉ CV `searchable = true`, cùng location / level / số năm tối thiểu.
+   - Job: `status = OPEN`, `deadline_ts >= now`, location / jobType / industry, lương (job "thỏa thuận" vẫn qua), loại job đã apply (`excludeJobIds`), loại job có skill `must_have` mà CV không có (`exclude_jobs_missing_must_have`: `must_not` + `MatchExcept` trên `must_have_skills`; job không có must_have vẫn giữ).
+   - Ứng viên: chỉ CV `searchable = true`, có đủ skill `must_have` của job (`require_must_have_of_job`: mỗi skill một `MatchValue` trên `skills`), cùng location / level / số năm tối thiểu.
+   - Lọc must_have ngay ở đây vì nếu chỉ loại sau re-score, top-50 giống nhất có thể toàn kết quả thiếu must_have (hay gặp khi must_have là skill phổ biến như Java), còn kết quả đủ must_have đứng ngoài top-50 không hiện ra. Test: `tests/test_must_have_prefilter.py`.
 3. Prefetch dense top-50 + sparse top-50, fusion RRF → top-50.
-4. Re-score (`scoring.py`) với trọng số ở `weights.yaml`, rồi áp luật cứng: thiếu skill `must_have`, hoặc `s_skill < 0.3`, hoặc `final < τ = 0.35` thì **loại**.
+4. Re-score (`scoring.py`) với trọng số ở `weights.yaml`, rồi áp luật cứng: thiếu skill `must_have` (kiểm tra lại cho chắc), hoặc `s_skill < 0.3`, hoặc `final < τ = 0.35` thì **loại**.
 5. Đa dạng hóa: mỗi công ty tối đa 3 job.
 6. Giải thích (`explain/template.py`): matched / missing skills, nhận xét cấp bậc, kinh nghiệm, lương, gợi ý bổ sung.
 

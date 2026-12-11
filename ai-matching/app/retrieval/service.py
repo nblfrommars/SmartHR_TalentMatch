@@ -4,9 +4,9 @@ Query dùng chính vector đã index của CV (hoặc job), đọc lại từ Qd
 OpenAI: nhanh, rẻ, và cùng một cách encode với lúc index.
 
   1. Đọc point nguồn (CV hoặc job) kèm vector        -> 404 nếu chưa được index
-  2. Hard filter (trong prefetch)
+  2. Hard filter (trong prefetch), gồm cả skill must_have
   3. Prefetch dense top-N + sparse top-N, fusion RRF
-  4. Re-score theo nghiệp vụ + luật cứng (must_have, s_skill, tau)
+  4. Re-score theo nghiệp vụ + luật cứng (must_have kiểm tra lại cho chắc, s_skill, tau)
   5. Đa dạng hóa (tối đa N job/công ty) và cắt top-K
   6. CV sơ sài mà chưa đủ K job: bù job khớp yếu hơn, rồi job mới đăng (vẫn giữ hard filter
      và must_have, nên constraint compliance không đổi)
@@ -24,6 +24,7 @@ from qdrant_client import models as qm
 
 from app.explain.template import Explanation, explain_for_candidate, explain_for_recruiter
 from app.retrieval.config import RetrievalConfig
+from app.retrieval.filters import exclude_jobs_missing_must_have, require_must_have_of_job
 from app.retrieval.scoring import Breakdown, min_max, passes_hard_rules, score_pair
 from app.text import normalize_keyword
 from app.vectorstore import DENSE, SPARSE, Kind, PointData, QdrantStore
@@ -79,6 +80,8 @@ class Recommender:
         now = now or datetime.now(UTC)
         cv = await self._source(Kind.CV, cv_id)
         cv_is_thin = len(cv.payload.get("skills") or []) < self.config.thin_cv_min_skills
+        # must_have lọc ngay trong prefetch (cả nhánh bù job mới đăng dùng chung filter này)
+        job_filter = exclude_jobs_missing_must_have(job_filter, cv.payload.get("skills"))
         hits = await self._hybrid(Kind.JOB, cv, job_filter)
 
         strict: list[Match] = []
@@ -164,6 +167,9 @@ class Recommender:
         của HR (payload có required_skills, must_have_skills, level, min_years_exp).
         """
         now = now or datetime.now(UTC)
+        candidate_filter = require_must_have_of_job(
+            candidate_filter, source.payload.get("must_have_skills")
+        )
         hits = await self._hybrid(Kind.CV, source, candidate_filter)
 
         matches = []

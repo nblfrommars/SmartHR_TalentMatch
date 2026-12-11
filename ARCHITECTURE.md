@@ -393,6 +393,7 @@ Description: <mô tả đã làm sạch HTML, cắt tối đa ~1.500 token>
 | `level` | keyword | ✅ | `INTERN` … `MANAGER` |
 | `job_type` | keyword | ✅ | `FULL_TIME` / `PART_TIME` / `CONTRACT` / `INTERNSHIP` / `FREELANCE` |
 | `required_skills` | keyword[] | ✅ | Hard/soft match kỹ năng |
+| `must_have_skills` | keyword[] | ✅ | Loại job có must_have mà CV không có, ngay trong prefetch |
 | `nice_skills` | keyword[] | – | Điểm cộng |
 | `min_years_exp` | integer | ✅ | Kinh nghiệm tối thiểu |
 | `embedding_version` | keyword | – | Biết cần re-index khi đổi model |
@@ -504,6 +505,8 @@ if job_type:    must.append(FieldCondition(key="job_type", match=MatchValue(valu
 if industry:    must.append(FieldCondition(key="industry", match=MatchAny(any=industries)))
 if salary_min:  must.append(FieldCondition(key="salary_max", range=Range(gte=salary_min)))  # khoảng lương giao nhau
 must_not = [FieldCondition(key="job_id", match=MatchAny(any=already_applied_job_ids))]
+# Job có ít nhất một must_have nằm ngoài skill của CV (MatchExcept trên mảng) -> loại
+must_not.append(FieldCondition(key="must_have_skills", match=MatchExcept(**{"except": cv_skills})))
 ```
 
 > **Vì sao filter nằm trong `prefetch` chứ không lọc sau khi search?** Nếu search top-50 rồi mới lọc, rất có thể 45/50 kết quả là job quá hạn và user chỉ còn 5 gợi ý. Qdrant áp filter **trong lúc** duyệt HNSW (filterable HNSW / payload index), nên luôn trả đủ top-K **hợp lệ**.
@@ -545,7 +548,7 @@ final = 0.40·s_hybrid + 0.30·s_skill + 0.10·s_level + 0.10·s_exp + 0.05·s_s
 **Luật cứng sau re-score:**
 
 - `s_skill < 0.3` (thiếu hơn 70% skill bắt buộc): **loại**. Đây là trường hợp "vector khớp nhưng lệch kỹ năng" mà yêu cầu dự án nêu.
-- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại**.
+- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại**. Điều kiện này được lọc **ngay trong prefetch của Qdrant** (gợi ý việc: loại job có must_have nằm ngoài skill của CV; tìm ứng viên: chỉ tìm CV có đủ must_have của job), rồi kiểm tra lại sau re-score. Lọc trước tránh trường hợp top-N giống nhất toàn kết quả thiếu must_have bị loại hết, còn kết quả đủ must_have đứng ngoài top-N không hiện ra (hay gặp khi must_have là skill phổ biến như Java: IDF thấp nên BM25 không kéo lên).
 - `final < τ` (khởi tạo `τ = 0.35`, tinh chỉnh qua eval): không hiển thị. Thà ít gợi ý mà chính xác.
 
 Trọng số `w` để trong config (`ai-matching/app/retrieval/weights.yaml`) và được **tune bằng bộ đánh giá** (Phase 8), không hard-code.
@@ -586,7 +589,7 @@ Với top-10, gửi `gpt-4o-mini` một prompt gồm **CV đã cấu trúc + job
 
 Dùng lại pipeline 3.6 nhưng đảo chiều: **query = job**, **collection = `candidates`**.
 
-- Hard filter: `searchable = true` (user opt-in), `status = ACTIVE`, cùng các filter HR chọn (location, level, `years_experience >= job.min_years_exp`).
+- Hard filter: `searchable = true` (user opt-in), CV có **đủ skill `must_have` của job** (lọc trong prefetch), cùng các filter HR chọn (location, level, số năm kinh nghiệm tối thiểu).
 - Re-score: `s_skill = |job.required ∩ CV.skills| / |job.required|`.
 - HR cũng có thể nhập **truy vấn tự do** ("Java dev biết Kafka ở Hà Nội"). Khi đó LLM (function-calling) tách truy vấn thành `{semantic_text, skills[], filters{}}`, rồi chạy hybrid.
 - Kết quả **ẩn thông tin liên hệ** (email, SĐT) cho tới khi ứng viên apply vào job của HR đó, hoặc chấp nhận lời mời (Post-MVP).
@@ -1082,7 +1085,7 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 
 ### - [ ] Phase 5: Hybrid Search và Recommendation
 - [x] Query builder (dense text + sparse text)
-- [x] Hard filter (status, deadline, filter của user, job đã apply)
+- [x] Hard filter (status, deadline, filter của user, job đã apply, skill `must_have` lọc ngay trong prefetch)
 - [x] Qdrant prefetch dense + sparse, fusion RRF
 - [x] Re-scoring + luật cứng (`must_have`, `s_skill`, `τ`) + đa dạng hóa
 - [ ] LLM explanation + cache Redis + graceful degradation *(giải thích bằng template đã xong, cũng là đường lui khi LLM lỗi)*
