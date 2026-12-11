@@ -27,7 +27,7 @@ public class JobServiceClient {
 
     private final RestClient restClient;
 
-    private volatile Map<UUID, String> locationNames = Map.of();
+    private volatile Map<UUID, LocationItem> locations = Map.of();
     private volatile Instant locationsLoadedAt = Instant.EPOCH;
 
     public JobServiceClient(@Value("${job-service.base-url}") String baseUrl) {
@@ -55,10 +55,10 @@ public class JobServiceClient {
     /** Id có trong danh mục địa điểm của job-service ({@code GET /api/v1/jobs/locations}). */
     public boolean locationExists(UUID locationId) {
         if (Duration.between(locationsLoadedAt, Instant.now()).compareTo(LOCATION_CACHE_TTL) > 0
-                || !locationNames.containsKey(locationId)) {
+                || !locations.containsKey(locationId)) {
             reloadLocations();
         }
-        return locationNames.containsKey(locationId);
+        return locations.containsKey(locationId);
     }
 
     /**
@@ -66,13 +66,27 @@ public class JobServiceClient {
      * không làm hỏng việc lưu CV.
      */
     public String locationName(UUID locationId) {
+        LocationItem item = location(locationId);
+        return item == null ? null : (item.getName() == null ? "" : item.getName());
+    }
+
+    /**
+     * Id tỉnh/thành chứa địa điểm (null nếu địa điểm đã là cấp tỉnh). Gửi kèm event CV để ai-matching chấm
+     * điểm địa điểm: cùng tỉnh khác quận vẫn được coi là gần.
+     */
+    public UUID locationParentId(UUID locationId) {
+        LocationItem item = location(locationId);
+        return item == null ? null : item.getParentId();
+    }
+
+    private LocationItem location(UUID locationId) {
         if (locationId == null) {
             return null;
         }
         try {
-            return locationExists(locationId) ? locationNames.get(locationId) : null;
+            return locationExists(locationId) ? locations.get(locationId) : null;
         } catch (ResponseStatusException ex) {
-            return locationNames.get(locationId);
+            return locations.get(locationId);
         }
     }
 
@@ -82,10 +96,9 @@ public class JobServiceClient {
                     .uri("/api/v1/jobs/locations")
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<LocationItem>>() {});
-            locationNames = items == null ? Map.of()
+            locations = items == null ? Map.of()
                     : items.stream().filter(item -> item.getId() != null)
-                            .collect(Collectors.toUnmodifiableMap(LocationItem::getId,
-                                    item -> item.getName() == null ? "" : item.getName(), (a, b) -> a));
+                            .collect(Collectors.toUnmodifiableMap(LocationItem::getId, item -> item, (a, b) -> a));
             locationsLoadedAt = Instant.now();
         } catch (Exception ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to load locations from job-service", ex);
@@ -132,5 +145,6 @@ public class JobServiceClient {
     public static class LocationItem {
         private UUID id;
         private String name;
+        private UUID parentId;
     }
 }
