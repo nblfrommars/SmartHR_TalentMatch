@@ -102,3 +102,32 @@ def candidate_filter(
         else:
             must.append(condition)
     return qm.Filter(must=must)
+
+
+def require_must_have_of_job(flt: qm.Filter, must_have: Sequence[str] | None) -> qm.Filter:
+    """HR tìm ứng viên: chỉ tìm trong CV có ĐỦ mọi skill must_have của job.
+
+    Lọc ngay trong prefetch thay vì loại sau khi re-score: tránh trường hợp top-N giống nhất toàn
+    CV thiếu must_have bị loại hết, trong khi CV đủ must_have đứng ngoài top-N không hiện ra.
+    Skill trong payload đã chuẩn hóa ở cả hai phía (documents/), nên so khớp đúng giá trị.
+    """
+    skills = list(dict.fromkeys(s for s in must_have or [] if s))
+    if not skills:
+        return flt
+    conditions: list[qm.Condition] = [
+        qm.FieldCondition(key="skills", match=qm.MatchValue(value=skill)) for skill in skills
+    ]
+    return qm.Filter(must=[flt, *conditions])
+
+
+def exclude_jobs_missing_must_have(flt: qm.Filter, cv_skills: Sequence[str] | None) -> qm.Filter:
+    """Gợi ý việc: loại job có ít nhất một skill must_have nằm ngoài skill của CV.
+
+    MatchExcept trên trường mảng khớp khi có ít nhất một phần tử không thuộc danh sách, nên nằm
+    trong must_not nghĩa là "mọi must_have của job đều có trong CV". Job không có must_have (mảng
+    rỗng hoặc thiếu trường) không khớp điều kiện nên được giữ. CV không có skill nào thì loại mọi
+    job có must_have.
+    """
+    skills = list(dict.fromkeys(s for s in cv_skills or [] if s))
+    missing = qm.FieldCondition(key="must_have_skills", match=qm.MatchExcept(**{"except": skills}))
+    return qm.Filter(must=[flt], must_not=[missing])
