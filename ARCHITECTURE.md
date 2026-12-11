@@ -530,28 +530,43 @@ RRF: `score(d) = Σ 1 / (k + rank_i(d))` với `k = 60`. RRF không phụ thuộ
 
 #### Bước 5: Re-scoring theo nghiệp vụ
 
-Cosine cao chưa đủ, job còn phải **khớp yêu cầu**. Với mỗi job ứng viên:
+Cosine cao chưa đủ, job còn phải **khớp yêu cầu**. Trang web dùng cho **mọi ngành nghề**, nên trọng tâm là **kỹ năng và số năm của từng kỹ năng** (form CV ghi số năm cho mỗi skill). RRF chỉ dùng để lấy ~50 ứng viên; điểm cuối là điểm **tuyệt đối** (không min-max theo lô), nên % hiển thị so được giữa các lần tìm. Với mỗi cặp CV - job:
 
 | Thành phần | Công thức | Ý nghĩa |
 |-----------|-----------|---------|
-| `s_hybrid` | RRF score chuẩn hóa min-max về [0,1] trong batch | Độ liên quan ngữ nghĩa + keyword |
-| `s_skill` | `|CV.skills ∩ job.required| / |job.required|` (+0.1 × tỉ lệ nice-to-have khớp) | Độ phủ kỹ năng bắt buộc |
-| `s_level` | 1 nếu đúng level, 0.5 nếu lệch 1 bậc, 0 nếu lệch hơn | Cấp bậc |
-| `s_exp` | `min(1, CV.years / job.min_years_exp)` | Kinh nghiệm |
-| `s_salary` | 1 nếu khoảng lương mong muốn giao khoảng job, giảm dần theo khoảng cách | Lương |
+| `s_semantic` | cosine dense CV - job, quy `[thấp, cao]` về `[0, 1]` (`semantic_calibration` theo model; OpenAI: `[0.40, 0.80]`) | Độ giống ngữ nghĩa |
+| `s_skill` | `Σ credit / |job.required|` (+0.1 × tỉ lệ nice-to-have khớp). Skill khớp đúng: `credit = f(số năm của skill đó)`; skill gần đúng (cùng nhóm trong `skills_related.yaml`, ví dụ Spring ≈ Spring Boot, MySQL ≈ PostgreSQL, Kế toán công nợ ≈ Kế toán tổng hợp): `0.5 × f(...)` | Kỹ năng, có tính số năm |
+| `f(năm)` | `0.6 + 0.4 × min(1, năm / job.min_years_exp)`; job không ghi số năm thì mốc là 2; job ghi 0 năm thì `f = 1`; form ghi **0 năm = "dưới 1 năm"** (tính 0.5 năm) | Số năm từng skill |
+| `s_level` | Đúng bậc 1; **thừa** 1 / 2 / nhiều bậc: 0.8 / 0.6 / 0.3; **thiếu** 1 bậc 0.4, thiếu nhiều 0 | Cấp bậc (thiếu bị trừ nặng hơn thừa) |
+| `s_exp` | `min(1, năm / job.min_years_exp)`, **năm = số năm lớn nhất trong các skill liên quan tới job** (không lấy skill bất kỳ: Excel 6 năm không thành 6 năm kinh nghiệm kế toán) | Kinh nghiệm liên quan |
+| `s_location` | Cùng quận/tỉnh 1; cùng tỉnh khác quận 0.85; khác tỉnh 0.2; **job remote 1**; không rõ 0.5 | Địa điểm |
 | `s_recency` | `exp(-days_since_published / 30)` | Ưu tiên job mới |
 
 ```
-final = 0.40·s_hybrid + 0.30·s_skill + 0.10·s_level + 0.10·s_exp + 0.05·s_salary + 0.05·s_recency
+final = 0.35·s_semantic + 0.35·s_skill + 0.10·s_level + 0.10·s_exp + 0.05·s_location + 0.05·s_recency
 ```
+
+Không có thành phần lương: nhiều tin ghi "thỏa thuận"; người dùng tự lọc lương (`salaryMin`) nếu cần. Hình thức làm việc (remote / onsite) là bộ lọc bình thường của job-service, không nằm trong AI (chỉ dùng để tin remote không bị trừ điểm địa điểm).
 
 **Luật cứng sau re-score:**
 
-- `s_skill < 0.3` (thiếu hơn 70% skill bắt buộc): **loại**. Đây là trường hợp "vector khớp nhưng lệch kỹ năng" mà yêu cầu dự án nêu.
-- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại**. Điều kiện này được lọc **ngay trong prefetch của Qdrant** (gợi ý việc: loại job có must_have nằm ngoài skill của CV; tìm ứng viên: chỉ tìm CV có đủ must_have của job), rồi kiểm tra lại sau re-score. Lọc trước tránh trường hợp top-N giống nhất toàn kết quả thiếu must_have bị loại hết, còn kết quả đủ must_have đứng ngoài top-N không hiện ra (hay gặp khi must_have là skill phổ biến như Java: IDF thấp nên BM25 không kéo lên).
-- `final < τ` (khởi tạo `τ = 0.35`, tinh chỉnh qua eval): không hiển thị. Thà ít gợi ý mà chính xác.
+- Đáp ứng dưới **một nửa** skill bắt buộc (`coverage < 0.5`, skill gần đúng tính nửa, không tính số năm): **loại**. Đây là trường hợp "vector khớp nhưng lệch kỹ năng" mà yêu cầu dự án nêu, và chặn gợi ý khác ngành chỉ vì trùng một kỹ năng chung (Excel, Tiếng Anh).
+- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại** (phải khớp đúng, gần đúng không tính). Điều kiện này được lọc **ngay trong prefetch của Qdrant** (gợi ý việc: loại job có must_have nằm ngoài skill của CV; tìm ứng viên: chỉ tìm CV có đủ must_have của job), rồi kiểm tra lại sau re-score. Lọc trước tránh trường hợp top-N giống nhất toàn kết quả thiếu must_have bị loại hết, còn kết quả đủ must_have đứng ngoài top-N không hiện ra (hay gặp khi must_have là skill phổ biến như Java: IDF thấp nên BM25 không kéo lên).
+- Lệch cấp bậc quá xa: CV **thấp hơn job từ 2 bậc** (fresher → senior) hoặc **cao hơn từ 3 bậc** (trưởng nhóm → junior): **loại**.
+- `final < τ` (`τ = 0.5` trên thang tuyệt đối): không hiển thị. Thà ít gợi ý mà chính xác.
 
-Trọng số `w` để trong config (`ai-matching/app/retrieval/weights.yaml`) và được **tune bằng bộ đánh giá** (Phase 8), không hard-code.
+Trọng số và ngưỡng để trong config (`ai-matching/app/retrieval/weights.yaml`), chọn bằng **bộ đánh giá** `ai-matching/eval/` (Phase 8), không hard-code.
+
+**Kết quả đo (2026-12-11, embedding OpenAI):** bộ `dataset.yaml` (28 CV × 20 job, 9 ngành) dùng để chọn ngưỡng; bộ `holdout.yaml` (14 CV × 10 job, ngành khác) chỉ để xác nhận, nhãn đặt trước khi chạy.
+
+| | Cách chấm cũ | Cách chấm mới |
+|---|---|---|
+| Gợi ý việc: nDCG@5 / nhiễu (dataset) | 0.985 / 0.79 | 1.000 / 0.14 |
+| HR tìm ứng viên: nDCG@5 / nhiễu (dataset) | 0.988 / 0.90 | 0.985 / 0.20 |
+| Gợi ý việc / HR: nhiễu (holdout) | 0.29 / 0.20 | 0.07 / 0.10 |
+| Điểm TB cặp phù hợp / tạm được / không phù hợp (dataset) | 0.89 / 0.73 / 0.42 | 0.93 / 0.74 / 0.27 |
+
+Recall = 1.0 ở cả hai cách (không bỏ sót cặp phù hợp nào). "Nhiễu" = số gợi ý sai trung bình mỗi lượt. Chạy lại: `uv run python -m eval.run --provider openai`.
 
 #### Bước 6: Đa dạng hóa
 
@@ -895,11 +910,11 @@ client.create_collection(
 )
 # Payload index: status, deadline_ts (datetime), salary_min/max (integer), location, industry,
 # level, job_type, work_mode, required_skills, company_name, min_years_exp
-# Collection "candidates" có cấu trúc tương tự, payload: searchable, location, level,
-# years_experience, skills, desired_salary_min, updated_ts
+# Collection "candidates" có cấu trúc tương tự, payload: searchable, location, location_ids
+# ([quận, tỉnh]), level, skills, skill_years ({skill: số năm}), years_experience, updated_ts
 ```
 
-**Skill normalization** (`ai-matching/app/skills/`): file `skills_alias.yaml` (ví dụ `reactjs, react.js → react`; `k8s → kubernetes`; `js → javascript`; `springboot, spring-boot → spring boot`), lowercase, bỏ dấu câu. Áp dụng **giống hệt** cho cả job và CV. Đây là điều kiện để sparse search và `s_skill` chạy đúng. Phase sau có thể map sang chuẩn ESCO/O*NET.
+**Skill normalization** (`ai-matching/app/skills/`): file `skills_alias.yaml` (ví dụ `reactjs, react.js → react`; `k8s → kubernetes`; `js → javascript`; `springboot, spring-boot → spring boot`), lowercase, bỏ dấu câu. Áp dụng **giống hệt** cho cả job và CV. Đây là điều kiện để sparse search và `s_skill` chạy đúng. Bảng alias có cả kỹ năng ngoài CNTT (`ms office → tin học văn phòng`, `khai báo thuế → kê khai thuế`, `cskh → chăm sóc khách hàng`, `sales → bán hàng`…). File `skills_related.yaml` khai báo **nhóm kỹ năng gần đúng** (khác kỹ năng nhưng chuyển đổi được, ví dụ Photoshop ≈ Illustrator, Kế toán công nợ ≈ Kế toán tổng hợp): được nửa điểm, nhưng không thay được skill `must_have`. Phase sau có thể map sang chuẩn ESCO/O*NET.
 
 **Tiếng Việt với BM25:** BM25 tokenize theo khoảng trắng. Tiếng Việt cần (1) chuẩn hóa Unicode NFC, (2) tách từ ghép bằng `underthesea` / `pyvi` ("phát triển" → `phát_triển`) trước khi đưa vào BM25, (3) dùng **cùng một tokenizer** khi index và khi query.
 
@@ -1107,10 +1122,10 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 - **DoD:** E2E Playwright cho 3 luồng chính (User apply, HR đăng job + nhận thông báo, Admin duyệt HR).
 
 ### - [ ] Phase 8: Đánh giá AI và tinh chỉnh
-- [ ] Xây golden dataset v1 (jobs, cvs, qrels, PDF có nhãn)
-- [ ] `eval/run_eval.py`: 4 tầng metric + ablation + report
-- [ ] Tune trọng số `w` và `τ` (grid search / Optuna) trên tập dev, báo cáo trên tập test
-- [ ] Đưa `--check-thresholds` vào CI
+- [x] Golden dataset v1 đa ngành: `eval/dataset.yaml` (chọn ngưỡng) + `eval/holdout.yaml` (xác nhận) *(chưa có PDF có nhãn)*
+- [x] `eval/run.py`: nDCG@5, MRR, Recall, nhiễu, điểm theo nhãn, cosine theo nhãn, report Markdown *(chưa có ablation tự động)*
+- [x] Chọn trọng số và ngưỡng trên `dataset.yaml`, kiểm tra trên `holdout.yaml` *(chọn thủ công, chưa grid search)*
+- [x] `--check-thresholds` (eval/thresholds.yaml) trong CI; bản embedding "hashing" chạy trong pytest
 - [ ] Nút feedback 👍/👎 và tracking funnel
 - **DoD:** Bảng ablation chứng minh Hybrid + Re-score tốt hơn dense-only; mọi ngưỡng ở mục 3.11 đạt.
 
