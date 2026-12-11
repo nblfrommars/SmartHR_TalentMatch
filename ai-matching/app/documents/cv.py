@@ -29,6 +29,14 @@ def build_cv_document(cv: CvSnapshot) -> IndexDocument:
     normalizer = get_normalizer()
 
     declared_skills = normalizer.normalize_many(s.name for s in cv.skills)
+    # Số năm của từng skill (nhiều cách viết cùng một skill thì lấy năm lớn nhất; None = không ghi)
+    skill_years: dict[str, float | None] = {}
+    for item in cv.skills:
+        name = normalizer.normalize(item.name)
+        if not name:
+            continue
+        old = skill_years.get(name)
+        skill_years[name] = item.years if old is None else max(old, item.years or 0)
     project_skills = normalizer.normalize_many(t for p in cv.projects for t in p.technologies)
     skills = list(dict.fromkeys([*declared_skills, *project_skills]))
     majors = [clean_text(e.major) for e in cv.education if e.major]
@@ -76,6 +84,8 @@ def build_cv_document(cv: CvSnapshot) -> IndexDocument:
         "years_experience": cv.years_experience,
         # skills = skill tự khai + công nghệ trong dự án; dùng cho s_skill và filter
         "skills": skills,
+        # skill tự khai -> số năm; dùng cho điểm skill và số năm kinh nghiệm liên quan tới job
+        "skill_years": skill_years,
         "project_skills": project_skills,
         "certifications": certifications,
         "desired_salary_min": cv.desired.salary_min,
@@ -88,6 +98,8 @@ def build_cv_document(cv: CvSnapshot) -> IndexDocument:
         "position_id": cv.position_id,
         "work_location_id": cv.work_location_id,
         "location_id": cv.location_id,
+        # id địa điểm và id cấp cha (tỉnh/thành), giống location_ids của job, cho điểm địa điểm
+        "location_ids": [i for i in (cv.location_id, cv.location_parent_id) if i],
         "updated_ts": to_utc_iso(cv.updated_at),
         "version": cv.version,
         "embedding_version": settings.embedding_version,

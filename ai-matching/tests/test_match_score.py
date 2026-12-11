@@ -53,7 +53,7 @@ async def test_good_pair(http):
     assert 0.7 < body["score"] <= 1
     assert body["explanationForCandidate"]["matchSummary"].startswith("Bạn có 4/4")
     assert body["explanationForRecruiter"]["matchSummary"].startswith("Ứng viên có 4/4")
-    assert 0 <= body["breakdown"]["hybrid"] <= 1
+    assert 0 <= body["breakdown"]["semantic"] <= 1
 
 
 async def test_bad_pair_still_scored_but_not_passed(http):

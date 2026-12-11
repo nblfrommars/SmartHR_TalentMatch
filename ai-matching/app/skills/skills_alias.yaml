@@ -64,6 +64,49 @@ large language model: [llm, llms]
 pytorch: [torch]
 tensorflow: []
 
+# Văn phòng, dữ liệu
+excel: [microsoft excel, ms excel]
+tin học văn phòng: [ms office, microsoft office, office, word excel powerpoint]
+power bi: [powerbi, microsoft power bi]
+tiếng anh: [english, anh văn, tieng anh]
+tiếng nhật: [japanese, nhật ngữ]
+tiếng trung: [chinese, trung văn]
+
+# Kế toán, tài chính
+kế toán: [accounting, ke toan]
+kế toán tổng hợp: [general accounting, ke toan tong hop]
+kê khai thuế: [khai báo thuế, khai thuế, kê khai báo cáo thuế]
+báo cáo tài chính: [financial statements, bctc, lập báo cáo tài chính]
+misa: [phần mềm misa, misa sme]
+
+# Kinh doanh, chăm sóc khách hàng
+bán hàng: [sales, kinh doanh, tư vấn bán hàng]
+chăm sóc khách hàng: [cskh, customer service, customer care]
+đàm phán: [negotiation, thương lượng]
+crm: [quản lý quan hệ khách hàng]
+
+# Marketing, nội dung
+facebook ads: [fb ads, quảng cáo facebook]
+google ads: [google adwords, adwords, quảng cáo google]
+seo: [search engine optimization, tối ưu công cụ tìm kiếm]
+viết content: [content writing, viết bài, content writer]
+
+# Thiết kế
+photoshop: [adobe photoshop]
+illustrator: [adobe illustrator]
+ui design: [thiết kế giao diện, ui designer]
+ux research: [nghiên cứu người dùng, user research]
+
+# Nhân sự
+tuyển dụng: [recruitment, recruiting, talent acquisition]
+
+# Logistics
+khai báo hải quan: [thủ tục hải quan, khai hải quan, customs clearance]
+
+# Kiểm thử
+kiểm thử thủ công: [manual testing, manual test, test thủ công]
+kiểm thử tự động: [automation testing, automation test, test tự động]
+
 # Chứng chỉ
 aws saa: [aws solutions architect associate, aws certified solutions architect associate]
 ielts: []

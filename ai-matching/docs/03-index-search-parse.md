@@ -114,8 +114,9 @@ Message trên topic `cv.profile.events` (key = userId), khớp `CVProfileEventDa
   "eventId": "uuid", "type": "cv_profile.created", "version": 1, "occurredAt": "...",
   "producer": "user-service", "correlationId": "...",
   "data": {
-    "userId": "uuid", "positionId": 12, "workLocationId": 1,
-    "locationId": "uuid địa điểm của job-service", "searchable": true,
+    "userId": "uuid", "positionId": 12, "positionCode": "MIDDLE", "positionName": "Middle",
+    "workLocationId": 1, "locationId": "uuid địa điểm của job-service", "locationName": "Cầu Giấy",
+    "locationParentId": "uuid tỉnh/thành chứa locationId", "searchable": true,
     "cvAttachmentId": "uuid",
     "summary": "...", "eduLevel": 6, "education": "ĐH Bách khoa - CNTT",
     "skills": [{"skill": "Java", "yearsOfExperience": 1}]
@@ -125,9 +126,10 @@ Message trên topic `cv.profile.events` (key = userId), khớp `CVProfileEventDa
 
 - Một User có đúng một CV profile nên **`cvId` = `userId`** (FE gọi gợi ý bằng `cvId=<userId>`).
 - `eduLevel` là **số** 0–7 (Jackson `@JsonValue`), map sang `EduLevel`; `6` (Sinh viên) → level `INTERN`. Các giá trị khác không suy ra level (điểm level trung tính).
-- Số năm kinh nghiệm = số năm lớn nhất trong các skill.
+- Số năm của **từng** skill được giữ trong payload (`skill_years`) để chấm điểm skill; kinh nghiệm tính theo các skill liên quan tới job. `years_experience` (năm lớn nhất) chỉ còn để lọc HR theo số năm tối thiểu.
+- `positionCode` trùng Level (INTERN … MANAGER) nên dùng làm cấp bậc.
 - `summary` vào dense và sparse (đã loại PII); `education` vào phần học vấn (được tách từ vào sparse).
-- `locationId` dùng chung danh mục địa điểm với job-service, nên so được địa điểm CV với địa điểm job.
+- `locationId` dùng chung danh mục địa điểm với job-service, nên so được địa điểm CV với địa điểm job. `locationParentId` (user-cv lấy từ `GET /api/v1/jobs/locations`) cho biết tỉnh/thành, để cùng tỉnh khác quận vẫn được điểm gần.
 - `searchable` do ứng viên bật trong trang Hồ sơ CV. Event cũ không có trường này thì lấy `AI_CV_SEARCHABLE_DEFAULT` (mặc định `false`).
 - Event không còn link MinIO ký sẵn (trước đây là `cvAttachmentUrl`).
 - `cv_profile.deleted` (`data = {"userId": ...}`): xóa CV khỏi Qdrant.
@@ -176,11 +178,26 @@ Bật bằng `AI_KAFKA_ENABLED=true`; chạy nền trong lifespan của FastAPI,
    - Ứng viên: chỉ CV `searchable = true`, có đủ skill `must_have` của job (`require_must_have_of_job`: mỗi skill một `MatchValue` trên `skills`), cùng location / level / số năm tối thiểu.
    - Lọc must_have ngay ở đây vì nếu chỉ loại sau re-score, top-50 giống nhất có thể toàn kết quả thiếu must_have (hay gặp khi must_have là skill phổ biến như Java), còn kết quả đủ must_have đứng ngoài top-50 không hiện ra. Test: `tests/test_must_have_prefilter.py`.
 3. Prefetch dense top-50 + sparse top-50, fusion RRF → top-50.
-4. Re-score (`scoring.py`) với trọng số ở `weights.yaml`, rồi áp luật cứng: thiếu skill `must_have` (kiểm tra lại cho chắc), hoặc `s_skill < 0.3`, hoặc `final < τ = 0.35` thì **loại**.
+4. Re-score (`scoring.py`) với trọng số ở `weights.yaml` (công thức: ARCHITECTURE.md mục 3.6 bước 5):
+   - `semantic`: cosine dense CV - job đã hiệu chỉnh theo model (`semantic_calibration`), điểm **tuyệt đối**; RRF chỉ dùng để lấy ứng viên. Vector dense của kết quả được lấy kèm (`with_vectors=["dense"]`).
+   - `skill`: mỗi skill bắt buộc khớp được tính theo **số năm của chính skill đó** (`skill_years` trong payload CV); skill gần đúng (`skills_related.yaml`) được nửa điểm.
+   - `exp`: số năm lớn nhất trong các skill **liên quan tới job**. `level`: thiếu bậc trừ nặng hơn thừa bậc. `location`: theo `location_ids` [quận, tỉnh], job remote luôn 1.
+   - Không còn thành phần lương.
+   Luật cứng (loại): thiếu skill `must_have` (kiểm tra lại cho chắc), đáp ứng dưới một nửa skill bắt buộc (`coverage < 0.5`), CV thấp hơn job từ 2 bậc hoặc cao hơn từ 3 bậc, `final < τ = 0.5`.
 5. Đa dạng hóa: mỗi công ty tối đa 3 job.
-6. Giải thích (`explain/template.py`): matched / missing skills, nhận xét cấp bậc, kinh nghiệm, lương, gợi ý bổ sung.
+6. Giải thích (`explain/template.py`): kỹ năng khớp / gần đúng (`relatedSkills`, dạng "spring framework ≈ spring boot") / còn thiếu, nhận xét cấp bậc, kinh nghiệm, địa điểm, gợi ý bổ sung.
 
-Khi thiếu dữ liệu ở một vế (CV không ghi level, job lương thỏa thuận...), điểm thành phần là 0.5 (trung lập).
+Khi thiếu dữ liệu ở một vế (CV không ghi level, không ghi số năm...), điểm thành phần là 0.5 (trung lập). Point CV index trước khi có `skill_years` / `location_ids` vẫn chấm được (dùng `years_experience`; địa điểm chỉ chắc khi trùng quận, còn lại trung lập) cho tới khi ứng viên lưu lại CV.
+
+### Bộ đánh giá (`eval/`)
+
+```
+uv run python -m eval.run                       # embedding "hashing", cả dataset.yaml và holdout.yaml
+uv run python -m eval.run --provider openai     # như production (cần AI_OPENAI_API_KEY)
+uv run python -m eval.run --check-thresholds    # exit 1 nếu dưới eval/thresholds.yaml (CI)
+```
+
+`dataset.yaml` (28 CV × 20 job, 9 ngành) dùng để chọn trọng số / ngưỡng; `holdout.yaml` (14 CV × 10 job, ngành khác) chỉ để xác nhận. Nhãn 2 / 1 / 0 đặt trước khi chạy. Đổi model embedding thì đặt lại `semantic_calibration` theo dòng "Cosine trung vị" của report. `tests/test_eval_quality.py` chạy bản "hashing" trong pytest.
 
 ### API
 
@@ -201,12 +218,13 @@ Ví dụ response (rút gọn):
   "items": [{
     "jobId": "j-ok",
     "score": 0.9984,
-    "breakdown": {"hybrid": 1.0, "skill": 1.0, "level": 1.0, "exp": 1.0, "salary": 1.0, "recency": 0.97},
+    "breakdown": {"semantic": 0.93, "skill": 1.0, "level": 1.0, "exp": 1.0, "location": 1.0, "recency": 0.97},
     "explanation": {
       "matchSummary": "Bạn có 4/4 kỹ năng bắt buộc (java, spring boot, postgresql, kafka). Cấp bậc phù hợp.",
       "matchedSkills": ["java", "spring boot", "postgresql", "kafka"],
       "missingSkills": [],
       "niceToHaveMatched": [],
+      "relatedSkills": [],
       "suggestion": null
     },
     "job": {"job_id": "j-ok", "title": "Lập trình viên Java Backend", "company_id": "c1", "...": "..."}
