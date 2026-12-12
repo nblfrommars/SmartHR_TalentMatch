@@ -13,6 +13,7 @@ Các model chỉ đọc những trường ai-matching cần; trường thừa (c
 from datetime import UTC, datetime
 from enum import IntEnum
 from typing import Generic, Self, TypeVar
+from uuid import UUID
 
 from pydantic import AwareDatetime, Field, NonNegativeInt, model_validator
 
@@ -189,7 +190,7 @@ class CvProfileData(CamelModel):
     # Mã / tên vị trí (danh mục của user-cv). Mã trùng Level (INTERN … MANAGER): dùng làm cấp bậc
     position_code: str | None = None
     position_name: str | None = None
-    work_location_id: int | None = None
+    work_location_id: int | UUID | None = None
     location_id: str | None = None
     # Tên địa điểm (danh mục của job-service), để lọc ứng viên theo địa điểm
     location_name: str | None = None
@@ -226,6 +227,15 @@ class CvProfileData(CamelModel):
             if self.education or self.edu_level is not None
             else []
         )
+
+        work_location_id = self.work_location_id
+        location_id = self.location_id
+
+        if isinstance(work_location_id, UUID):
+            if location_id is None:
+                location_id = str(work_location_id)
+            work_location_id = None
+
         return CvSnapshot(
             cv_id=self.user_id,
             user_id=self.user_id,
@@ -241,8 +251,8 @@ class CvProfileData(CamelModel):
             skills=[CvSkill(name=s.skill, years=s.years_of_experience) for s in skills],
             education=education,
             position_id=self.position_id,
-            work_location_id=self.work_location_id,
-            location_id=self.location_id,
+            work_location_id=work_location_id,
+            location_id=location_id,
             location_parent_id=self.location_parent_id,
             edu_level=self.edu_level.name if self.edu_level is not None else None,
         )
