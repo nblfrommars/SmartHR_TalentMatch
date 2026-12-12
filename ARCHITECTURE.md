@@ -137,7 +137,7 @@ SmartHR_TalentMatch/
 │   │   ├── parsing/              # PDF → text → JSON CV
 │   │   ├── retrieval/            # Hybrid search, filter, re-score
 │   │   ├── explain/              # LLM sinh giải thích
-│   │   ├── skills/               # Chuẩn hóa skill (taxonomy, alias)
+│   │   ├── skills/               # Danh mục skill đa ngành, chuẩn hóa tên
 │   │   ├── schemas/              # Pydantic: JobSnapshot, CvSnapshot, CvSchema
 │   │   ├── documents/            # Dựng dense text, sparse text, payload cho Qdrant
 │   │   ├── text/                 # Làm sạch HTML, loại PII, tách từ tiếng Việt (pyvi)
@@ -266,7 +266,7 @@ gateway, Keycloak, MinIO dùng `HOST_BIND` (mặc định `127.0.0.1`, đặt `0
 | **api-gateway** | Routing, verify JWT, CORS, rate limit (Redis: theo userId hoặc IP; riêng đăng ký ~3 lần / phút / IP), gắn `X-User-*` và correlation-id, chặn `/api/v1/ai/internal/**` | – | Không có API riêng |
 | **Keycloak** (thay auth-service) | Trang đăng nhập, lưu tài khoản / mật khẩu / role, cấp và refresh token | `keycloak_db` | OIDC: `/realms/smarthr/protocol/openid-connect/*` |
 | **job-service** | CRUD job, tìm kiếm SQL + filter (`keyword` chỉ tìm theo tên tin: không phân biệt dấu, khớp từ đầu một từ, từ khóa ≤ 2 ký tự phải là nguyên từ; công ty lọc riêng bằng `companyName`), scheduler đóng job hết hạn (5 phút / lần), danh mục ngành và địa điểm | `jobs`, `job_skills`, `industries`, `locations`, `outbox` | `GET /api/v1/jobs?industryId=&locationId=&salaryMin=&salaryMax=&level=&companyName=&keyword=` (công khai, chỉ job OPEN chưa hết hạn), `GET /api/v1/jobs/{id}` (người không phải chủ tin nhận bản công khai: không có kỹ năng Điểm cộng và `createdBy`; event vẫn gửi bản đầy đủ), `GET /api/v1/jobs/my` (HR), `POST /api/v1/jobs`, `PUT /api/v1/jobs/{id}`, `PATCH /api/v1/jobs/{id}/close`, `DELETE /api/v1/jobs/{id}` (HR chủ job), `GET /api/v1/jobs/industries`, `GET /api/v1/jobs/locations` |
-| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, lời mời ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `position`, `location`, `attachment`, `job_application`, `job_invitation`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `GET /api/v1/users/hr/pending`, `POST /api/v1/users/{id}/hr/approve`, `POST /api/v1/users/{id}/hr/reject` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url` (chủ file, ADMIN, hoặc HR chủ job mà file được nộp vào), `DELETE /api/v1/attachments/{id}` (409 nếu file còn dùng trong hồ sơ CV hoặc đơn chưa rút), `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job; đơn đã rút chỉ còn tên và trạng thái), `PATCH /api/v1/applications/{id}/status` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `POST /api/v1/invitations` (HR mời ứng viên), `DELETE /api/v1/invitations/{id}` (HR hủy), `GET /api/v1/invitations/jobs/{jobId}` (HR chủ job), `GET /api/v1/invitations/me`, `POST /api/v1/invitations/{id}/accept`, `POST /api/v1/invitations/{id}/decline` (ứng viên), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN), `GET /api/v1/skills?q=`, `GET /actuator/health` |
+| **user-cv** (container `user-service`) | Đăng ký (tạo user trên Keycloak), hồ sơ user / HR, CV dạng form (mỗi user 1 CV), file đính kèm (MinIO), ứng tuyển, lời mời ứng tuyển, danh mục vị trí / địa điểm / skill | `users`, `hr_profile`, `cv_profile`, `cv_skill`, `skill`, `skill_alias`, `position`, `location`, `attachment`, `job_application`, `job_invitation`, `cv_profile_outbox`, `job_application_outbox` | `POST /api/v1/users/register` (công khai), `GET /api/v1/users/me/context`, `GET` / `POST /api/v1/users` (ADMIN), `GET /api/v1/users/hr/pending`, `POST /api/v1/users/{id}/hr/approve`, `POST /api/v1/users/{id}/hr/reject` (ADMIN), `POST /api/v1/cvs`, `GET` / `PUT` / `DELETE /api/v1/cvs/me`, `POST /api/v1/attachments` (multipart ≤ 5MB), `GET /api/v1/attachments/{id}/url` (chủ file, ADMIN, hoặc HR chủ job mà file được nộp vào), `DELETE /api/v1/attachments/{id}` (409 nếu file còn dùng trong hồ sơ CV hoặc đơn chưa rút), `POST /api/v1/applications/jobs/{jobId}`, `GET /api/v1/applications/me`, `GET /api/v1/applications/jobs/{jobId}` (HR chủ job; đơn đã rút chỉ còn tên và trạng thái), `PATCH /api/v1/applications/{id}/status` (HR chủ job), `DELETE /api/v1/applications/{id}` (rút đơn), `POST /api/v1/invitations` (HR mời ứng viên), `DELETE /api/v1/invitations/{id}` (HR hủy), `GET /api/v1/invitations/jobs/{jobId}` (HR chủ job), `GET /api/v1/invitations/me`, `POST /api/v1/invitations/{id}/accept`, `POST /api/v1/invitations/{id}/decline` (ứng viên), `/api/v1/positions`, `/api/v1/locations` (đọc: mọi user đã đăng nhập; ghi: ADMIN), `GET /api/v1/skills?q=`, `GET /api/v1/skills/check?name=`, `GET /actuator/health` |
 | **notification-service** (Node.js) | Nhận event qua Kafka, lưu thông báo, đẩy realtime qua WebSocket, đánh dấu đã đọc | `notifications`, `job_snapshots` (read-model từ `job.events`: job nào do HR nào đăng) | `GET /api/v1/notifications?limit=&cursor=`, `GET /api/v1/notifications/unread-count`, `PATCH /api/v1/notifications/{id}/read`, `PATCH /api/v1/notifications/read-all`, WS `/ws/notifications` (chi tiết: `notification-service/README.md`) |
 | **ai-matching** (FastAPI) | Parse CV, embedding, đồng bộ Qdrant từ Kafka, hybrid search, giải thích, đánh giá | Qdrant `jobs`, `candidates`; Redis DB 1 | `GET /api/v1/ai/recommendations/jobs?cvId=` (USER; `cvId` = `userId`), `GET /api/v1/ai/search/candidates?jobId=` (HR), `POST /api/v1/ai/search/candidates/query` (HR, truy vấn tự do, cần OpenAI), `GET /api/v1/ai/match-score`, `POST /api/v1/ai/cv/parse` (USER, cần OpenAI). `/ai/internal/events/*` chỉ dùng khi test, gateway chặn |
 
@@ -393,6 +393,7 @@ Description: <mô tả đã làm sạch HTML, cắt tối đa ~1.500 token>
 | `level` | keyword | ✅ | `INTERN` … `MANAGER` |
 | `job_type` | keyword | ✅ | `FULL_TIME` / `PART_TIME` / `CONTRACT` / `INTERNSHIP` / `FREELANCE` |
 | `required_skills` | keyword[] | ✅ | Hard/soft match kỹ năng |
+| `must_have_skills` | keyword[] | ✅ | Loại job có must_have mà CV không có, ngay trong prefetch |
 | `nice_skills` | keyword[] | – | Điểm cộng |
 | `min_years_exp` | integer | ✅ | Kinh nghiệm tối thiểu |
 | `embedding_version` | keyword | – | Biết cần re-index khi đổi model |
@@ -433,7 +434,7 @@ flowchart TD
 ```
 
 - Mỗi user có **một** CV (`cv_profile` dùng `user_id` làm khóa chính), nên `cvId` = `userId`.
-- Kỹ năng gõ tự do được lưu thành `skill` ở trạng thái `PENDING` để admin gộp về sau.
+- Kỹ năng gõ tay được nhận về tên chuẩn trong danh mục (mục 3.10); tên lạ lưu ở trạng thái `PENDING` (người dùng tự nhập) và dùng được ngay, không cần duyệt.
 - Xóa CV hiện **chưa** phát event, nên CV vẫn còn trong Qdrant (lỗi A6 trong bản rà soát).
 
 **CvSchema** (JSON mà LLM phải trả về, validate bằng Pydantic):
@@ -504,6 +505,8 @@ if job_type:    must.append(FieldCondition(key="job_type", match=MatchValue(valu
 if industry:    must.append(FieldCondition(key="industry", match=MatchAny(any=industries)))
 if salary_min:  must.append(FieldCondition(key="salary_max", range=Range(gte=salary_min)))  # khoảng lương giao nhau
 must_not = [FieldCondition(key="job_id", match=MatchAny(any=already_applied_job_ids))]
+# Job có ít nhất một must_have nằm ngoài skill của CV (MatchExcept trên mảng) -> loại
+must_not.append(FieldCondition(key="must_have_skills", match=MatchExcept(**{"except": cv_skills})))
 ```
 
 > **Vì sao filter nằm trong `prefetch` chứ không lọc sau khi search?** Nếu search top-50 rồi mới lọc, rất có thể 45/50 kết quả là job quá hạn và user chỉ còn 5 gợi ý. Qdrant áp filter **trong lúc** duyệt HNSW (filterable HNSW / payload index), nên luôn trả đủ top-K **hợp lệ**.
@@ -527,28 +530,43 @@ RRF: `score(d) = Σ 1 / (k + rank_i(d))` với `k = 60`. RRF không phụ thuộ
 
 #### Bước 5: Re-scoring theo nghiệp vụ
 
-Cosine cao chưa đủ, job còn phải **khớp yêu cầu**. Với mỗi job ứng viên:
+Cosine cao chưa đủ, job còn phải **khớp yêu cầu**. Trang web dùng cho **mọi ngành nghề**, nên trọng tâm là **kỹ năng và số năm của từng kỹ năng** (form CV ghi số năm cho mỗi skill). RRF chỉ dùng để lấy ~50 ứng viên; điểm cuối là điểm **tuyệt đối** (không min-max theo lô), nên % hiển thị so được giữa các lần tìm. Với mỗi cặp CV - job:
 
 | Thành phần | Công thức | Ý nghĩa |
 |-----------|-----------|---------|
-| `s_hybrid` | RRF score chuẩn hóa min-max về [0,1] trong batch | Độ liên quan ngữ nghĩa + keyword |
-| `s_skill` | `|CV.skills ∩ job.required| / |job.required|` (+0.1 × tỉ lệ nice-to-have khớp) | Độ phủ kỹ năng bắt buộc |
-| `s_level` | 1 nếu đúng level, 0.5 nếu lệch 1 bậc, 0 nếu lệch hơn | Cấp bậc |
-| `s_exp` | `min(1, CV.years / job.min_years_exp)` | Kinh nghiệm |
-| `s_salary` | 1 nếu khoảng lương mong muốn giao khoảng job, giảm dần theo khoảng cách | Lương |
+| `s_semantic` | cosine dense CV - job, quy `[thấp, cao]` về `[0, 1]` (`semantic_calibration` theo model; OpenAI: `[0.40, 0.80]`) | Độ giống ngữ nghĩa |
+| `s_skill` | `Σ credit / |job.required|` (+0.1 × tỉ lệ nice-to-have khớp). Skill khớp đúng: `credit = f(số năm của skill đó)`; skill gần đúng (cùng nhóm trong `skills_related.yaml`, ví dụ Spring ≈ Spring Boot, MySQL ≈ PostgreSQL, Kế toán công nợ ≈ Kế toán tổng hợp): `0.5 × f(...)` | Kỹ năng, có tính số năm |
+| `f(năm)` | `0.6 + 0.4 × min(1, năm / job.min_years_exp)`; job không ghi số năm thì mốc là 2; job ghi 0 năm thì `f = 1`; form ghi **0 năm = "dưới 1 năm"** (tính 0.5 năm) | Số năm từng skill |
+| `s_level` | Đúng bậc 1; **thừa** 1 / 2 / nhiều bậc: 0.8 / 0.6 / 0.3; **thiếu** 1 bậc 0.4, thiếu nhiều 0 | Cấp bậc (thiếu bị trừ nặng hơn thừa) |
+| `s_exp` | `min(1, năm / job.min_years_exp)`, **năm = số năm lớn nhất trong các skill liên quan tới job** (không lấy skill bất kỳ: Excel 6 năm không thành 6 năm kinh nghiệm kế toán) | Kinh nghiệm liên quan |
+| `s_location` | Cùng quận/tỉnh 1; cùng tỉnh khác quận 0.85; khác tỉnh 0.2; **job remote 1**; không rõ 0.5 | Địa điểm |
 | `s_recency` | `exp(-days_since_published / 30)` | Ưu tiên job mới |
 
 ```
-final = 0.40·s_hybrid + 0.30·s_skill + 0.10·s_level + 0.10·s_exp + 0.05·s_salary + 0.05·s_recency
+final = 0.35·s_semantic + 0.35·s_skill + 0.10·s_level + 0.10·s_exp + 0.05·s_location + 0.05·s_recency
 ```
+
+Không có thành phần lương: nhiều tin ghi "thỏa thuận"; người dùng tự lọc lương (`salaryMin`) nếu cần. Hình thức làm việc (remote / onsite) là bộ lọc bình thường của job-service, không nằm trong AI (chỉ dùng để tin remote không bị trừ điểm địa điểm).
 
 **Luật cứng sau re-score:**
 
-- `s_skill < 0.3` (thiếu hơn 70% skill bắt buộc): **loại**. Đây là trường hợp "vector khớp nhưng lệch kỹ năng" mà yêu cầu dự án nêu.
-- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại**.
-- `final < τ` (khởi tạo `τ = 0.35`, tinh chỉnh qua eval): không hiển thị. Thà ít gợi ý mà chính xác.
+- Đáp ứng dưới **một nửa** skill bắt buộc (`coverage < 0.5`, skill gần đúng tính nửa, không tính số năm): **loại**. Đây là trường hợp "vector khớp nhưng lệch kỹ năng" mà yêu cầu dự án nêu, và chặn gợi ý khác ngành chỉ vì trùng một kỹ năng chung (Excel, Tiếng Anh).
+- HR có thể đánh dấu một số skill là `must_have`. Thiếu bất kỳ skill `must_have` nào thì **loại** (phải khớp đúng, gần đúng không tính). Điều kiện này được lọc **ngay trong prefetch của Qdrant** (gợi ý việc: loại job có must_have nằm ngoài skill của CV; tìm ứng viên: chỉ tìm CV có đủ must_have của job), rồi kiểm tra lại sau re-score. Lọc trước tránh trường hợp top-N giống nhất toàn kết quả thiếu must_have bị loại hết, còn kết quả đủ must_have đứng ngoài top-N không hiện ra (hay gặp khi must_have là skill phổ biến như Java: IDF thấp nên BM25 không kéo lên).
+- Lệch cấp bậc quá xa: CV **thấp hơn job từ 2 bậc** (fresher → senior) hoặc **cao hơn từ 3 bậc** (trưởng nhóm → junior): **loại**.
+- `final < τ` (`τ = 0.5` trên thang tuyệt đối): không hiển thị. Thà ít gợi ý mà chính xác.
 
-Trọng số `w` để trong config (`ai-matching/app/retrieval/weights.yaml`) và được **tune bằng bộ đánh giá** (Phase 8), không hard-code.
+Trọng số và ngưỡng để trong config (`ai-matching/app/retrieval/weights.yaml`), chọn bằng **bộ đánh giá** `ai-matching/eval/` (Phase 8), không hard-code.
+
+**Kết quả đo (2026-12-11, embedding OpenAI):** bộ `dataset.yaml` (28 CV × 20 job, 9 ngành) dùng để chọn ngưỡng; bộ `holdout.yaml` (14 CV × 10 job, ngành khác) chỉ để xác nhận, nhãn đặt trước khi chạy.
+
+| | Cách chấm cũ | Cách chấm mới |
+|---|---|---|
+| Gợi ý việc: nDCG@5 / nhiễu (dataset) | 0.985 / 0.79 | 1.000 / 0.14 |
+| HR tìm ứng viên: nDCG@5 / nhiễu (dataset) | 0.988 / 0.90 | 0.985 / 0.20 |
+| Gợi ý việc / HR: nhiễu (holdout) | 0.29 / 0.20 | 0.07 / 0.10 |
+| Điểm TB cặp phù hợp / tạm được / không phù hợp (dataset) | 0.89 / 0.73 / 0.42 | 0.93 / 0.74 / 0.27 |
+
+Recall = 1.0 ở cả hai cách (không bỏ sót cặp phù hợp nào). "Nhiễu" = số gợi ý sai trung bình mỗi lượt. Chạy lại: `uv run python -m eval.run --provider openai`.
 
 #### Bước 6: Đa dạng hóa
 
@@ -586,7 +604,7 @@ Với top-10, gửi `gpt-4o-mini` một prompt gồm **CV đã cấu trúc + job
 
 Dùng lại pipeline 3.6 nhưng đảo chiều: **query = job**, **collection = `candidates`**.
 
-- Hard filter: `searchable = true` (user opt-in), `status = ACTIVE`, cùng các filter HR chọn (location, level, `years_experience >= job.min_years_exp`).
+- Hard filter: `searchable = true` (user opt-in), CV có **đủ skill `must_have` của job** (lọc trong prefetch), cùng các filter HR chọn (location, level, số năm kinh nghiệm tối thiểu).
 - Re-score: `s_skill = |job.required ∩ CV.skills| / |job.required|`.
 - HR cũng có thể nhập **truy vấn tự do** ("Java dev biết Kafka ở Hà Nội"). Khi đó LLM (function-calling) tách truy vấn thành `{semantic_text, skills[], filters{}}`, rồi chạy hybrid.
 - Kết quả **ẩn thông tin liên hệ** (email, SĐT) cho tới khi ứng viên apply vào job của HR đó, hoặc chấp nhận lời mời (Post-MVP).
@@ -789,6 +807,7 @@ erDiagram
     USERS ||--o| CV_PROFILE : "nếu là USER"
     CV_PROFILE ||--o{ CV_SKILL : "có"
     SKILL ||--o{ CV_SKILL : ""
+    SKILL ||--o{ SKILL_ALIAS : "cách viết"
     POSITION ||--o{ CV_PROFILE : "vị trí"
     LOCATION ||--o{ CV_PROFILE : "nơi làm việc"
     ATTACHMENT ||--o{ CV_PROFILE : "file CV, ảnh"
@@ -821,8 +840,14 @@ erDiagram
     SKILL { long id PK
             string title
             string normalized_title
-            string status "PENDING, ..."
-            long merged_into_id }
+            string name_en
+            string group_name "nhóm ngành"
+            string status "APPROVED: danh mục chuẩn, PENDING: tự nhập"
+            long merged_into_id "cách viết trùng đã gộp" }
+    SKILL_ALIAS { long id PK
+                  long skill_id FK
+                  string exact_key UK "cách viết, còn dấu"
+                  string search_key "bỏ dấu, để tìm" }
     POSITION { long id PK
                string code
                string name }
@@ -892,11 +917,18 @@ client.create_collection(
 )
 # Payload index: status, deadline_ts (datetime), salary_min/max (integer), location, industry,
 # level, job_type, work_mode, required_skills, company_name, min_years_exp
-# Collection "candidates" có cấu trúc tương tự, payload: searchable, location, level,
-# years_experience, skills, desired_salary_min, updated_ts
+# Collection "candidates" có cấu trúc tương tự, payload: searchable, location, location_ids
+# ([quận, tỉnh]), level, skills, skill_years ({skill: số năm}), years_experience, updated_ts
 ```
 
-**Skill normalization** (`ai-matching/app/skills/`): file `skills_alias.yaml` (ví dụ `reactjs, react.js → react`; `k8s → kubernetes`; `js → javascript`; `springboot, spring-boot → spring boot`), lowercase, bỏ dấu câu. Áp dụng **giống hệt** cho cả job và CV. Đây là điều kiện để sparse search và `s_skill` chạy đúng. Phase sau có thể map sang chuẩn ESCO/O*NET.
+**Skill normalization**: một **danh mục kỹ năng chuẩn đa ngành, Việt - Anh** dùng chung cho user-cv và ai-matching: `ai-matching/app/skills/skills_catalog.yaml` (908 kỹ năng, 21 nhóm ngành, từ pha chế, bếp, làm đẹp, y tế, giáo dục, kho vận tới cơ khí, kế toán, CNTT). Mỗi kỹ năng có tên chuẩn, tên tiếng Anh, nhóm ngành và các cách viết khác (`reactjs, react.js → React`; `barista, coffee brewing → Pha chế cà phê`; `cskh → Chăm sóc khách hàng`).
+
+- **Một nguồn, hai bản:** Docker build của hai service dùng hai thư mục khác nhau nên `backend/user-cv/src/main/resources/skills/skills_catalog.yaml` là bản sao. Sửa bản của ai-matching rồi chép sang; `tests/test_skill_catalog.py` (chạy trong CI khi một trong hai bản đổi) báo lỗi nếu lệch.
+- **Quy tắc so khớp (hai bên giống hệt, áp dụng cho cả job và CV):** bỏ khác biệt hoa thường, `-`, `_`, dấu câu bao quanh; gõ **không dấu** thì so không dấu (`ke toan` → Kế toán), gõ **có dấu** thì phải đúng dấu; bỏ số phiên bản ở cuối (`Java 17` → Java, nhưng `C1` không thành C). Không có trong danh mục thì giữ nguyên tên đã làm sạch, vẫn dùng để so khớp.
+- **user-cv:** `SkillCatalogSync` đưa danh mục vào bảng `skill` / `skill_alias` mỗi lần khởi động và gộp kỹ năng trùng đã lưu (giữ số năm lớn nhất, dòng cũ trỏ sang kỹ năng chuẩn qua `merged_into_id`). `GET /api/v1/skills?q=` tìm theo mọi cách viết, không phân biệt dấu; `GET /api/v1/skills/check?name=` trả kỹ năng chuẩn ứng với tên vừa gõ, hoặc tối đa 3 tên gần giống để form hỏi lại (không tự đổi). Form CV và form đăng tin dùng chung ô nhập `SkillInput`.
+- **Không có bước duyệt kỹ năng:** tên lạ dùng được ngay (`PENDING` = người dùng tự nhập, `APPROVED` = có trong danh mục), nhưng chỉ được gợi ý cho người khác khi có ít nhất 3 CV dùng.
+- **ai-matching** chuẩn hóa lại tên kỹ năng khi đọc payload và lọc theo mọi cách viết, nên thêm cách viết mới vào danh mục có hiệu lực với điểm số và bộ lọc ngay khi deploy, không phải index lại.
+- `skills_related.yaml` khai báo **nhóm kỹ năng gần đúng** (khác kỹ năng nhưng chuyển đổi được, ví dụ Photoshop ≈ Illustrator, Pha chế cà phê ≈ Vận hành máy pha espresso): được nửa điểm, không thay được skill `must_have`.
 
 **Tiếng Việt với BM25:** BM25 tokenize theo khoảng trắng. Tiếng Việt cần (1) chuẩn hóa Unicode NFC, (2) tách từ ghép bằng `underthesea` / `pyvi` ("phát triển" → `phát_triển`) trước khi đưa vào BM25, (3) dùng **cùng một tokenizer** khi index và khi query.
 
@@ -1074,7 +1106,7 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 ### - [ ] Phase 4: AI service, ingestion
 - [x] Khung FastAPI, cấu hình, health check, logging có correlation-id
 - [ ] Parse PDF: pdfplumber + OCR fallback + gpt-4o-mini Structured Outputs → CvSchema *(xong, trừ OCR; chưa chạy với OpenAI thật)*
-- [x] Skill normalization (`skills_alias.yaml`) + tokenizer tiếng Việt
+- [x] Skill normalization (danh mục đa ngành `skills_catalog.yaml`, dùng chung với user-cv) + tokenizer tiếng Việt
 - [x] Tạo collection Qdrant `jobs`, `candidates` (dense + sparse + payload index)
 - [x] Kafka consumers: `job.events`, `cv.profile.events` → embed → upsert/set_payload/delete, idempotent, DLQ `<topic>.dlq`
 - [ ] Script `reindex` rebuild Qdrant từ Postgres
@@ -1082,7 +1114,7 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 
 ### - [ ] Phase 5: Hybrid Search và Recommendation
 - [x] Query builder (dense text + sparse text)
-- [x] Hard filter (status, deadline, filter của user, job đã apply)
+- [x] Hard filter (status, deadline, filter của user, job đã apply, skill `must_have` lọc ngay trong prefetch)
 - [x] Qdrant prefetch dense + sparse, fusion RRF
 - [x] Re-scoring + luật cứng (`must_have`, `s_skill`, `τ`) + đa dạng hóa
 - [ ] LLM explanation + cache Redis + graceful degradation *(giải thích bằng template đã xong, cũng là đường lui khi LLM lỗi)*
@@ -1104,10 +1136,10 @@ Ngưỡng nằm ở `eval/thresholds.yaml`. Trong CI, Qdrant chạy bằng servi
 - **DoD:** E2E Playwright cho 3 luồng chính (User apply, HR đăng job + nhận thông báo, Admin duyệt HR).
 
 ### - [ ] Phase 8: Đánh giá AI và tinh chỉnh
-- [ ] Xây golden dataset v1 (jobs, cvs, qrels, PDF có nhãn)
-- [ ] `eval/run_eval.py`: 4 tầng metric + ablation + report
-- [ ] Tune trọng số `w` và `τ` (grid search / Optuna) trên tập dev, báo cáo trên tập test
-- [ ] Đưa `--check-thresholds` vào CI
+- [x] Golden dataset v1 đa ngành: `eval/dataset.yaml` (chọn ngưỡng) + `eval/holdout.yaml` (xác nhận) *(chưa có PDF có nhãn)*
+- [x] `eval/run.py`: nDCG@5, MRR, Recall, nhiễu, điểm theo nhãn, cosine theo nhãn, report Markdown *(chưa có ablation tự động)*
+- [x] Chọn trọng số và ngưỡng trên `dataset.yaml`, kiểm tra trên `holdout.yaml` *(chọn thủ công, chưa grid search)*
+- [x] `--check-thresholds` (eval/thresholds.yaml) trong CI; bản embedding "hashing" chạy trong pytest
 - [ ] Nút feedback 👍/👎 và tracking funnel
 - **DoD:** Bảng ablation chứng minh Hybrid + Re-score tốt hơn dense-only; mọi ngưỡng ở mục 3.11 đạt.
 

@@ -1,0 +1,190 @@
+# Bộ kiểm tra riêng (held-out): KHÔNG dùng để chọn trọng số / ngưỡng, chỉ để xác nhận kết quả
+# trên dataset.yaml không phải do "học thuộc". Nhãn đặt trước khi chạy, cùng quy ước với dataset.yaml.
+
+locations:
+  hn: [Hà Nội, null]
+  hn-cg: [Cầu Giấy, hn]
+  hn-hk: [Hoàn Kiếm, hn]
+  hcm: [Hồ Chí Minh, null]
+  hcm-q1: [Quận 1, hcm]
+  hcm-q7: [Quận 7, hcm]
+  dn: [Đà Nẵng, null]
+
+jobs:
+  h-dieuduong:
+    title: Điều dưỡng viên
+    industry: Y tế
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q1
+    required: [Chăm sóc bệnh nhân, Tiêm truyền, Sơ cứu]
+    nice: [Tiếng Anh]
+    description: Chăm sóc người bệnh nội trú, thực hiện y lệnh của bác sĩ tại bệnh viện quốc tế.
+  h-giaovien:
+    title: Giáo viên tiếng Anh
+    industry: Giáo dục
+    level: JUNIOR
+    min_years: 1
+    location: hn-cg
+    must: [Tiếng Anh]
+    required: [Tiếng Anh, Soạn giáo án, Giảng dạy]
+    nice: [IELTS]
+    description: Giảng dạy tiếng Anh giao tiếp cho học viên thiếu niên.
+  h-xaydung:
+    title: Kỹ sư xây dựng
+    industry: Xây dựng
+    level: MIDDLE
+    min_years: 3
+    location: dn
+    required: [AutoCAD, Dự toán, Giám sát thi công]
+    nice: [Revit]
+    description: Giám sát thi công công trình dân dụng, lập dự toán và hồ sơ nghiệm thu.
+  h-hanhchinh:
+    title: Nhân viên hành chính nhân sự
+    industry: Nhân sự
+    level: JUNIOR
+    min_years: 1
+    location: hn-hk
+    required: [Hành chính văn phòng, Tin học văn phòng, Chấm công tính lương]
+    nice: [Excel]
+    description: Quản lý văn phòng phẩm, hồ sơ nhân sự, chấm công và tính lương hằng tháng.
+  h-ketoan-cn:
+    title: Kế toán công nợ
+    industry: Kế toán - Kiểm toán
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q7
+    required: [Kế toán công nợ, Excel, MISA]
+    description: Theo dõi công nợ phải thu, phải trả, đối chiếu với khách hàng và nhà cung cấp.
+  h-ketoan-truong:
+    title: Kế toán trưởng
+    industry: Kế toán - Kiểm toán
+    level: MANAGER
+    min_years: 7
+    location: hn-hk
+    must: [Kế toán tổng hợp]
+    required: [Kế toán tổng hợp, Báo cáo tài chính, Kê khai thuế, Quản lý đội nhóm]
+    description: Điều hành phòng kế toán 6 người, chịu trách nhiệm báo cáo tài chính và thuế.
+  h-net:
+    title: Lập trình viên .NET
+    industry: Công nghệ thông tin
+    level: MIDDLE
+    min_years: 3
+    location: hn-cg
+    must: [C#]
+    required: [C#, ASP.NET Core, SQL Server]
+    nice: [Azure]
+    description: Phát triển hệ thống ERP nội bộ trên nền tảng .NET.
+  h-node:
+    title: Lập trình viên Node.js
+    industry: Công nghệ thông tin
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q1
+    work_mode: REMOTE
+    required: [Node.js, JavaScript, MongoDB]
+    description: Xây dựng API cho ứng dụng đặt lịch. Làm việc từ xa.
+  h-telesales:
+    title: Nhân viên telesales
+    industry: Kinh doanh - Bán hàng
+    level: FRESHER
+    min_years: 0
+    location: hcm-q7
+    required: [Telesales, Giao tiếp]
+    nice: [CRM]
+    description: Gọi điện tư vấn khóa học cho khách hàng đã đăng ký thông tin.
+  h-tiktok:
+    title: Chuyên viên quảng cáo TikTok
+    industry: Marketing
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q1
+    required: [TikTok Ads, Facebook Ads]
+    nice: [Canva]
+    description: Chạy quảng cáo TikTok và Facebook cho các nhãn hàng thời trang.
+
+cvs:
+  k-dieuduong:
+    level: JUNIOR
+    location: hcm-q7
+    summary: Điều dưỡng 2 năm tại bệnh viện đa khoa.
+    skills: {Chăm sóc bệnh nhân: 2, Tiêm truyền: 2, Sơ cứu: 2}
+    labels: {h-dieuduong: 2}
+  k-dieuduong-hn:
+    level: MIDDLE
+    location: hn-cg
+    summary: Điều dưỡng trưởng tua, 4 năm kinh nghiệm khoa hồi sức.
+    skills: {Chăm sóc bệnh nhân: 4, Tiêm truyền: 4, Sơ cứu: 3, Tiếng Anh: 1}
+    labels: {h-dieuduong: 1}
+  k-giaovien:
+    level: JUNIOR
+    location: hn-hk
+    summary: Giáo viên tiếng Anh 3 năm, IELTS 7.5.
+    skills: {Tiếng Anh: 3, Soạn giáo án: 2, Giảng dạy: 2, IELTS: 2}
+    labels: {h-giaovien: 2}
+  k-ielts:
+    level: FRESHER
+    location: hn-cg
+    summary: Mới tốt nghiệp ngành ngôn ngữ Anh.
+    skills: {Tiếng Anh: 1, IELTS: 1, Giao tiếp: 1}
+    labels: {}
+  k-xaydung:
+    level: MIDDLE
+    location: dn
+    summary: Kỹ sư xây dựng 4 năm giám sát công trình nhà ở.
+    skills: {AutoCAD: 4, Dự toán: 3, Giám sát thi công: 3, Revit: 1}
+    labels: {h-xaydung: 2}
+  k-hanhchinh:
+    level: JUNIOR
+    location: hn-cg
+    summary: Hành chính nhân sự 2 năm tại công ty thương mại.
+    skills: {Hành chính văn phòng: 2, MS Office: 3, Chấm công tính lương: 1}
+    labels: {h-hanhchinh: 2}
+  k-ketoan-cn:
+    level: JUNIOR
+    location: hcm-q1
+    summary: Kế toán công nợ hơn 1 năm.
+    skills: {Kế toán công nợ: 1, Excel: 2, MISA: 1}
+    labels: {h-ketoan-cn: 2}
+  k-ketoan-tong:
+    level: MIDDLE
+    location: hcm-q7
+    summary: Kế toán tổng hợp 3 năm cho công ty dịch vụ.
+    skills: {Kế toán tổng hợp: 3, MISA: 3, Excel: 3, Báo cáo tài chính: 2}
+    labels: {h-ketoan-cn: 1}
+  k-ketoan-truong:
+    level: MANAGER
+    location: hn-hk
+    summary: Kế toán trưởng 9 năm, quản lý phòng kế toán tập đoàn bán lẻ.
+    skills: {Kế toán tổng hợp: 9, Báo cáo tài chính: 8, Kê khai thuế: 8, Quản lý đội nhóm: 5}
+    labels: {h-ketoan-truong: 2}
+  k-net:
+    level: MIDDLE
+    location: hn-hk
+    summary: Lập trình viên .NET 4 năm, làm phần mềm quản lý bệnh viện.
+    skills: {C#: 4, ASP.NET Core: 3, SQL Server: 3, Azure: 1}
+    labels: {h-net: 2}
+  k-java2net:
+    level: MIDDLE
+    location: hn-cg
+    summary: Lập trình viên Java 4 năm.
+    skills: {Java: 4, Spring Boot: 4, PostgreSQL: 3}
+    labels: {}
+  k-node:
+    level: JUNIOR
+    location: dn
+    summary: Backend Node.js cho ứng dụng giao đồ ăn.
+    skills: {Node.js: 1, JavaScript: 2, MongoDB: 1}
+    labels: {h-node: 2}
+  k-telesales:
+    level: FRESHER
+    location: hcm-q1
+    summary: Sinh viên mới ra trường, từng làm cộng tác viên bán hàng online.
+    skills: {Telesales: 0, Giao tiếp: 1, Bán hàng: 0}
+    labels: {h-telesales: 2}
+  k-fbads:
+    level: JUNIOR
+    location: hn-cg
+    summary: Chạy quảng cáo Facebook và Google cho shop mỹ phẩm.
+    skills: {Facebook Ads: 2, Google Ads: 2, Canva: 1}
+    labels: {h-tiktok: 1}

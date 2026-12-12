@@ -9,7 +9,7 @@ app/
 ├── main.py         # create_app(): FastAPI + middleware + routers
 ├── core/           # config (env AI_*), logging, middleware, container (khởi tạo thành phần)
 ├── api/            # Routers: /health, /ai/recommendations, /ai/search, /ai/cv/parse, /ai/internal
-├── skills/         # Chuẩn hóa skill: skills_alias.yaml + SkillNormalizer
+├── skills/         # Chuẩn hóa skill: skills_catalog.yaml (danh mục đa ngành) + SkillNormalizer
 ├── schemas/        # Pydantic: JobSnapshot, CvSnapshot (event), CvSchema (kết quả parse)
 ├── documents/      # Job/CV → IndexDocument (dense text, sparse text, payload không PII)
 ├── text/           # Làm sạch HTML, loại PII, tách từ tiếng Việt (pyvi)
@@ -61,13 +61,28 @@ Image gồm 2 stage: stage đầu dùng `uv` cài dependency theo `uv.lock` (kh�
 
 ## Chuẩn hóa skill
 
-Thêm alias vào `app/skills/skills_alias.yaml` theo dạng `<tên chuẩn>: [alias, ...]`. Loader báo lỗi nếu một alias bị map vào hai skill khác nhau.
+Danh mục `app/skills/skills_catalog.yaml` gồm 908 kỹ năng của 21 nhóm ngành, có tên tiếng Việt, tiếng Anh và các cách viết khác. Thêm hoặc sửa kỹ năng:
+
+```yaml
+- name: "Pha chế cà phê"        # tên chuẩn, tối đa 50 ký tự
+  en: "Coffee brewing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["barista", "pha cà phê"]  # chỉ cách viết khác của CÙNG kỹ năng
+```
+
+Không cần ghi cách viết không dấu, khác hoa thường hay `-`/`_`. Loader báo lỗi nếu một cách viết thuộc hai kỹ năng (so cả khi bỏ dấu). Kỹ năng khác nhau nhưng gần giống thì khai báo ở `skills_related.yaml`.
+
+user-cv dùng chung danh mục này. Sửa xong phải chép sang, nếu không pytest và CI báo lỗi:
+
+```bash
+cp app/skills/skills_catalog.yaml ../backend/user-cv/src/main/resources/skills/
+```
 
 ```python
 from app.skills import get_normalizer, to_sparse_token
 
 n = get_normalizer()
-n.normalize_many(["ReactJS", "k8s", "Spring-Boot"])  # ["react", "kubernetes", "spring boot"]
+n.normalize_many(["ReactJS", "k8s", "ke toan"])  # ["react", "kubernetes", "kế toán"]
 to_sparse_token("spring boot")  # "spring_boot" (token cho BM25)
 to_sparse_token("c++")  # "c_plus_plus"
 ```

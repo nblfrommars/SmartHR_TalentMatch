@@ -2,8 +2,10 @@ import { useState } from "react";
 import { ApiError } from "../lib/api";
 import { JOB_TYPE_LABELS, LEVEL_LABELS, WORK_MODE_LABELS, fromDateTimeLocal, toTree } from "../lib/format";
 import { SKILL_KINDS } from "../lib/jobFormModel";
+import { patchRow, removeRow, skillRow } from "../lib/skillRows";
 import { inputClass } from "../lib/ui";
 import { Button, Card, Field } from "./Form";
+import SkillInput from "./SkillInput";
 import TreeSelect from "./TreeSelect";
 
 /**
@@ -42,6 +44,10 @@ function validate(form) {
   if (skills.length === 0) errors.skills = "Cần ít nhất một kỹ năng";
   // "Điểm cộng" bị ẩn với ứng viên: phải có ít nhất một kỹ năng hiện công khai
   else if (skills.every((s) => s.kind === "BONUS")) errors.skills = "Cần ít nhất một kỹ năng mức Bắt buộc hoặc Yêu cầu";
+  // job-service chỉ giữ dòng đầu của kỹ năng trùng: báo để HR không mất mức độ đã chọn ở dòng sau
+  const names = skills.map((s) => s.skill.trim().toLowerCase());
+  const repeated = skills.find((s, i) => names.indexOf(s.skill.trim().toLowerCase()) !== i);
+  if (repeated) errors.skills = `Kỹ năng "${repeated.skill.trim()}" bị nhập hai lần`;
   if (skills.length > 50) errors.skills = "Tối đa 50 kỹ năng";
   if (skills.some((s) => s.skill.trim().length > 50)) errors.skills = "Tên kỹ năng tối đa 50 ký tự";
   return errors;
@@ -90,8 +96,7 @@ export default function JobForm({ initial, industries, locations, submitLabel, o
 
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
   const setValue = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
-  const updateSkill = (index, patch) =>
-    setForm((f) => ({ ...f, skills: f.skills.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
+  const updateSkill = (key, patch) => setForm((f) => ({ ...f, skills: patchRow(f.skills, key, patch) }));
 
   async function submit(event) {
     event.preventDefault();
@@ -209,7 +214,7 @@ export default function JobForm({ initial, industries, locations, submitLabel, o
           <Button
             tone="secondary"
             size="sm"
-            onClick={() => setForm((f) => ({ ...f, skills: [...f.skills, { skill: "", kind: "REQUIRED" }] }))}
+            onClick={() => setForm((f) => ({ ...f, skills: [...f.skills, skillRow({ skill: "", kind: "REQUIRED" })] }))}
           >
             + Thêm kỹ năng
           </Button>
@@ -217,18 +222,17 @@ export default function JobForm({ initial, industries, locations, submitLabel, o
       >
         <div className="space-y-2">
           {form.skills.map((skill, index) => (
-            <div key={index} className="flex flex-col gap-2 sm:flex-row">
-              <input
+            <div key={skill.key} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+              <SkillInput
                 value={skill.skill}
-                onChange={(e) => updateSkill(index, { skill: e.target.value })}
+                onChange={({ skill: name }) => updateSkill(skill.key, { skill: name })}
                 maxLength={50}
-                placeholder="Ví dụ: Java"
-                aria-label={`Kỹ năng ${index + 1}`}
-                className={inputClass}
+                placeholder="Ví dụ: Pha chế cà phê, Kế toán, Java"
+                label={`Kỹ năng ${index + 1}`}
               />
               <select
                 value={skill.kind}
-                onChange={(e) => updateSkill(index, { kind: e.target.value })}
+                onChange={(e) => updateSkill(skill.key, { kind: e.target.value })}
                 aria-label={`Mức độ kỹ năng ${index + 1}`}
                 className={`${inputClass} sm:w-48`}
               >
@@ -243,7 +247,7 @@ export default function JobForm({ initial, industries, locations, submitLabel, o
               )}
               <Button
                 tone="ghost"
-                onClick={() => setForm((f) => ({ ...f, skills: f.skills.filter((_, i) => i !== index) }))}
+                onClick={() => setForm((f) => ({ ...f, skills: removeRow(f.skills, skill.key) }))}
                 disabled={form.skills.length === 1}
                 aria-label={`Xóa kỹ năng ${index + 1}`}
               >

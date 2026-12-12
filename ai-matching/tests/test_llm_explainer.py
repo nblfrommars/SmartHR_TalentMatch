@@ -50,7 +50,7 @@ TEMPLATE = Explanation(
     nice_to_have_matched=[],
     suggestion="Bổ sung kinh nghiệm hoặc dự án có dùng kafka.",
 )
-BREAKDOWN = Breakdown(hybrid=0.9, skill=0.67, level=1.0, exp=1.0, salary=1.0, recency=0.9)
+BREAKDOWN = Breakdown(semantic=0.9, skill=0.67, level=1.0, exp=1.0, location=1.0, recency=0.9)
 
 
 def facts(audience="candidate", **overrides) -> ExplainFacts:

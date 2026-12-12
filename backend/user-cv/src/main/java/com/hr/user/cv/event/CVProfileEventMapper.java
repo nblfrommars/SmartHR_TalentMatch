@@ -35,6 +35,7 @@ public class CVProfileEventMapper {
                 response.isSearchable(),
                 response.getSkills().stream()
                         .map(skill -> new CVProfileSkillEventData(skill.getSkill(), skill.getYearsOfExperience()))
-                        .toList());
+                        .toList(),
+                jobServiceClient.locationParentId(response.getLocationId()));
     }
 }

@@ -46,6 +46,8 @@ _PAYLOAD_INDEXES: dict[Kind, dict[str, qm.PayloadSchemaType]] = {
         "level": qm.PayloadSchemaType.KEYWORD,
         "job_type": qm.PayloadSchemaType.KEYWORD,
         "required_skills": qm.PayloadSchemaType.KEYWORD,
+        # Lọc job thiếu must_have ngay trong prefetch (filters.exclude_jobs_missing_must_have)
+        "must_have_skills": qm.PayloadSchemaType.KEYWORD,
         "min_years_exp": qm.PayloadSchemaType.INTEGER,
     },
     Kind.CV: {

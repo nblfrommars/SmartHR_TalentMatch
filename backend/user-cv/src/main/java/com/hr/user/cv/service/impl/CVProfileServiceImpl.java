@@ -19,7 +19,6 @@ import com.hr.user.cv.entity.CVProfile;
 import com.hr.user.cv.entity.Attachment;
 import com.hr.user.cv.entity.Skill;
 import com.hr.user.cv.entity.User;
-import com.hr.user.cv.enums.SkillStatus;
 import com.hr.user.cv.enums.UserRole;
 import com.hr.user.cv.event.CVProfileEventPublisher;
 import com.hr.user.cv.event.CVProfileEventType;
@@ -30,9 +29,9 @@ import com.hr.user.cv.repository.CVProfileRepository;
 import com.hr.user.cv.repository.AttachmentRepository;
 import com.hr.user.cv.repository.LocationRepository;
 import com.hr.user.cv.repository.PositionRepository;
-import com.hr.user.cv.repository.SkillRepository;
 import com.hr.user.cv.repository.UserRepository;
 import com.hr.user.cv.service.AttachmentService;
+import com.hr.user.cv.skill.SkillService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -45,7 +44,7 @@ public class CVProfileServiceImpl {
     private final UserRepository userRepository;
     private final PositionRepository positionRepository;
     private final LocationRepository locationRepository;
-    private final SkillRepository skillRepository;
+    private final SkillService skillService;
     private final CVProfileEventPublisher eventPublisher;
     private final JobServiceClient jobServiceClient;
     private final CVProfileEventMapper eventMapper;
@@ -151,32 +150,11 @@ public class CVProfileServiceImpl {
         Map<Long, Integer> yearsBySkillId = new HashMap<>();
         List<CVSkillRequest> requestedSkills = request.getSkills() == null ? List.of() : request.getSkills();
         for (CVSkillRequest item : requestedSkills) {
-            Skill skill = resolveSkill(item, userId);
+            Skill skill = skillService.resolve(item, userId);
             skillById.putIfAbsent(skill.getId(), skill);
             yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
         }
         skillById.forEach((id, skill) -> profile.addSkill(skill, yearsBySkillId.get(id)));
-    }
-
-    private Skill resolveSkill(CVSkillRequest item, UUID userId) {
-        if (item.getSkillId() != null) {
-            return skillRepository.findById(item.getSkillId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Skill not found"));
-        }
-        if (item.getSkill() == null || item.getSkill().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each skill requires skillId or skill");
-        }
-        String title = item.getSkill().trim();
-        String normalizedTitle = title.toLowerCase();
-        return skillRepository.findByNormalizedTitle(normalizedTitle)
-                .orElseGet(() -> {
-                    Skill skill = new Skill();
-                    skill.setTitle(title);
-                    skill.setNormalizedTitle(normalizedTitle);
-                    skill.setStatus(SkillStatus.PENDING);
-                    skill.setCreatedBy(userId);
-                    return skillRepository.save(skill);
-                });
     }
 
     private CVDetailResponse toResponse(CVProfile profile) {

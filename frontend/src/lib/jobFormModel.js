@@ -1,4 +1,5 @@
 import { toDateTimeLocal } from "./format";
+import { skillRow } from "./skillRows";
 
 /**
  * Ba mức kỹ năng, khớp cách ai-matching đọc cặp (mustHave, required) — JobRes.to_snapshot():
@@ -42,7 +43,7 @@ export function jobToForm(job) {
     minYearsExp: typeof job?.minYearsExp === "number" ? String(job.minYearsExp) : "",
     deadline: job?.deadline ? toDateTimeLocal(job.deadline) : "",
     skills: job?.skills?.length
-      ? job.skills.map((s) => ({ skill: s.skill, kind: skillKind(s) }))
-      : [{ skill: "", kind: "REQUIRED" }],
+      ? job.skills.map((s) => skillRow({ skill: s.skill, kind: skillKind(s) }))
+      : [skillRow({ skill: "", kind: "REQUIRED" })],
   };
 }
