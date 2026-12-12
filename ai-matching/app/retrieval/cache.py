@@ -35,21 +35,40 @@ class RecommendationCache:
         ).hexdigest()[:16]
         return f"{self._prefix}{cv_id}:{_int(gen_all)}:{_int(gen_cv)}:{digest}"
 
-    async def get(self, cv_id: str, params: dict[str, Any]) -> dict[str, Any] | None:
+    async def key(self, cv_id: str, params: dict[str, Any]) -> str | None:
+        """Key theo thế hệ hiện tại. Lấy MỘT lần trước khi tính, rồi dùng đúng key đó để đọc và
+        ghi: nếu có job / CV đổi trong lúc đang tính (thế hệ tăng), kết quả cũ ghi vào key của thế
+        hệ cũ nên không bao giờ được đọc lại (trước đây ghi vào key của thế hệ mới, giữ 10 phút).
+        """
         try:
-            raw = await self._redis.get(await self._key(cv_id, params))
+            return await self._key(cv_id, params)
+        except Exception as exc:
+            logger.warning("Đọc thế hệ cache gợi ý lỗi, bỏ qua cache: %s", exc)
+            return None
+
+    async def get_by_key(self, key: str | None) -> dict[str, Any] | None:
+        if key is None:
+            return None
+        try:
+            raw = await self._redis.get(key)
             return json.loads(raw) if raw else None
         except Exception as exc:
             logger.warning("Đọc cache gợi ý lỗi, tính lại: %s", exc)
             return None
 
-    async def set(self, cv_id: str, params: dict[str, Any], value: dict[str, Any]) -> None:
+    async def set_by_key(self, key: str | None, value: dict[str, Any]) -> None:
+        if key is None:
+            return
         try:
-            await self._redis.set(
-                await self._key(cv_id, params), json.dumps(value, ensure_ascii=False), ex=self._ttl
-            )
+            await self._redis.set(key, json.dumps(value, ensure_ascii=False), ex=self._ttl)
         except Exception as exc:
             logger.warning("Ghi cache gợi ý lỗi: %s", exc)
+
+    async def get(self, cv_id: str, params: dict[str, Any]) -> dict[str, Any] | None:
+        return await self.get_by_key(await self.key(cv_id, params))
+
+    async def set(self, cv_id: str, params: dict[str, Any], value: dict[str, Any]) -> None:
+        await self.set_by_key(await self.key(cv_id, params), value)
 
     async def invalidate_all(self) -> None:
         """Gọi khi có job thay đổi (thêm/sửa/đóng/xóa)."""

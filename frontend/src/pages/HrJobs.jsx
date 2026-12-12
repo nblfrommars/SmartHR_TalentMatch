@@ -145,6 +145,11 @@ export default function HrJobs() {
                       <ButtonLink to={`/hr/jobs/${job.id}/applicants`} size="sm">
                         Ứng viên
                       </ButtonLink>
+                      {job.status === "OPEN" && (
+                        <ButtonLink to={`/hr/jobs/${job.id}/matches`} tone="secondary" size="sm">
+                          Gợi ý ứng viên
+                        </ButtonLink>
+                      )}
                       {job.status !== "CLOSED" && (
                         <ButtonLink to={`/hr/jobs/${job.id}/edit`} tone="secondary" size="sm">
                           Sửa

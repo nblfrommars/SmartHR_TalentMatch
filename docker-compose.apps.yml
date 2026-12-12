@@ -130,6 +130,9 @@ services:
       AI_LLM_EXPLANATIONS: "false"
       AI_CV_SEARCHABLE_DEFAULT: "false"
       AI_INTERNAL_API_ENABLED: "false"
+      AI_JWT_JWKS_URL: http://keycloak:8080/realms/smarthr/protocol/openid-connect/certs
+      AI_JWT_ISSUER: https://auth.${DOMAIN}/realms/smarthr
+      AI_REQUIRE_IDENTITY: "true"
     networks: [smarthr-net]
 
   notification-service:

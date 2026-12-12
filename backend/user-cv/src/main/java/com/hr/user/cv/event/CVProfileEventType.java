@@ -2,7 +2,8 @@ package com.hr.user.cv.event;
 
 public enum CVProfileEventType {
     CREATED("cv_profile.created"),
-    UPDATED("cv_profile.updated");
+    UPDATED("cv_profile.updated"),
+    DELETED("cv_profile.deleted");
 
     public static final String TOPIC = "cv.profile.events";
 

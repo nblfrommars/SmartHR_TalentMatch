@@ -21,7 +21,7 @@ export default function SearchBar({ initial = {}, locations = [], onSubmit, larg
       <input
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
-        placeholder="Tìm việc làm, kỹ năng, công ty..."
+        placeholder="Tìm theo tên việc làm..."
         aria-label="Từ khóa"
         className={`min-w-0 flex-1 rounded-xl px-4 text-zinc-900 outline-none placeholder:text-zinc-400 focus:bg-zinc-50 ${height}`}
       />

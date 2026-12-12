@@ -18,6 +18,7 @@ env:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/deploying'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: true
@@ -82,12 +83,12 @@ jobs:
           push: true
           tags: |
             ${{ steps.ecr.outputs.registry }}/smarthr/${{ matrix.name }}:${{ github.sha }}
-            ${{ steps.ecr.outputs.registry }}/smarthr/${{ matrix.name }}:latest
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
     needs: build
+    if: vars.AWS_BUILD_ONLY != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: aws-actions/configure-aws-credentials@v4
@@ -98,7 +99,18 @@ jobs:
 
       - name: Deploy via SSM
         run: |
-          CMD='cd /home/ubuntu/smarthr && OLD=$(sudo -u ubuntu git rev-parse HEAD) && sudo -u ubuntu git fetch --quiet origin deploying && sudo -u ubuntu git reset --hard origin/deploying && OLD_COMMIT=$OLD bash aws/deploy.sh'
+          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+
+          CMD=$(printf '%s\n' \
+            'set -eu' \
+            'cd /home/ubuntu/smarthr' \
+            "release_sha=$GITHUB_SHA" \
+            'test -z "$(sudo -u ubuntu git status --porcelain --untracked-files=no)"' \
+            'old_commit=$(sudo -u ubuntu git rev-parse HEAD)' \
+            'sudo -u ubuntu git fetch --quiet origin refs/heads/deploying' \
+            'sudo -u ubuntu git merge-base --is-ancestor "$release_sha" FETCH_HEAD' \
+            'sudo -u ubuntu git checkout --detach "$release_sha"' \
+            'OLD_COMMIT="$old_commit" bash aws/deploy.sh "$release_sha"')
           PARAMS=$(jq -n --arg c "$CMD" '{commands: [$c], executionTimeout: ["1200"]}')
           ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \

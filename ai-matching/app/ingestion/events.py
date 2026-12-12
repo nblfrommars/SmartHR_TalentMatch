@@ -11,6 +11,7 @@ CV event dùng đúng định dạng của user-cv: `EventEnvelope` với `data`
 """
 
 import logging
+from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Protocol
 
@@ -19,6 +20,7 @@ from redis.asyncio import Redis
 from app.ingestion.indexer import Indexer
 from app.retrieval.cache import RecommendationCache
 from app.schemas import CvProfileData, EventEnvelope, JobRes, JobStatus
+from app.vectorstore import Kind
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +40,7 @@ class CvEventType(StrEnum):
 
     CREATED = "cv_profile.created"
     UPDATED = "cv_profile.updated"
+    DELETED = "cv_profile.deleted"
 
 
 class JobEvent(EventEnvelope[JobRes]):
@@ -51,7 +54,10 @@ class JobEvent(EventEnvelope[JobRes]):
 
 
 class CvEvent(EventEnvelope[CvProfileData]):
-    """Message trên topic `cv.profile.events`. created/updated đều kèm CV profile đầy đủ."""
+    """Message trên topic `cv.profile.events`.
+
+    created/updated kèm CV profile đầy đủ, deleted chỉ có userId.
+    """
 
     type: CvEventType
 
@@ -109,7 +115,7 @@ class EventHandler:
         self.processed = processed
         # Job/CV thay đổi thì kết quả gợi ý đã cache không còn đúng
         self.rec_cache = rec_cache
-        # user-cv chưa có cờ "cho phép HR tìm kiếm" nên dùng giá trị cấu hình cho mọi CV
+        # Event CV cũ không có cờ searchable thì dùng giá trị cấu hình
         self.cv_searchable_default = cv_searchable_default
 
     async def handle_job(self, event: JobEvent) -> bool:
@@ -143,6 +149,15 @@ class EventHandler:
         logger.info("Đã xử lý %s job_id=%s", event.type, event.job_id)
         return True
 
+    async def _is_stale_cv(self, cv_id: str, occurred_at: datetime | None) -> bool:
+        if occurred_at is None:
+            return False
+        if occurred_at.tzinfo is None:
+            occurred_at = occurred_at.replace(tzinfo=UTC)
+        payload = await self.indexer.store.get_payload(Kind.CV, cv_id)
+        current = payload.get("updated_ts") if payload else None
+        return current is not None and datetime.fromisoformat(current) > occurred_at
+
     async def _is_stale(self, job_id: str, version: int | None) -> bool:
         if version is None:
             return False
@@ -154,11 +169,22 @@ class EventHandler:
             logger.info("Bỏ qua event trùng %s", event.event_id)
             return False
 
-        # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ
-        snapshot = event.data.to_snapshot(
-            updated_at=event.occurred_at, searchable=self.cv_searchable_default
-        )
-        await self.indexer.index_cvs([snapshot])
+        if event.type == CvEventType.DELETED:
+            # Ứng viên xóa CV: bỏ khỏi chỉ mục để HR không tìm thấy và không còn gợi ý theo CV này
+            await self.indexer.delete_cv(event.cv_id)
+        else:
+            # created và updated đều gửi CV đầy đủ nên upsert lại toàn bộ. Event cũ hơn bản đang
+            # index (đến muộn, hoặc replay từ DLQ) thì bỏ, không ghi đè CV mới bằng CV cũ
+            if await self._is_stale_cv(event.cv_id, event.occurred_at):
+                logger.info("Bỏ qua %s cv_id=%s: cũ hơn bản đã index", event.type, event.cv_id)
+                await self.processed.mark(event.event_id)
+                return False
+            searchable = event.data.searchable
+            snapshot = event.data.to_snapshot(
+                updated_at=event.occurred_at,
+                searchable=self.cv_searchable_default if searchable is None else searchable,
+            )
+            await self.indexer.index_cvs([snapshot])
         if self.rec_cache is not None:
             await self.rec_cache.invalidate_cv(event.cv_id)
 

@@ -28,7 +28,11 @@ function validate(form) {
   if (/\s/.test(form.userName.trim())) errors.userName = "Không được chứa khoảng trắng";
   if (form.dob && form.dob >= today()) errors.dob = "Ngày sinh phải trước hôm nay";
   if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) errors.email = "Email không hợp lệ";
-  if (form.password.length < 8) errors.password = "Tối thiểu 8 ký tự";
+  // Cùng chính sách mật khẩu với Keycloak (8-128 ký tự, có chữ và số, không trùng username/email)
+  if (form.password.length < 8 || form.password.length > 128) errors.password = "Từ 8 đến 128 ký tự";
+  else if (!/\d/.test(form.password) || !/[A-Za-z]/.test(form.password)) errors.password = "Phải có cả chữ cái (a-z) và số";
+  else if ([form.userName.trim(), form.email.trim()].some((v) => v && form.password.toLowerCase() === v.toLowerCase()))
+    errors.password = "Không được trùng username hoặc email";
   if (form.confirm !== form.password) errors.confirm = "Mật khẩu nhập lại không khớp";
   return errors;
 }
@@ -60,7 +64,11 @@ export default function Register() {
         dob: form.dob || null, // "yyyy-MM-dd"
         role: form.role,
       });
-      toast.success("Tạo tài khoản thành công. Đang chuyển sang trang đăng nhập...");
+      toast.success(
+        form.role === "HR"
+          ? "Tạo tài khoản thành công. Tài khoản nhà tuyển dụng cần quản trị viên duyệt trước khi đăng tin."
+          : "Tạo tài khoản thành công. Đang chuyển sang trang đăng nhập...",
+      );
       setTimeout(
         () => login({ loginHint: form.email.trim(), redirectUri: `${window.location.origin}/login` }),
         800,
@@ -68,6 +76,8 @@ export default function Register() {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         setErrors({ userName: "Username hoặc email đã được sử dụng" });
+      } else if (error instanceof ApiError && error.status === 429) {
+        toast.error("Bạn đăng ký quá nhiều lần. Vui lòng đợi khoảng 1 phút rồi thử lại.");
       } else if (error instanceof ApiError && error.status === 502) {
         toast.error("Không tạo được tài khoản: api-gateway, user-service hoặc Keycloak chưa phản hồi. Vui lòng thử lại sau.");
       } else {
@@ -117,6 +127,12 @@ export default function Register() {
               </button>
             ))}
           </div>
+          {form.role === "HR" && (
+            <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
+              Tài khoản nhà tuyển dụng cần quản trị viên duyệt. Trong lúc chờ, bạn đăng nhập được nhưng chưa đăng tin hay
+              xem ứng viên được.
+            </p>
+          )}
 
           <Field label="Username" htmlFor="reg-userName" required error={errors.userName}>
             {input("userName", { autoComplete: "username" })}

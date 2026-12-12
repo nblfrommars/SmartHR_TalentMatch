@@ -1,0 +1,8 @@
+# Ngưỡng tối thiểu cho CI (job "AI evaluation", embedding OpenAI). Đặt thấp hơn kết quả hiện tại một
+# chút để chịu được dao động nhỏ của model; tụt dưới ngưỡng nghĩa là thay đổi làm gợi ý kém đi.
+# Kết quả ngày 2026-12-11 (openai): dataset nDCG@5 1.000 / 0.985, nhiễu 0.14 / 0.20;
+# holdout nDCG@5 1.000 / 1.000, nhiễu 0.07 / 0.10.
+min_ndcg_at_5: 0.95
+min_recall: 1.0
+max_noise: 0.30
+min_score_gap: 0.30   # điểm TB nhãn 2 - điểm TB nhãn 0 phải lớn hơn mức này

@@ -4,7 +4,19 @@ notification-service viết bằng Node nên **không dùng được `common-lib
 bằng tay trong `src/kafka/`. Ai đổi `EventEnvelope`, `JobRes` hoặc `JobApplicationEventData` thì báo người làm
 notification-service, nếu không event sẽ rơi vào DLQ.
 
-Consumer group: `notification-service`, đọc từ đầu topic ở lần chạy đầu (`fromBeginning`).
+Mỗi topic một consumer group, để event chờ thử lại ở topic này không chặn topic kia:
+
+| Topic | Consumer group |
+|---|---|
+| `job.events` | `notification-service` |
+| `job.application.events` | `notification-service-applications` |
+
+Trước đây một consumer đọc cả 2 topic tuần tự: `job_application.created` đến trước `job.created` thì handler chờ thử
+lại (~36 giây) và chặn luôn `job.events`, tức chặn chính snapshot nó đang chờ, nên message chắc chắn vào DLQ.
+
+Lần đầu chạy (`fromBeginning`), group mới chưa có offset thì chép offset group cũ đã commit cho
+`job.application.events`, để đọc tiếp đúng chỗ thay vì đọc lại cả lịch sử. Thông báo không bị tạo trùng nhờ unique
+theo eventId + người nhận.
 
 ## Envelope chung
 
@@ -53,27 +65,37 @@ Không dùng `companyId`: hợp đồng dữ liệu của job-service không có
 
 ## Topic `job.application.events` (user-cv)
 
-`data` là `JobApplicationEventData`.
+Event `job_application.*` có `data` là `JobApplicationEventData`, giống nhau cho mọi type.
 
-| `type` | Xử lý |
-|---|---|
-| `job_application.created` | Tạo thông báo `APPLICATION_RECEIVED` cho HR đã đăng job (tra trong `job_snapshots`) |
+| `type` | Thông báo | Người nhận |
+|---|---|---|
+| `job_application.created` | `APPLICATION_RECEIVED` | HR đã đăng job (tra trong `job_snapshots`) |
+| `job_application.withdrawn` | `APPLICATION_WITHDRAWN` | HR đã đăng job |
+| `job_application.status_changed` | `APPLICATION_STATUS_CHANGED` | Ứng viên (`applicantId`) |
+| `job_invitation.created` | `INVITATION_RECEIVED` | Ứng viên (`candidateId`) |
+| `job_invitation.cancelled` | `INVITATION_CANCELLED` | Ứng viên (`candidateId`) |
+| `job_invitation.declined` | `INVITATION_DECLINED` | HR (`hrId`) |
+
+Ứng viên đồng ý lời mời thì user-cv phát `job_application.created` có thêm `invitationId`: HR nhận `APPLICATION_RECEIVED`
+với tiêu đề "Ứng viên nhận lời mời" (`data.invitationId` có giá trị).
+
+Event `job_invitation.*` có `data` là `JobInvitationEventData`: `invitationId`, `jobId`, `hrId`, `candidateId` (bắt buộc, UUID),
+`jobTitle`, `message` (lời nhắn của HR, chỉ đưa vào thông báo `INVITATION_RECEIVED`), `status`, `invitedAt`. Event đã có
+`jobTitle` và `hrId` nên không cần `job_snapshots`. Thông báo có `entityType = 'INVITATION'`, `entityId = invitationId`.
+
+`status_changed` có hai nguồn: HR đổi trạng thái đơn (`PATCH /api/v1/applications/{id}/status` của user-cv), hoặc
+HR xóa job, khi đó user-cv chuyển các đơn còn đang xét sang `JOB_REMOVED`.
 
 | Trường | Bắt buộc | Dùng để |
 |---|---|---|
 | `applicationId` | Có, UUID | `entityId` của thông báo |
 | `jobId` | Có, UUID | Tìm HR và tên job trong `job_snapshots` |
-| `applicantId` | Có, UUID | Đưa vào `data` |
+| `applicantId` | Có, UUID | Người nhận của `status_changed`; đưa vào `data` |
+| `applicantName` | Không | Thông báo ghi tên ứng viên, không có thì ghi "Một ứng viên" |
+| `status` | Có với `status_changed` | `APPLIED`, `REVIEWING`, `SHORTLISTED`, `REJECTED`, `HIRED`, `WITHDRAWN`, `JOB_REMOVED`. Giá trị khác đi thẳng vào DLQ |
+| `previousStatus` | Không | Đưa vào `data` |
 | `appliedAt` | Không | Đưa vào `data` |
-| `applicantName` | Không | **user-cv chưa gửi.** Có thì thông báo ghi tên, không có thì ghi "Một ứng viên" |
-| `cvAttachmentId`, `coverLetter`, `status` | Không | Không dùng |
-
-Đã có sẵn type thông báo nhưng **chưa có handler**, chờ user-cv phát event:
-
-| Event cần có | Thông báo |
-|---|---|
-| Đổi trạng thái đơn (HR duyệt / từ chối…) | `APPLICATION_STATUS_CHANGED` gửi ứng viên |
-| Ứng viên rút đơn | `APPLICATION_WITHDRAWN` gửi HR |
+| `cvAttachmentId`, `coverLetter`, `updatedAt` | Không | Không dùng |
 
 ## Khi xử lý lỗi
 

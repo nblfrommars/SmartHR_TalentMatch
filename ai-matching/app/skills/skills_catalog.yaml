@@ -1,0 +1,3685 @@
+# Danh mục kỹ năng chuẩn, đa ngành nghề, Việt - Anh. NGUỒN CHÍNH, dùng chung cho:
+# - ai-matching: chuẩn hóa tên kỹ năng để lọc và chấm điểm (normalizer.py)
+# - user-cv: gợi ý khi gõ trong form CV / form đăng tin, gộp kỹ năng trùng (SkillCatalog.java)
+# Sửa file này xong thì chép sang backend/user-cv/src/main/resources/skills/skills_catalog.yaml
+# (pytest và CI báo lỗi nếu hai file khác nhau).
+#
+# name:    tên chuẩn hiện cho người dùng, tối đa 50 ký tự (giới hạn của job-service)
+# en:      tên tiếng Anh
+# aliases: cách viết khác của CÙNG kỹ năng. Kỹ năng khác nhưng gần giống: khai báo ở skills_related.yaml
+# Không cần ghi cách viết không dấu, khác hoa thường, hay khác "-"/"_": code tự xử lý.
+# Một cách viết chỉ được thuộc một kỹ năng (so cả khi bỏ dấu), sai thì service không khởi động.
+
+# Công nghệ thông tin
+- name: "JavaScript"
+  en: "JavaScript"
+  group: "Công nghệ thông tin"
+  aliases: ["js", "ecmascript", "es6"]
+- name: "Java"
+  en: "Java"
+  group: "Công nghệ thông tin"
+  aliases: ["core java", "java se"]
+- name: "TypeScript"
+  en: "TypeScript"
+  group: "Công nghệ thông tin"
+  aliases: ["ts"]
+- name: "Python"
+  en: "Python"
+  group: "Công nghệ thông tin"
+  aliases: ["python3", "py"]
+- name: "Golang"
+  en: "Golang"
+  group: "Công nghệ thông tin"
+  aliases: ["go", "go lang"]
+- name: "C++"
+  en: "C++"
+  group: "Công nghệ thông tin"
+  aliases: ["cpp", "cplusplus"]
+- name: "C#"
+  en: "C#"
+  group: "Công nghệ thông tin"
+  aliases: ["csharp", "c sharp"]
+- name: "C"
+  en: "C programming"
+  group: "Công nghệ thông tin"
+  aliases: ["ngôn ngữ c", "lập trình c"]
+- name: "PHP"
+  en: "PHP"
+  group: "Công nghệ thông tin"
+  aliases: ["lập trình php"]
+- name: "Kotlin"
+  en: "Kotlin"
+  group: "Công nghệ thông tin"
+  aliases: ["kt"]
+- name: "R"
+  en: "R programming"
+  group: "Công nghệ thông tin"
+  aliases: ["ngôn ngữ r", "lập trình r"]
+- name: "Spring Boot"
+  en: "Spring Boot"
+  group: "Công nghệ thông tin"
+  aliases: ["springboot"]
+- name: "Spring Framework"
+  en: "Spring Framework"
+  group: "Công nghệ thông tin"
+  aliases: ["spring"]
+- name: "Node.js"
+  en: "Node.js"
+  group: "Công nghệ thông tin"
+  aliases: ["nodejs", "node"]
+- name: ".NET"
+  en: ".NET"
+  group: "Công nghệ thông tin"
+  aliases: ["dotnet", "dot net"]
+- name: "ASP.NET Core"
+  en: "ASP.NET Core"
+  group: "Công nghệ thông tin"
+  aliases: ["aspnet core", "asp.net", "aspnetcore"]
+- name: "FastAPI"
+  en: "FastAPI"
+  group: "Công nghệ thông tin"
+  aliases: ["fast api"]
+- name: "Django"
+  en: "Django"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Express.js"
+  en: "Express.js"
+  group: "Công nghệ thông tin"
+  aliases: ["express", "expressjs"]
+- name: "NestJS"
+  en: "NestJS"
+  group: "Công nghệ thông tin"
+  aliases: ["nest.js", "nest"]
+- name: "Laravel"
+  en: "Laravel"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "REST API"
+  en: "REST API"
+  group: "Công nghệ thông tin"
+  aliases: ["restful api", "rest apis", "restful"]
+- name: "React"
+  en: "React"
+  group: "Công nghệ thông tin"
+  aliases: ["reactjs", "react.js"]
+- name: "Vue.js"
+  en: "Vue.js"
+  group: "Công nghệ thông tin"
+  aliases: ["vue", "vuejs"]
+- name: "Angular"
+  en: "Angular"
+  group: "Công nghệ thông tin"
+  aliases: ["angularjs", "angular.js"]
+- name: "Next.js"
+  en: "Next.js"
+  group: "Công nghệ thông tin"
+  aliases: ["nextjs", "next"]
+- name: "TailwindCSS"
+  en: "TailwindCSS"
+  group: "Công nghệ thông tin"
+  aliases: ["tailwind", "tailwind css"]
+- name: "HTML"
+  en: "HTML"
+  group: "Công nghệ thông tin"
+  aliases: ["html5"]
+- name: "CSS"
+  en: "CSS"
+  group: "Công nghệ thông tin"
+  aliases: ["css3"]
+- name: "WordPress"
+  en: "WordPress"
+  group: "Công nghệ thông tin"
+  aliases: ["word press"]
+- name: "Flutter"
+  en: "Flutter"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "React Native"
+  en: "React Native"
+  group: "Công nghệ thông tin"
+  aliases: ["reactnative"]
+- name: "Lập trình Android"
+  en: "Android development"
+  group: "Công nghệ thông tin"
+  aliases: ["android", "lập trình ứng dụng android"]
+- name: "Lập trình iOS"
+  en: "iOS development"
+  group: "Công nghệ thông tin"
+  aliases: ["ios", "lập trình ứng dụng ios"]
+- name: "SQL"
+  en: "SQL"
+  group: "Công nghệ thông tin"
+  aliases: ["ngôn ngữ sql", "truy vấn sql"]
+- name: "PostgreSQL"
+  en: "PostgreSQL"
+  group: "Công nghệ thông tin"
+  aliases: ["postgres", "psql", "pgsql"]
+- name: "MySQL"
+  en: "MySQL"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "MongoDB"
+  en: "MongoDB"
+  group: "Công nghệ thông tin"
+  aliases: ["mongo"]
+- name: "Redis"
+  en: "Redis"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Elasticsearch"
+  en: "Elasticsearch"
+  group: "Công nghệ thông tin"
+  aliases: ["elastic search"]
+- name: "SQL Server"
+  en: "SQL Server"
+  group: "Công nghệ thông tin"
+  aliases: ["mssql", "ms sql", "microsoft sql server", "ms sql server"]
+- name: "Oracle Database"
+  en: "Oracle Database"
+  group: "Công nghệ thông tin"
+  aliases: ["oracle db", "cơ sở dữ liệu oracle"]
+- name: "Kafka"
+  en: "Kafka"
+  group: "Công nghệ thông tin"
+  aliases: ["apache kafka"]
+- name: "RabbitMQ"
+  en: "RabbitMQ"
+  group: "Công nghệ thông tin"
+  aliases: ["rabbit mq"]
+- name: "Docker"
+  en: "Docker"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Podman"
+  en: "Podman"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Kubernetes"
+  en: "Kubernetes"
+  group: "Công nghệ thông tin"
+  aliases: ["k8s", "kube"]
+- name: "AWS"
+  en: "Amazon Web Services"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "GCP"
+  en: "Google Cloud Platform"
+  group: "Công nghệ thông tin"
+  aliases: ["google cloud"]
+- name: "Azure"
+  en: "Azure"
+  group: "Công nghệ thông tin"
+  aliases: ["microsoft azure"]
+- name: "CI/CD"
+  en: "CI/CD"
+  group: "Công nghệ thông tin"
+  aliases: ["cicd", "ci cd"]
+- name: "Git"
+  en: "Git"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Linux"
+  en: "Linux"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Terraform"
+  en: "Terraform"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Machine learning"
+  en: "Machine learning"
+  group: "Công nghệ thông tin"
+  aliases: ["ml", "học máy"]
+- name: "Deep learning"
+  en: "Deep learning"
+  group: "Công nghệ thông tin"
+  aliases: ["dl", "học sâu"]
+- name: "Natural language processing"
+  en: "Natural language processing"
+  group: "Công nghệ thông tin"
+  aliases: ["nlp", "Xử lý ngôn ngữ tự nhiên"]
+- name: "Large language model"
+  en: "Large language model"
+  group: "Công nghệ thông tin"
+  aliases: ["llm", "llms", "large language models", "Mô hình ngôn ngữ lớn"]
+- name: "Thị giác máy tính"
+  en: "Computer vision"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "PyTorch"
+  en: "PyTorch"
+  group: "Công nghệ thông tin"
+  aliases: ["torch"]
+- name: "TensorFlow"
+  en: "TensorFlow"
+  group: "Công nghệ thông tin"
+  aliases: ["tensor flow"]
+- name: "Power BI"
+  en: "Power BI"
+  group: "Công nghệ thông tin"
+  aliases: ["powerbi", "microsoft power bi"]
+- name: "Tableau"
+  en: "Tableau"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Looker Studio"
+  en: "Looker Studio"
+  group: "Công nghệ thông tin"
+  aliases: ["google data studio", "data studio"]
+- name: "Kiểm thử thủ công"
+  en: "Manual testing"
+  group: "Công nghệ thông tin"
+  aliases: ["manual test", "test thủ công"]
+- name: "Kiểm thử tự động"
+  en: "Automation testing"
+  group: "Công nghệ thông tin"
+  aliases: ["automation test", "test tự động", "automated testing"]
+- name: "Selenium"
+  en: "Selenium"
+  group: "Công nghệ thông tin"
+  aliases: ["selenium webdriver"]
+- name: "Cypress"
+  en: "Cypress"
+  group: "Công nghệ thông tin"
+  aliases: ["cypress.io"]
+- name: "Quản trị mạng"
+  en: "Network administration"
+  group: "Công nghệ thông tin"
+  aliases: ["quản trị hệ thống mạng"]
+- name: "CCNA"
+  en: "CCNA"
+  group: "Công nghệ thông tin"
+  aliases: ["cisco certified network associate", "chứng chỉ ccna"]
+- name: "Windows Server"
+  en: "Windows Server"
+  group: "Công nghệ thông tin"
+  aliases: ["quản trị windows server"]
+- name: "Active Directory"
+  en: "Active Directory"
+  group: "Công nghệ thông tin"
+  aliases: ["microsoft active directory"]
+- name: "VMware"
+  en: "VMware"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "FortiGate"
+  en: "FortiGate"
+  group: "Công nghệ thông tin"
+  aliases: ["firewall fortigate", "tường lửa fortigate"]
+- name: "Kiểm thử xâm nhập"
+  en: "Penetration testing"
+  group: "Công nghệ thông tin"
+  aliases: ["pentest", "pen test", "pentesting"]
+- name: "Cài đặt hệ điều hành"
+  en: "Operating system installation"
+  group: "Công nghệ thông tin"
+  aliases: ["cài win", "cài đặt windows"]
+- name: "Sửa chữa máy tính"
+  en: "Computer repair"
+  group: "Công nghệ thông tin"
+  aliases: ["sửa máy tính"]
+- name: "Hỗ trợ kỹ thuật CNTT"
+  en: "IT support"
+  group: "Công nghệ thông tin"
+  aliases: ["it helpdesk", "hỗ trợ người dùng it"]
+- name: "AWS SAA"
+  en: "AWS Certified Solutions Architect Associate"
+  group: "Công nghệ thông tin"
+  aliases: ["aws solutions architect associate"]
+- name: "Rust"
+  en: "Rust"
+  group: "Công nghệ thông tin"
+  aliases: ["rust lang"]
+- name: "Ruby"
+  en: "Ruby"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Ruby on Rails"
+  en: "Ruby on Rails"
+  group: "Công nghệ thông tin"
+  aliases: ["rails", "ror"]
+- name: "Swift"
+  en: "Swift"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Scala"
+  en: "Scala"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Dart"
+  en: "Dart"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Bash"
+  en: "Bash scripting"
+  group: "Công nghệ thông tin"
+  aliases: ["shell script", "bash shell", "shell scripting"]
+- name: "Svelte"
+  en: "Svelte"
+  group: "Công nghệ thông tin"
+  aliases: ["sveltejs", "svelte.js"]
+- name: "Nuxt.js"
+  en: "Nuxt.js"
+  group: "Công nghệ thông tin"
+  aliases: ["nuxtjs", "nuxt"]
+- name: "Redux"
+  en: "Redux"
+  group: "Công nghệ thông tin"
+  aliases: ["redux toolkit"]
+- name: "jQuery"
+  en: "jQuery"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Bootstrap"
+  en: "Bootstrap"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Sass"
+  en: "Sass"
+  group: "Công nghệ thông tin"
+  aliases: ["scss"]
+- name: "Flask"
+  en: "Flask"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "GraphQL"
+  en: "GraphQL"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Microservices"
+  en: "Microservices"
+  group: "Công nghệ thông tin"
+  aliases: ["kiến trúc microservices", "microservice"]
+- name: "Hibernate"
+  en: "Hibernate"
+  group: "Công nghệ thông tin"
+  aliases: ["jpa hibernate"]
+- name: "Entity Framework"
+  en: "Entity Framework"
+  group: "Công nghệ thông tin"
+  aliases: ["ef core", "entity framework core"]
+- name: "MariaDB"
+  en: "MariaDB"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "SQLite"
+  en: "SQLite"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Firebase"
+  en: "Firebase"
+  group: "Công nghệ thông tin"
+  aliases: ["google firebase"]
+- name: "Apache Spark"
+  en: "Apache Spark"
+  group: "Công nghệ thông tin"
+  aliases: ["spark", "pyspark"]
+- name: "Hadoop"
+  en: "Hadoop"
+  group: "Công nghệ thông tin"
+  aliases: ["apache hadoop"]
+- name: "Airflow"
+  en: "Airflow"
+  group: "Công nghệ thông tin"
+  aliases: ["apache airflow"]
+- name: "Nginx"
+  en: "Nginx"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Ansible"
+  en: "Ansible"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Jenkins"
+  en: "Jenkins"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "GitHub Actions"
+  en: "GitHub Actions"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "GitLab CI"
+  en: "GitLab CI"
+  group: "Công nghệ thông tin"
+  aliases: ["gitlab ci/cd"]
+- name: "Prometheus"
+  en: "Prometheus"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Grafana"
+  en: "Grafana"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Pandas"
+  en: "Pandas"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "NumPy"
+  en: "NumPy"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Scikit-learn"
+  en: "Scikit-learn"
+  group: "Công nghệ thông tin"
+  aliases: ["sklearn"]
+- name: "Phân tích dữ liệu"
+  en: "Data analysis"
+  group: "Công nghệ thông tin"
+  aliases: ["data analytics", "phân tích số liệu"]
+- name: "Kỹ thuật dữ liệu"
+  en: "Data engineering"
+  group: "Công nghệ thông tin"
+  aliases: ["xây dựng data pipeline"]
+- name: "Khoa học dữ liệu"
+  en: "Data science"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Phân tích nghiệp vụ"
+  en: "Business analysis"
+  group: "Công nghệ thông tin"
+  aliases: ["phân tích yêu cầu nghiệp vụ"]
+- name: "Playwright"
+  en: "Playwright"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Appium"
+  en: "Appium"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "JMeter"
+  en: "JMeter"
+  group: "Công nghệ thông tin"
+  aliases: ["apache jmeter"]
+- name: "Postman"
+  en: "Postman"
+  group: "Công nghệ thông tin"
+  aliases: []
+- name: "Unity"
+  en: "Unity"
+  group: "Công nghệ thông tin"
+  aliases: ["unity3d", "unity engine"]
+- name: "Unreal Engine"
+  en: "Unreal Engine"
+  group: "Công nghệ thông tin"
+  aliases: ["unreal"]
+- name: "An toàn thông tin"
+  en: "Information security"
+  group: "Công nghệ thông tin"
+  aliases: ["bảo mật thông tin", "an ninh mạng", "cyber security", "cybersecurity"]
+- name: "Odoo"
+  en: "Odoo"
+  group: "Công nghệ thông tin"
+  aliases: ["odoo erp"]
+
+# Điện - Điện tử - Viễn thông
+- name: "Đọc bản vẽ điện"
+  en: "Reading electrical drawings"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["đọc sơ đồ điện", "đọc hiểu bản vẽ điện"]
+- name: "Lắp đặt điện dân dụng"
+  en: "Residential electrical installation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["thi công điện dân dụng", "đi dây điện dân dụng"]
+- name: "Lắp đặt điện công nghiệp"
+  en: "Industrial electrical installation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["thi công điện công nghiệp"]
+- name: "Đấu nối tủ điện"
+  en: "Electrical panel wiring"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["đấu tủ điện", "lắp ráp tủ điện", "lắp tủ điện"]
+- name: "Bảo trì điện công nghiệp"
+  en: "Industrial electrical maintenance"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["bảo trì hệ thống điện", "bảo dưỡng điện công nghiệp"]
+- name: "Vận hành máy phát điện"
+  en: "Generator operation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["chạy máy phát điện"]
+- name: "Vận hành trạm biến áp"
+  en: "Substation operation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: []
+- name: "Lắp đặt điện mặt trời"
+  en: "Solar panel installation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lắp đặt pin mặt trời", "thi công điện mặt trời", "lắp đặt điện năng lượng mặt trời"]
+- name: "Thẻ an toàn điện"
+  en: "Electrical safety certificate"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["chứng chỉ an toàn điện"]
+- name: "Thiết kế hệ thống điện"
+  en: "Electrical system design"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: []
+- name: "Lập trình PLC"
+  en: "PLC programming"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["plc"]
+- name: "PLC Siemens"
+  en: "Siemens PLC"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lập trình plc siemens"]
+- name: "PLC Mitsubishi"
+  en: "Mitsubishi PLC"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lập trình plc mitsubishi"]
+- name: "Lập trình HMI"
+  en: "HMI programming"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["hmi", "thiết kế giao diện hmi"]
+- name: "SCADA"
+  en: "SCADA"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["hệ thống scada", "lập trình scada"]
+- name: "Cài đặt biến tần"
+  en: "Inverter configuration"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["biến tần", "cài đặt inverter", "vfd"]
+- name: "Thiết kế mạch PCB"
+  en: "PCB design"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["thiết kế pcb", "thiết kế mạch in", "pcb layout"]
+- name: "Altium Designer"
+  en: "Altium Designer"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["altium"]
+- name: "Lập trình nhúng"
+  en: "Embedded programming"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["embedded", "lập trình vi điều khiển"]
+- name: "Hàn linh kiện điện tử"
+  en: "Electronic soldering"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["hàn mạch điện tử", "hàn bo mạch", "hàn thiếc"]
+- name: "Sửa chữa bo mạch"
+  en: "Circuit board repair"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["sửa bo mạch", "sửa mạch điện tử", "sửa board mạch"]
+- name: "Vận hành máy SMT"
+  en: "SMT machine operation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["vận hành dây chuyền smt", "smt"]
+- name: "Lắp đặt điều hòa"
+  en: "Air conditioner installation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lắp đặt máy lạnh", "lắp máy lạnh", "lắp điều hòa"]
+- name: "Sửa điều hòa"
+  en: "Air conditioner repair"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["sửa máy lạnh", "sửa chữa điều hòa", "sửa chữa máy lạnh"]
+- name: "Vệ sinh điều hòa"
+  en: "Air conditioner cleaning"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["vệ sinh máy lạnh"]
+- name: "Nạp gas điều hòa"
+  en: "AC refrigerant charging"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["nạp gas máy lạnh", "bơm gas máy lạnh", "bơm gas điều hòa"]
+- name: "Sửa tủ lạnh"
+  en: "Refrigerator repair"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["sửa chữa tủ lạnh"]
+- name: "Sửa máy giặt"
+  en: "Washing machine repair"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["sửa chữa máy giặt"]
+- name: "Vận hành chiller"
+  en: "Chiller operation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["vận hành hệ thống chiller", "chiller"]
+- name: "Lắp đặt camera"
+  en: "CCTV installation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lắp đặt camera an ninh", "lắp camera", "lắp đặt camera giám sát"]
+- name: "Hàn nối cáp quang"
+  en: "Fiber optic splicing"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["hàn cáp quang", "hàn nối sợi quang", "hàn quang"]
+- name: "Vận hành trạm BTS"
+  en: "BTS operation"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["trạm bts"]
+- name: "Thi công mạng LAN"
+  en: "LAN cabling"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["lắp đặt mạng lan", "kéo cáp mạng", "đi dây mạng"]
+- name: "Sửa điện thoại"
+  en: "Mobile phone repair"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["sửa chữa điện thoại", "sửa chữa điện thoại di động"]
+- name: "Bảo trì thang máy"
+  en: "Elevator maintenance"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["bảo dưỡng thang máy"]
+- name: "Điện công nghiệp"
+  en: "Industrial electrical work"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["kỹ thuật điện công nghiệp"]
+- name: "Điện dân dụng"
+  en: "Residential electrical work"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["kỹ thuật điện dân dụng"]
+- name: "Điện lạnh"
+  en: "Refrigeration and air conditioning"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["kỹ thuật điện lạnh", "hvac"]
+- name: "EPLAN"
+  en: "EPLAN"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["eplan electric p8"]
+- name: "STM32"
+  en: "STM32"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["vi điều khiển stm32"]
+- name: "Arduino"
+  en: "Arduino"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: []
+- name: "Đo OTDR"
+  en: "OTDR testing"
+  group: "Điện - Điện tử - Viễn thông"
+  aliases: ["otdr"]
+
+# Cơ khí - Ô tô
+- name: "Đọc bản vẽ cơ khí"
+  en: "Reading mechanical drawings"
+  group: "Cơ khí - Ô tô"
+  aliases: ["đọc hiểu bản vẽ cơ khí"]
+- name: "Hàn TIG"
+  en: "TIG welding"
+  group: "Cơ khí - Ô tô"
+  aliases: ["hàn argon", "gtaw"]
+- name: "Hàn MIG/MAG"
+  en: "MIG/MAG welding"
+  group: "Cơ khí - Ô tô"
+  aliases: ["hàn mig", "hàn mag", "hàn co2", "gmaw"]
+- name: "Hàn que"
+  en: "Stick welding"
+  group: "Cơ khí - Ô tô"
+  aliases: ["hàn hồ quang tay", "smaw", "hàn điện hồ quang"]
+- name: "Chứng chỉ hàn 6G"
+  en: "6G welding certificate"
+  group: "Cơ khí - Ô tô"
+  aliases: ["hàn 6g", "bằng hàn 6g"]
+- name: "Tiện cơ"
+  en: "Manual lathe turning"
+  group: "Cơ khí - Ô tô"
+  aliases: ["tiện vạn năng", "vận hành máy tiện cơ"]
+- name: "Phay cơ"
+  en: "Manual milling"
+  group: "Cơ khí - Ô tô"
+  aliases: ["phay vạn năng", "vận hành máy phay cơ"]
+- name: "Vận hành máy tiện CNC"
+  en: "CNC lathe operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["tiện cnc", "cnc turning"]
+- name: "Vận hành máy phay CNC"
+  en: "CNC milling operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["phay cnc", "cnc milling"]
+- name: "Lập trình CNC"
+  en: "CNC programming"
+  group: "Cơ khí - Ô tô"
+  aliases: ["lập trình máy cnc", "lập trình gia công cnc"]
+- name: "Mastercam"
+  en: "Mastercam"
+  group: "Cơ khí - Ô tô"
+  aliases: ["master cam"]
+- name: "SolidWorks"
+  en: "SolidWorks"
+  group: "Cơ khí - Ô tô"
+  aliases: ["solid works", "solidwork"]
+- name: "Siemens NX"
+  en: "Siemens NX"
+  group: "Cơ khí - Ô tô"
+  aliases: ["nx", "unigraphics", "ug nx"]
+- name: "Creo"
+  en: "PTC Creo"
+  group: "Cơ khí - Ô tô"
+  aliases: ["creo parametric", "pro/engineer"]
+- name: "Thiết kế cơ khí"
+  en: "Mechanical design"
+  group: "Cơ khí - Ô tô"
+  aliases: []
+- name: "Thiết kế khuôn mẫu"
+  en: "Mold design"
+  group: "Cơ khí - Ô tô"
+  aliases: ["thiết kế khuôn", "mould design"]
+- name: "Gia công EDM"
+  en: "EDM machining"
+  group: "Cơ khí - Ô tô"
+  aliases: ["xung điện", "gia công tia lửa điện", "vận hành máy edm"]
+- name: "Cắt dây CNC"
+  en: "Wire cutting"
+  group: "Cơ khí - Ô tô"
+  aliases: ["cắt dây đồng", "wire cut", "wire edm"]
+- name: "Vận hành máy cắt laser"
+  en: "Laser cutting machine operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["cắt laser", "cắt laser kim loại"]
+- name: "Vận hành máy chấn tôn"
+  en: "Press brake operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["chấn tôn", "vận hành máy chấn", "chấn kim loại"]
+- name: "Vận hành máy dập"
+  en: "Stamping press operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["dập kim loại", "vận hành máy đột dập"]
+- name: "Sử dụng thước kẹp, panme"
+  en: "Caliper and micrometer use"
+  group: "Cơ khí - Ô tô"
+  aliases: ["thước kẹp panme"]
+- name: "Đo CMM"
+  en: "CMM measurement"
+  group: "Cơ khí - Ô tô"
+  aliases: ["vận hành máy cmm", "máy đo cmm", "máy đo 3d cmm"]
+- name: "Bảo trì máy móc"
+  en: "Machinery maintenance"
+  group: "Cơ khí - Ô tô"
+  aliases: ["bảo dưỡng máy móc", "bảo trì cơ khí", "bảo trì thiết bị"]
+- name: "Sơn tĩnh điện"
+  en: "Powder coating"
+  group: "Cơ khí - Ô tô"
+  aliases: ["phun sơn tĩnh điện"]
+- name: "Bảo dưỡng ô tô"
+  en: "Car maintenance"
+  group: "Cơ khí - Ô tô"
+  aliases: ["bảo dưỡng xe ô tô", "bảo dưỡng xe hơi"]
+- name: "Sửa chữa máy ô tô"
+  en: "Car engine repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa chữa động cơ ô tô", "sửa máy ô tô"]
+- name: "Sửa chữa gầm ô tô"
+  en: "Car chassis repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa gầm ô tô", "gầm ô tô"]
+- name: "Sửa chữa điện ô tô"
+  en: "Automotive electrical repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["điện ô tô", "sửa điện ô tô", "điện xe hơi"]
+- name: "Chẩn đoán lỗi ô tô"
+  en: "Automotive diagnostics"
+  group: "Cơ khí - Ô tô"
+  aliases: ["đọc lỗi ô tô", "chẩn đoán pan ô tô"]
+- name: "Gò nắn thân vỏ ô tô"
+  en: "Car body repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["đồng ô tô", "gò đồng ô tô", "làm đồng ô tô"]
+- name: "Sơn ô tô"
+  en: "Car painting"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sơn xe ô tô", "sơn xe hơi", "phun sơn ô tô"]
+- name: "Sửa điều hòa ô tô"
+  en: "Car air conditioning repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa chữa điều hòa ô tô", "sửa máy lạnh ô tô", "điện lạnh ô tô"]
+- name: "Sửa xe máy"
+  en: "Motorcycle repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa chữa xe máy", "sửa xe gắn máy"]
+- name: "Sửa xe điện"
+  en: "Electric vehicle repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa chữa xe điện"]
+- name: "Hàn kim loại"
+  en: "Welding"
+  group: "Cơ khí - Ô tô"
+  aliases: ["hàn xì", "hàn cơ khí", "hàn sắt"]
+- name: "Sửa chữa ô tô"
+  en: "Car repair"
+  group: "Cơ khí - Ô tô"
+  aliases: ["sửa ô tô", "sửa xe ô tô", "sửa xe hơi"]
+- name: "CATIA"
+  en: "CATIA"
+  group: "Cơ khí - Ô tô"
+  aliases: []
+- name: "Autodesk Inventor"
+  en: "Autodesk Inventor"
+  group: "Cơ khí - Ô tô"
+  aliases: ["inventor"]
+- name: "Vận hành lò hơi"
+  en: "Boiler operation"
+  group: "Cơ khí - Ô tô"
+  aliases: ["vận hành nồi hơi"]
+
+# Xây dựng - Kiến trúc
+- name: "AutoCAD"
+  en: "AutoCAD"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["auto cad", "phần mềm autocad"]
+- name: "Revit"
+  en: "Revit"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["autodesk revit"]
+- name: "SketchUp"
+  en: "SketchUp"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["google sketchup", "sketchup pro"]
+- name: "Lumion"
+  en: "Lumion"
+  group: "Xây dựng - Kiến trúc"
+  aliases: []
+- name: "ETABS"
+  en: "ETABS"
+  group: "Xây dựng - Kiến trúc"
+  aliases: []
+- name: "Thiết kế kiến trúc"
+  en: "Architectural design"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["thiết kế kiến trúc công trình"]
+- name: "Thiết kế nội thất"
+  en: "Interior design"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["thiết kế trang trí nội thất"]
+- name: "Thiết kế kết cấu"
+  en: "Structural design"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["tính toán kết cấu", "thiết kế kết cấu công trình"]
+- name: "Thiết kế cơ điện MEP"
+  en: "MEP design"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["thiết kế mep", "thiết kế m&e"]
+- name: "Triển khai bản vẽ shop drawing"
+  en: "Shop drawing"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["bản vẽ shop", "triển khai shopdrawing", "shopdrawing"]
+- name: "Đọc bản vẽ xây dựng"
+  en: "Reading construction drawings"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["đọc hiểu bản vẽ xây dựng"]
+- name: "Bóc tách khối lượng"
+  en: "Quantity takeoff"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["bóc khối lượng"]
+- name: "Lập dự toán xây dựng"
+  en: "Construction cost estimation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["dự toán xây dựng", "lập dự toán công trình", "dự toán công trình"]
+- name: "Dự toán G8"
+  en: "G8 estimating software"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["phần mềm dự toán g8"]
+- name: "Thanh quyết toán công trình"
+  en: "Construction payment and settlement"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["quyết toán công trình", "hồ sơ thanh quyết toán"]
+- name: "Lập hồ sơ dự thầu xây dựng"
+  en: "Construction bid preparation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lập hồ sơ thầu xây dựng", "hồ sơ dự thầu xây lắp"]
+- name: "Giám sát thi công"
+  en: "Construction supervision"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["giám sát thi công xây dựng", "giám sát công trình"]
+- name: "Chứng chỉ hành nghề giám sát xây dựng"
+  en: "Construction supervision certificate"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["chứng chỉ giám sát xây dựng", "chứng chỉ tư vấn giám sát"]
+- name: "Trắc đạc công trình"
+  en: "Construction surveying"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["trắc đạc"]
+- name: "Xây tường gạch"
+  en: "Bricklaying"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["xây gạch", "xây tường"]
+- name: "Trát tường"
+  en: "Plastering"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["tô tường", "tô trát", "trát vữa"]
+- name: "Ốp lát gạch"
+  en: "Tiling"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lát gạch", "ốp gạch", "ốp lát", "dán gạch"]
+- name: "Sơn tường"
+  en: "Wall painting"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["sơn nước", "sơn nhà"]
+- name: "Bả matit"
+  en: "Wall puttying"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["trét matit", "trét bột bả", "bả tường"]
+- name: "Làm trần thạch cao"
+  en: "Plasterboard ceiling installation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["đóng trần thạch cao", "thi công trần thạch cao", "lắp trần thạch cao"]
+- name: "Lắp đặt cốp pha"
+  en: "Formwork installation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["ghép cốp pha", "cốp pha", "đóng cốp pha", "ván khuôn"]
+- name: "Gia công cốt thép"
+  en: "Rebar work"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["cốt thép", "gia công lắp dựng cốt thép"]
+- name: "Đổ bê tông"
+  en: "Concrete pouring"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["thi công đổ bê tông"]
+- name: "Lắp dựng giàn giáo"
+  en: "Scaffolding"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lắp giàn giáo", "bắc giàn giáo"]
+- name: "Chống thấm"
+  en: "Waterproofing"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["thi công chống thấm", "chống thấm công trình"]
+- name: "Lắp đặt ống nước"
+  en: "Plumbing"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lắp đặt cấp thoát nước", "thi công cấp thoát nước"]
+- name: "Sửa chữa điện nước"
+  en: "Electrical and plumbing repair"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["sửa điện nước", "bảo trì điện nước"]
+- name: "Đóng đồ gỗ"
+  en: "Furniture carpentry"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["mộc nội thất", "làm mộc", "nghề mộc"]
+- name: "Vận hành máy CNC gỗ"
+  en: "CNC wood router operation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["cnc gỗ", "chạy máy cnc gỗ"]
+- name: "Sơn PU đồ gỗ"
+  en: "PU wood finishing"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["sơn pu", "phun sơn pu"]
+- name: "Lắp đặt nội thất"
+  en: "Furniture installation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lắp ráp nội thất", "thi công lắp đặt nội thất"]
+- name: "Vận hành máy xúc"
+  en: "Excavator operation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lái máy xúc", "lái máy đào", "vận hành máy đào", "lái máy cuốc"]
+- name: "Vận hành máy ủi"
+  en: "Bulldozer operation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lái máy ủi"]
+- name: "Vận hành cần cẩu"
+  en: "Crane operation"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["lái cẩu", "lái cần cẩu", "vận hành cẩu"]
+- name: "Civil 3D"
+  en: "Autodesk Civil 3D"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["autocad civil 3d"]
+- name: "SAP2000"
+  en: "SAP2000"
+  group: "Xây dựng - Kiến trúc"
+  aliases: []
+- name: "Tekla Structures"
+  en: "Tekla Structures"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["tekla"]
+- name: "BIM"
+  en: "Building information modeling"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["mô hình thông tin công trình"]
+- name: "Enscape"
+  en: "Enscape"
+  group: "Xây dựng - Kiến trúc"
+  aliases: []
+- name: "Dự toán Eta"
+  en: "Eta estimating software"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["phần mềm dự toán eta"]
+- name: "Dự toán F1"
+  en: "F1 estimating software"
+  group: "Xây dựng - Kiến trúc"
+  aliases: ["phần mềm dự toán f1"]
+
+# Sản xuất - Chất lượng
+- name: "Kiểm tra chất lượng sản phẩm"
+  en: "Product quality inspection"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["kcs", "kiểm hàng", "kiểm tra chất lượng hàng hóa"]
+- name: "Kiểm tra chất lượng đầu vào"
+  en: "Incoming quality control"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["iqc"]
+- name: "Kiểm soát chất lượng trên chuyền"
+  en: "In-process quality control"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["ipqc"]
+- name: "Kiểm tra chất lượng đầu ra"
+  en: "Outgoing quality control"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["oqc"]
+- name: "7 công cụ QC"
+  en: "7 QC tools"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["7 tools", "bảy công cụ quản lý chất lượng"]
+- name: "SPC"
+  en: "Statistical process control"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["kiểm soát quá trình bằng thống kê"]
+- name: "FMEA"
+  en: "Failure mode and effects analysis"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["phân tích sai lỗi và ảnh hưởng"]
+- name: "Six Sigma"
+  en: "Six Sigma"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["6 sigma"]
+- name: "Lean Manufacturing"
+  en: "Lean Manufacturing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["sản xuất tinh gọn", "lean"]
+- name: "5S"
+  en: "5S"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["phương pháp 5s", "thực hành 5s"]
+- name: "Kaizen"
+  en: "Kaizen"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["cải tiến kaizen", "cải tiến liên tục"]
+- name: "ISO 9001"
+  en: "ISO 9001"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["hệ thống iso 9001", "iso 9001:2015"]
+- name: "ISO 14001"
+  en: "ISO 14001"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["iso 14001:2015"]
+- name: "ISO 45001"
+  en: "ISO 45001"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["iso 45001:2018"]
+- name: "ISO 22000"
+  en: "ISO 22000"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["iso 22000:2018"]
+- name: "HACCP"
+  en: "HACCP"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["hệ thống haccp", "tiêu chuẩn haccp", "chứng chỉ haccp"]
+- name: "BRC"
+  en: "BRCGS"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["tiêu chuẩn brc"]
+- name: "GMP"
+  en: "Good manufacturing practice"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["thực hành sản xuất tốt", "tiêu chuẩn gmp"]
+- name: "Lập kế hoạch sản xuất"
+  en: "Production planning"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["kế hoạch sản xuất"]
+- name: "Cân bằng chuyền"
+  en: "Line balancing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["cân bằng chuyền may"]
+- name: "Lắp ráp linh kiện điện tử"
+  en: "Electronic component assembly"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["lắp ráp điện tử"]
+- name: "Vận hành máy ép nhựa"
+  en: "Injection molding machine operation"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["ép nhựa", "chạy máy ép nhựa", "đứng máy ép nhựa"]
+- name: "Vận hành máy đóng gói"
+  en: "Packaging machine operation"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["chạy máy đóng gói"]
+- name: "In lụa"
+  en: "Screen printing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["in lưới", "silk screen"]
+- name: "May 1 kim"
+  en: "Single-needle sewing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["may máy 1 kim", "may một kim"]
+- name: "Vắt sổ"
+  en: "Overlock sewing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["may vắt sổ", "chạy máy vắt sổ", "overlock"]
+- name: "May Kansai"
+  en: "Kansai sewing"
+  group: "Sản xuất - Chất lượng"
+  aliases: []
+- name: "Cắt vải"
+  en: "Fabric cutting"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["cắt vải công nghiệp"]
+- name: "Ủi thành phẩm"
+  en: "Garment ironing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["là thành phẩm"]
+- name: "Thiết kế rập"
+  en: "Pattern making"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["ra rập", "làm rập", "thiết kế mẫu rập", "garment pattern making"]
+- name: "Giác sơ đồ"
+  en: "Marker making"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["đi sơ đồ", "giác sơ đồ cắt"]
+- name: "Gerber AccuMark"
+  en: "Gerber AccuMark"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["gerber", "phần mềm gerber"]
+- name: "Lectra Modaris"
+  en: "Lectra Modaris"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["lectra", "phần mềm lectra"]
+- name: "Kiểm vải"
+  en: "Fabric inspection"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["kiểm tra vải"]
+- name: "May mũ giày"
+  en: "Shoe upper stitching"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["may giày"]
+- name: "Chặt da giày"
+  en: "Leather die cutting"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["pha cắt da", "chặt da"]
+- name: "Gò giày"
+  en: "Shoe lasting"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["gò mũ giày"]
+- name: "Fillet cá"
+  en: "Fish filleting"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["phi lê cá", "philê cá"]
+- name: "Sơ chế thủy sản"
+  en: "Seafood pre-processing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["sơ chế hải sản"]
+- name: "An toàn lao động"
+  en: "Occupational safety"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["an toàn vệ sinh lao động", "atvslđ", "atlđ"]
+- name: "Chứng chỉ an toàn lao động"
+  en: "Occupational safety certificate"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["thẻ an toàn lao động", "chứng nhận an toàn lao động"]
+- name: "Đánh giá rủi ro an toàn"
+  en: "Safety risk assessment"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["hira"]
+- name: "Phòng cháy chữa cháy"
+  en: "Fire prevention and fighting"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["pccc", "Fire safety", "phòng cháy", "fire prevention"]
+- name: "May công nghiệp"
+  en: "Industrial sewing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["may mặc", "may quần áo công nghiệp"]
+- name: "Quản lý sản xuất"
+  en: "Production management"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["quản trị sản xuất"]
+- name: "TPM"
+  en: "Total productive maintenance"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["bảo trì năng suất toàn diện"]
+- name: "In offset"
+  en: "Offset printing"
+  group: "Sản xuất - Chất lượng"
+  aliases: ["vận hành máy in offset"]
+
+# Nông nghiệp - Môi trường
+- name: "Trồng rau thủy canh"
+  en: "Hydroponic vegetable growing"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["thủy canh", "hydroponics"]
+- name: "Trồng rau màu"
+  en: "Vegetable growing"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["trồng rau"]
+- name: "Trồng cây ăn quả"
+  en: "Fruit tree growing"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["trồng cây ăn trái", "chăm sóc cây ăn trái", "chăm sóc cây ăn quả"]
+- name: "Trồng nấm"
+  en: "Mushroom growing"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi trồng nấm"]
+- name: "Chăm sóc cây cảnh"
+  en: "Ornamental plant care"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["chăm sóc cây xanh", "chăm sóc cây kiểng", "cắt tỉa cây cảnh", "chăm cây cảnh", "gardening"]
+- name: "Ghép cây"
+  en: "Plant grafting"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["ghép cành"]
+- name: "Nuôi cấy mô thực vật"
+  en: "Plant tissue culture"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi cấy mô"]
+- name: "Phòng trừ sâu bệnh"
+  en: "Pest and disease control"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["bảo vệ thực vật", "phòng trừ dịch hại cây trồng"]
+- name: "Vận hành nhà màng"
+  en: "Greenhouse operation"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nhà màng", "vận hành nhà kính", "trồng cây trong nhà màng"]
+- name: "VietGAP"
+  en: "VietGAP"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["tiêu chuẩn vietgap"]
+- name: "Chăn nuôi heo"
+  en: "Pig farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi heo", "chăn nuôi lợn", "nuôi lợn"]
+- name: "Chăn nuôi gia cầm"
+  en: "Poultry farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi gia cầm"]
+- name: "Chăn nuôi gà"
+  en: "Chicken farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi gà"]
+- name: "Chăn nuôi bò"
+  en: "Cattle farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi bò"]
+- name: "Thụ tinh nhân tạo vật nuôi"
+  en: "Livestock artificial insemination"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["phối giống nhân tạo", "gieo tinh nhân tạo"]
+- name: "Đỡ đẻ heo"
+  en: "Farrowing assistance"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["đỡ đẻ cho heo nái", "đỡ đẻ lợn"]
+- name: "Tiêm phòng vật nuôi"
+  en: "Livestock vaccination"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["tiêm vaccine vật nuôi", "tiêm phòng gia súc", "tiêm vắc xin vật nuôi"]
+- name: "Điều trị bệnh vật nuôi"
+  en: "Livestock disease treatment"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["chữa bệnh vật nuôi", "chữa bệnh gia súc"]
+- name: "Nuôi tôm"
+  en: "Shrimp farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: []
+- name: "Nuôi cá"
+  en: "Fish farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: []
+- name: "Vận hành hệ thống xử lý nước thải"
+  en: "Wastewater treatment operation"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["xử lý nước thải", "vận hành trạm xử lý nước thải"]
+- name: "Quan trắc môi trường"
+  en: "Environmental monitoring"
+  group: "Nông nghiệp - Môi trường"
+  aliases: []
+- name: "Đánh giá tác động môi trường"
+  en: "Environmental impact assessment"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["đtm", "lập báo cáo đtm", "báo cáo đánh giá tác động môi trường"]
+- name: "ISO 17025"
+  en: "ISO/IEC 17025"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["iso/iec 17025:2017"]
+- name: "Phân tích HPLC"
+  en: "HPLC analysis"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["hplc", "sắc ký lỏng hiệu năng cao", "vận hành máy hplc"]
+- name: "Phân tích GC-MS"
+  en: "GC-MS analysis"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["gc-ms", "sắc ký khí khối phổ"]
+- name: "Chuẩn độ"
+  en: "Titration"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["phân tích chuẩn độ"]
+- name: "Kiểm nghiệm vi sinh"
+  en: "Microbiological testing"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["phân tích vi sinh"]
+- name: "Trồng trọt"
+  en: "Crop farming"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["canh tác nông nghiệp"]
+- name: "Chăn nuôi"
+  en: "Animal husbandry"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["chăn nuôi gia súc gia cầm", "livestock farming"]
+- name: "Nuôi trồng thủy sản"
+  en: "Aquaculture"
+  group: "Nông nghiệp - Môi trường"
+  aliases: ["nuôi trồng thuỷ sản"]
+
+# Kế toán - Tài chính - Ngân hàng
+- name: "Kế toán"
+  en: "Accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["nghiệp vụ kế toán"]
+- name: "Kế toán tổng hợp"
+  en: "General accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Kế toán thuế"
+  en: "Tax accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Kế toán công nợ"
+  en: "Accounts receivable and payable accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["theo dõi công nợ"]
+- name: "Kế toán kho"
+  en: "Inventory accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["kế toán hàng tồn kho", "warehouse accounting"]
+- name: "Kế toán giá thành"
+  en: "Cost accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["tính giá thành", "tính giá thành sản phẩm"]
+- name: "Kế toán tiền lương"
+  en: "Payroll accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["kế toán lương"]
+- name: "Kế toán bán hàng"
+  en: "Sales accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Kế toán quản trị"
+  en: "Management accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["managerial accounting"]
+- name: "Kế toán xây dựng"
+  en: "Construction accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["kế toán công trình", "kế toán xây lắp"]
+- name: "Kế toán hành chính sự nghiệp"
+  en: "Public sector accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["kế toán HCSN"]
+- name: "Kê khai thuế"
+  en: "Tax declaration"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["khai báo thuế", "khai thuế", "kê khai báo cáo thuế", "tax filing"]
+- name: "Quyết toán thuế"
+  en: "Tax finalization"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Báo cáo tài chính"
+  en: "Financial statements"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["BCTC", "lập báo cáo tài chính"]
+- name: "Hóa đơn điện tử"
+  en: "E-invoicing"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["xuất hóa đơn điện tử", "e-invoice"]
+- name: "Đối chiếu ngân hàng"
+  en: "Bank reconciliation"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["đối soát ngân hàng"]
+- name: "Quản lý quỹ tiền mặt"
+  en: "Cash handling"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["thủ quỹ", "quản lý tiền mặt"]
+- name: "Chuẩn mực kế toán Việt Nam"
+  en: "Vietnamese Accounting Standards"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["VAS"]
+- name: "IFRS"
+  en: "International Financial Reporting Standards"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["chuẩn mực báo cáo tài chính quốc tế"]
+- name: "Kiểm toán"
+  en: "Auditing"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["audit"]
+- name: "Kiểm toán nội bộ"
+  en: "Internal audit"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["internal auditing"]
+- name: "Kiểm soát nội bộ"
+  en: "Internal control"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Phân tích tài chính"
+  en: "Financial analysis"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Lập ngân sách"
+  en: "Budgeting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["dự toán ngân sách"]
+- name: "Mô hình tài chính"
+  en: "Financial modeling"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["lập mô hình tài chính", "financial modelling", "xây dựng mô hình tài chính"]
+- name: "Quản lý dòng tiền"
+  en: "Cash flow management"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["quản trị dòng tiền"]
+- name: "Thẩm định tín dụng"
+  en: "Credit appraisal"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["credit assessment", "thẩm định khoản vay"]
+- name: "Tư vấn tín dụng"
+  en: "Loan consulting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["tư vấn vay vốn", "tư vấn khoản vay"]
+- name: "Thu hồi nợ"
+  en: "Debt collection"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["xử lý nợ", "thu hồi công nợ"]
+- name: "Giao dịch ngân hàng tại quầy"
+  en: "Bank teller operations"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["nghiệp vụ giao dịch viên", "giao dịch viên ngân hàng"]
+- name: "Thanh toán quốc tế"
+  en: "International payments"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["TTQT", "international payment"]
+- name: "Tài trợ thương mại"
+  en: "Trade finance"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Thẩm định giá"
+  en: "Asset valuation"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["thẩm định giá tài sản"]
+- name: "Phòng chống rửa tiền"
+  en: "Anti-money laundering"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["AML"]
+- name: "Tư vấn bảo hiểm"
+  en: "Insurance consulting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["bán bảo hiểm", "insurance sales"]
+- name: "Giám định bồi thường bảo hiểm"
+  en: "Insurance claims handling"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["bồi thường bảo hiểm", "giải quyết bồi thường bảo hiểm"]
+- name: "Phân tích chứng khoán"
+  en: "Securities analysis"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Môi giới chứng khoán"
+  en: "Securities brokerage"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["stock brokerage"]
+- name: "Chứng chỉ hành nghề chứng khoán"
+  en: "Securities practising certificate"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["CCHN chứng khoán"]
+- name: "Chứng chỉ kế toán trưởng"
+  en: "Chief accountant certificate"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: []
+- name: "Chứng chỉ CPA"
+  en: "Certified Public Accountant"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["CPA", "CPA Việt Nam", "chứng chỉ kiểm toán viên"]
+- name: "ACCA"
+  en: "Association of Chartered Certified Accountants"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["chứng chỉ ACCA"]
+- name: "CFA"
+  en: "Chartered Financial Analyst"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["chứng chỉ CFA"]
+- name: "MISA"
+  en: "MISA accounting software"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["phần mềm MISA", "MISA SME", "phần mềm kế toán MISA", "MISA AMIS kế toán"]
+- name: "Fast Accounting"
+  en: "Fast Accounting"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["phần mềm Fast", "phần mềm kế toán Fast", "kế toán Fast"]
+- name: "Bravo"
+  en: "Bravo accounting software"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["phần mềm Bravo", "phần mềm kế toán Bravo"]
+- name: "HTKK"
+  en: "HTKK tax filing software"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["phần mềm HTKK", "iHTKK", "hỗ trợ kê khai thuế"]
+- name: "SAP"
+  en: "SAP ERP"
+  group: "Kế toán - Tài chính - Ngân hàng"
+  aliases: ["phần mềm SAP"]
+
+# Kinh doanh - Bán hàng
+- name: "Bán hàng"
+  en: "Sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["tư vấn bán hàng", "selling", "kinh doanh"]
+- name: "Bán hàng B2B"
+  en: "B2B sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["sales B2B", "bán hàng doanh nghiệp", "kinh doanh B2B"]
+- name: "Telesales"
+  en: "Telesales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["telesale", "bán hàng qua điện thoại", "tele sales"]
+- name: "Bán hàng online"
+  en: "Online sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["bán hàng trực tuyến", "sale online", "sales online", "bán hàng qua mạng"]
+- name: "Bán hàng kênh GT"
+  en: "General trade sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["sales GT", "kênh GT", "bán hàng kênh truyền thống"]
+- name: "Bán hàng kênh MT"
+  en: "Modern trade sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["sales MT", "kênh MT", "bán hàng kênh hiện đại"]
+- name: "Tư vấn bất động sản"
+  en: "Real estate sales"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["bán bất động sản", "sale bất động sản", "môi giới bất động sản", "tư vấn BĐS", "kinh doanh bất động sản"]
+- name: "Chứng chỉ môi giới bất động sản"
+  en: "Real estate broker licence"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["chứng chỉ hành nghề môi giới bất động sản"]
+- name: "Tìm kiếm khách hàng"
+  en: "Sales prospecting"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["tìm kiếm khách hàng tiềm năng", "khai thác khách hàng", "lead generation", "prospecting"]
+- name: "Chốt sale"
+  en: "Sales closing"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["chốt đơn", "chốt sales", "closing sales", "kỹ năng chốt sale"]
+- name: "Bán thêm và bán chéo"
+  en: "Upselling and cross-selling"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["upsell", "upselling", "cross-selling", "cross-sell", "bán chéo", "upsell cross-sell"]
+- name: "Phát triển kinh doanh"
+  en: "Business development"
+  group: "Kinh doanh - Bán hàng"
+  aliases: []
+- name: "Quản lý khách hàng trọng điểm"
+  en: "Key account management"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["KAM", "quản lý khách hàng lớn"]
+- name: "Phát triển đại lý phân phối"
+  en: "Distributor development"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["phát triển kênh phân phối", "phát triển đại lý"]
+- name: "Lập báo giá"
+  en: "Quotation preparation"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["làm báo giá"]
+- name: "Đấu thầu"
+  en: "Bidding"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["làm hồ sơ thầu", "hồ sơ dự thầu", "làm thầu", "tendering"]
+- name: "Chăm sóc khách hàng"
+  en: "Customer service"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["CSKH", "customer care"]
+- name: "Xử lý khiếu nại"
+  en: "Complaint handling"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["giải quyết khiếu nại", "xử lý khiếu nại khách hàng"]
+- name: "Trực tổng đài"
+  en: "Call center operations"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["tổng đài viên", "trực hotline", "call center"]
+- name: "Trực page"
+  en: "Social media inbox support"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["trực fanpage", "trực tin nhắn fanpage", "chat page"]
+- name: "CRM"
+  en: "Customer relationship management"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["quản lý quan hệ khách hàng", "phần mềm CRM"]
+- name: "Vận hành sàn thương mại điện tử"
+  en: "E-commerce marketplace operations"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["vận hành sàn TMĐT", "quản lý gian hàng TMĐT", "vận hành gian hàng online"]
+- name: "Bán hàng trên Shopee"
+  en: "Selling on Shopee"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["shopee", "bán hàng shopee", "shopee seller center", "vận hành shopee"]
+- name: "Bán hàng trên Lazada"
+  en: "Selling on Lazada"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["lazada", "bán hàng lazada", "lazada seller center", "vận hành lazada"]
+- name: "Bán hàng trên TikTok Shop"
+  en: "Selling on TikTok Shop"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["tiktok shop", "bán hàng tiktok shop", "tiktokshop", "vận hành tiktok shop"]
+- name: "Salesforce"
+  en: "Salesforce"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["salesforce crm"]
+- name: "HubSpot"
+  en: "HubSpot"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["hubspot crm"]
+- name: "Bán hàng trên Amazon"
+  en: "Selling on Amazon"
+  group: "Kinh doanh - Bán hàng"
+  aliases: ["amazon seller", "bán hàng amazon"]
+
+# Marketing - Truyền thông
+- name: "Digital marketing"
+  en: "Digital marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["tiếp thị số", "tiếp thị kỹ thuật số", "marketing online", "online marketing"]
+- name: "Facebook Ads"
+  en: "Facebook Ads"
+  group: "Marketing - Truyền thông"
+  aliases: ["fb ads", "quảng cáo facebook", "meta ads", "facebook advertising", "chạy quảng cáo facebook"]
+- name: "Google Ads"
+  en: "Google Ads"
+  group: "Marketing - Truyền thông"
+  aliases: ["google adwords", "adwords", "quảng cáo google", "chạy quảng cáo google"]
+- name: "TikTok Ads"
+  en: "TikTok Ads"
+  group: "Marketing - Truyền thông"
+  aliases: ["quảng cáo tiktok", "chạy quảng cáo tiktok"]
+- name: "Zalo Ads"
+  en: "Zalo Ads"
+  group: "Marketing - Truyền thông"
+  aliases: ["quảng cáo zalo"]
+- name: "Shopee Ads"
+  en: "Shopee Ads"
+  group: "Marketing - Truyền thông"
+  aliases: ["quảng cáo shopee"]
+- name: "SEO"
+  en: "Search engine optimization"
+  group: "Marketing - Truyền thông"
+  aliases: ["tối ưu công cụ tìm kiếm", "seo website"]
+- name: "Nghiên cứu từ khóa"
+  en: "Keyword research"
+  group: "Marketing - Truyền thông"
+  aliases: ["phân tích từ khóa"]
+- name: "Google Analytics"
+  en: "Google Analytics"
+  group: "Marketing - Truyền thông"
+  aliases: ["GA4", "google analytics 4"]
+- name: "Email marketing"
+  en: "Email marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["tiếp thị qua email"]
+- name: "Viết content"
+  en: "Content writing"
+  group: "Marketing - Truyền thông"
+  aliases: ["viết bài", "content writer", "viết nội dung"]
+- name: "Content marketing"
+  en: "Content marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["tiếp thị nội dung"]
+- name: "Copywriting"
+  en: "Copywriting"
+  group: "Marketing - Truyền thông"
+  aliases: ["viết quảng cáo", "viết lời quảng cáo"]
+- name: "Viết kịch bản video"
+  en: "Video scriptwriting"
+  group: "Marketing - Truyền thông"
+  aliases: ["kịch bản video"]
+- name: "Quản trị mạng xã hội"
+  en: "Social media management"
+  group: "Marketing - Truyền thông"
+  aliases: ["quản lý mạng xã hội", "social media marketing"]
+- name: "Quản trị fanpage"
+  en: "Facebook page management"
+  group: "Marketing - Truyền thông"
+  aliases: ["quản lý fanpage", "quản trị fanpage facebook"]
+- name: "Xây dựng kênh TikTok"
+  en: "TikTok channel building"
+  group: "Marketing - Truyền thông"
+  aliases: ["xây kênh tiktok", "phát triển kênh tiktok", "quản lý kênh tiktok"]
+- name: "Quản trị kênh YouTube"
+  en: "YouTube channel management"
+  group: "Marketing - Truyền thông"
+  aliases: ["quản lý kênh youtube", "phát triển kênh youtube"]
+- name: "Booking KOL/KOC"
+  en: "Influencer marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["booking KOL", "booking KOC", "KOL booking", "tiếp thị người ảnh hưởng", "booking KOL KOC"]
+- name: "Tiếp thị liên kết"
+  en: "Affiliate marketing"
+  group: "Marketing - Truyền thông"
+  aliases: []
+- name: "Livestream bán hàng"
+  en: "Livestream selling"
+  group: "Marketing - Truyền thông"
+  aliases: ["bán hàng livestream", "host livestream", "live bán hàng"]
+- name: "Quan hệ công chúng"
+  en: "Public relations"
+  group: "Marketing - Truyền thông"
+  aliases: ["PR"]
+- name: "Quan hệ báo chí"
+  en: "Media relations"
+  group: "Marketing - Truyền thông"
+  aliases: ["press relations"]
+- name: "Viết thông cáo báo chí"
+  en: "Press release writing"
+  group: "Marketing - Truyền thông"
+  aliases: ["thông cáo báo chí", "press release"]
+- name: "Xử lý khủng hoảng truyền thông"
+  en: "Crisis communication"
+  group: "Marketing - Truyền thông"
+  aliases: ["quản trị khủng hoảng truyền thông", "quản lý khủng hoảng truyền thông"]
+- name: "Viết tin bài báo chí"
+  en: "News writing"
+  group: "Marketing - Truyền thông"
+  aliases: ["viết báo", "viết tin tức", "viết tin bài"]
+- name: "Biên tập nội dung"
+  en: "Content editing"
+  group: "Marketing - Truyền thông"
+  aliases: ["biên tập bài viết", "biên tập tin bài"]
+- name: "Dẫn chương trình"
+  en: "Event hosting"
+  group: "Marketing - Truyền thông"
+  aliases: ["MC", "làm MC", "dẫn mc", "master of ceremonies", "mc sự kiện"]
+- name: "Tổ chức sự kiện"
+  en: "Event planning"
+  group: "Marketing - Truyền thông"
+  aliases: ["event management", "event organizing", "tổ chức event", "Event organising", "organizing events"]
+- name: "Quản trị thương hiệu"
+  en: "Brand management"
+  group: "Marketing - Truyền thông"
+  aliases: ["quản lý thương hiệu"]
+- name: "Xây dựng thương hiệu"
+  en: "Branding"
+  group: "Marketing - Truyền thông"
+  aliases: ["brand building", "phát triển thương hiệu"]
+- name: "Nghiên cứu thị trường"
+  en: "Market research"
+  group: "Marketing - Truyền thông"
+  aliases: ["khảo sát thị trường"]
+- name: "Trade marketing"
+  en: "Trade marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["tiếp thị thương mại", "marketing tại điểm bán"]
+- name: "Google Tag Manager"
+  en: "Google Tag Manager"
+  group: "Marketing - Truyền thông"
+  aliases: ["gtm"]
+- name: "Google Search Console"
+  en: "Google Search Console"
+  group: "Marketing - Truyền thông"
+  aliases: []
+- name: "Ahrefs"
+  en: "Ahrefs"
+  group: "Marketing - Truyền thông"
+  aliases: []
+- name: "SEMrush"
+  en: "SEMrush"
+  group: "Marketing - Truyền thông"
+  aliases: []
+
+# Thiết kế - Đa phương tiện
+- name: "Thiết kế đồ họa"
+  en: "Graphic design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Photoshop"
+  en: "Adobe Photoshop"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["pts", "photoshop CC"]
+- name: "Illustrator"
+  en: "Adobe Illustrator"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["adobe illustrator CC"]
+- name: "InDesign"
+  en: "Adobe InDesign"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "CorelDRAW"
+  en: "CorelDRAW"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["corel", "corel draw"]
+- name: "Canva"
+  en: "Canva"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["thiết kế canva", "canva pro"]
+- name: "Figma"
+  en: "Figma"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Adobe XD"
+  en: "Adobe XD"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Sketch"
+  en: "Sketch app"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["phần mềm sketch"]
+- name: "UI design"
+  en: "User interface design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["thiết kế giao diện", "thiết kế UI", "UI", "thiết kế giao diện người dùng", "ui designer"]
+- name: "UX design"
+  en: "User experience design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["thiết kế trải nghiệm người dùng", "thiết kế UX"]
+- name: "UX research"
+  en: "User research"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["nghiên cứu người dùng", "nghiên cứu trải nghiệm người dùng"]
+- name: "Thiết kế bộ nhận diện thương hiệu"
+  en: "Brand identity design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["thiết kế nhận diện thương hiệu"]
+- name: "Thiết kế logo"
+  en: "Logo design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Thiết kế bao bì"
+  en: "Packaging design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["thiết kế bao bì sản phẩm"]
+- name: "Dàn trang"
+  en: "Page layout"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["desktop publishing"]
+- name: "Vẽ minh họa"
+  en: "Illustration"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Dựng phim"
+  en: "Video editing"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["edit video", "chỉnh sửa video", "dựng video", "biên tập video", "cắt ghép video"]
+- name: "Premiere Pro"
+  en: "Adobe Premiere Pro"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["premiere", "adobe premiere"]
+- name: "After Effects"
+  en: "Adobe After Effects"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "CapCut"
+  en: "CapCut"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["cap cut", "capcut pro"]
+- name: "DaVinci Resolve"
+  en: "DaVinci Resolve"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["davinci"]
+- name: "Final Cut Pro"
+  en: "Final Cut Pro"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["final cut", "final cut pro X"]
+- name: "Motion graphics"
+  en: "Motion graphics"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["motion graphic", "đồ họa chuyển động"]
+- name: "Quay phim"
+  en: "Videography"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["quay video", "video shooting"]
+- name: "Quay flycam"
+  en: "Drone videography"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["điều khiển flycam", "flycam", "quay phim flycam"]
+- name: "Chụp ảnh"
+  en: "Photography"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["chụp hình", "nhiếp ảnh"]
+- name: "Chụp ảnh sản phẩm"
+  en: "Product photography"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["chụp hình sản phẩm"]
+- name: "Chỉnh sửa ảnh"
+  en: "Photo editing"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["retouch", "chỉnh ảnh", "retouch ảnh", "photo retouching", "hậu kỳ ảnh"]
+- name: "Lightroom"
+  en: "Adobe Lightroom"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Xử lý âm thanh"
+  en: "Audio editing"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["chỉnh sửa âm thanh"]
+- name: "Dựng mô hình 3D"
+  en: "3D modeling"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["3D modelling", "dựng hình 3D", "model 3D"]
+- name: "Diễn họa 3D"
+  en: "3D rendering"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["render 3D", "phối cảnh 3D", "3D visualization"]
+- name: "3ds Max"
+  en: "Autodesk 3ds Max"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["3dmax", "3dsmax", "3d max"]
+- name: "Blender"
+  en: "Blender"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["blender 3D"]
+- name: "Maya"
+  en: "Autodesk Maya"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "V-Ray"
+  en: "V-Ray"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["vray"]
+- name: "Làm phim hoạt hình 2D"
+  en: "2D animation"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["hoạt hình 2D", "diễn hoạt 2D"]
+- name: "Làm phim hoạt hình 3D"
+  en: "3D animation"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["hoạt hình 3D", "diễn hoạt 3D"]
+- name: "Thiết kế thời trang"
+  en: "Fashion design"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+- name: "Nhảy size"
+  en: "Size grading"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["nhảy mẫu", "pattern grading"]
+- name: "Optitex"
+  en: "Optitex"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["phần mềm optitex"]
+- name: "CLO 3D"
+  en: "CLO 3D"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["clo3d"]
+- name: "Cinema 4D"
+  en: "Cinema 4D"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: ["c4d"]
+- name: "ZBrush"
+  en: "ZBrush"
+  group: "Thiết kế - Đa phương tiện"
+  aliases: []
+
+# Nhân sự - Hành chính - Pháp lý
+- name: "Tuyển dụng"
+  en: "Recruitment"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["recruiting", "talent acquisition", "tuyển dụng nhân sự"]
+- name: "Phỏng vấn"
+  en: "Interviewing"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["phỏng vấn ứng viên", "phỏng vấn tuyển dụng"]
+- name: "Headhunting"
+  en: "Executive search"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["headhunt", "săn đầu người", "săn nhân sự cấp cao"]
+- name: "Hành chính nhân sự"
+  en: "HR administration"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["HCNS", "nghiệp vụ hành chính nhân sự"]
+- name: "Chấm công"
+  en: "Timekeeping"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["time attendance", "quản lý chấm công"]
+- name: "Tính lương"
+  en: "Payroll"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["làm lương", "payroll processing"]
+- name: "Lương thưởng phúc lợi (C&B)"
+  en: "Compensation and benefits"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["c&b", "c & b", "cnb", "chế độ lương thưởng phúc lợi", "lương thưởng phúc lợi"]
+- name: "Bảo hiểm xã hội"
+  en: "Social insurance"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["BHXH", "nghiệp vụ BHXH", "thủ tục bảo hiểm xã hội", "làm bảo hiểm xã hội"]
+- name: "Thuế thu nhập cá nhân"
+  en: "Personal income tax"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["thuế TNCN"]
+- name: "Đào tạo nội bộ"
+  en: "Corporate training"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["tổ chức đào tạo nội bộ", "đào tạo nhân sự"]
+- name: "Đánh giá hiệu suất"
+  en: "Performance appraisal"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["đánh giá nhân viên", "đánh giá hiệu quả công việc"]
+- name: "Xây dựng KPI"
+  en: "KPI development"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["KPI", "thiết lập KPI", "xây dựng hệ thống KPI"]
+- name: "Quan hệ lao động"
+  en: "Labor relations"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["employee relations", "labour relations"]
+- name: "Hành chính văn phòng"
+  en: "Office administration"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["công tác hành chính văn phòng"]
+- name: "Lễ tân văn phòng"
+  en: "Front desk reception"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["tiếp tân văn phòng", "office reception"]
+- name: "Nghiệp vụ thư ký"
+  en: "Secretarial skills"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["thư ký", "công tác thư ký"]
+- name: "Sắp xếp lịch làm việc"
+  en: "Calendar management"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["quản lý lịch làm việc", "sắp xếp lịch họp"]
+- name: "Ghi biên bản họp"
+  en: "Minute taking"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["viết biên bản cuộc họp", "meeting minutes", "làm biên bản họp"]
+- name: "Văn thư lưu trữ"
+  en: "Records and archives management"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["nghiệp vụ văn thư", "công tác văn thư", "văn thư"]
+- name: "Soạn thảo văn bản"
+  en: "Document drafting"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["soạn thảo văn bản hành chính"]
+- name: "Nhập liệu"
+  en: "Data entry"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["nhập dữ liệu", "đánh máy nhập liệu"]
+- name: "Soạn thảo hợp đồng"
+  en: "Contract drafting"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["soạn hợp đồng"]
+- name: "Rà soát hợp đồng"
+  en: "Contract review"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["thẩm định hợp đồng", "kiểm tra hợp đồng"]
+- name: "Tư vấn pháp luật"
+  en: "Legal consulting"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["tư vấn pháp lý", "legal advice"]
+- name: "Luật lao động"
+  en: "Labor law"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["pháp luật lao động", "labour law", "bộ luật lao động"]
+- name: "Luật doanh nghiệp"
+  en: "Corporate law"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["enterprise law"]
+- name: "Sở hữu trí tuệ"
+  en: "Intellectual property"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["luật sở hữu trí tuệ", "SHTT"]
+- name: "Đăng ký kinh doanh"
+  en: "Business registration"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["thành lập doanh nghiệp", "thủ tục đăng ký doanh nghiệp"]
+- name: "Tranh tụng"
+  en: "Litigation"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["giải quyết tranh chấp tại tòa", "tố tụng"]
+- name: "Tuân thủ pháp luật"
+  en: "Legal compliance"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["regulatory compliance", "kiểm soát tuân thủ"]
+- name: "Chứng chỉ hành nghề luật sư"
+  en: "Lawyer practising certificate"
+  group: "Nhân sự - Hành chính - Pháp lý"
+  aliases: ["thẻ luật sư", "lawyer's license"]
+
+# Logistics - Mua hàng
+- name: "Logistics"
+  en: "Logistics"
+  group: "Logistics - Mua hàng"
+  aliases: ["nghiệp vụ logistics"]
+- name: "Xuất nhập khẩu"
+  en: "Import-export"
+  group: "Logistics - Mua hàng"
+  aliases: ["XNK", "nghiệp vụ xuất nhập khẩu", "import and export"]
+- name: "Quản lý chuỗi cung ứng"
+  en: "Supply chain management"
+  group: "Logistics - Mua hàng"
+  aliases: ["SCM", "quản trị chuỗi cung ứng"]
+- name: "Khai báo hải quan"
+  en: "Customs declaration"
+  group: "Logistics - Mua hàng"
+  aliases: ["thủ tục hải quan", "khai hải quan", "customs clearance", "thông quan hàng hóa"]
+- name: "Chứng chỉ khai báo hải quan"
+  en: "Customs declaration certificate"
+  group: "Logistics - Mua hàng"
+  aliases: ["chứng chỉ nghiệp vụ khai hải quan", "chứng chỉ khai hải quan"]
+- name: "ECUS"
+  en: "ECUS customs software"
+  group: "Logistics - Mua hàng"
+  aliases: ["ECUS5", "ECUS5 VNACCS", "phần mềm ECUS", "phần mềm khai báo hải quan ECUS"]
+- name: "VNACCS/VCIS"
+  en: "VNACCS/VCIS customs system"
+  group: "Logistics - Mua hàng"
+  aliases: ["VNACCS", "hệ thống VNACCS", "VNACCS VCIS"]
+- name: "Tra cứu mã HS"
+  en: "HS code classification"
+  group: "Logistics - Mua hàng"
+  aliases: ["mã HS", "HS code", "áp mã HS", "phân loại mã HS"]
+- name: "Chứng từ xuất nhập khẩu"
+  en: "Import-export documentation"
+  group: "Logistics - Mua hàng"
+  aliases: ["làm chứng từ xuất nhập khẩu", "chứng từ XNK", "shipping documents"]
+- name: "Làm C/O"
+  en: "Certificate of origin processing"
+  group: "Logistics - Mua hàng"
+  aliases: ["giấy chứng nhận xuất xứ", "C/O", "certificate of origin", "xin C/O"]
+- name: "Thanh toán L/C"
+  en: "Letter of credit"
+  group: "Logistics - Mua hàng"
+  aliases: ["L/C", "tín dụng thư", "thư tín dụng"]
+- name: "Incoterms"
+  en: "Incoterms"
+  group: "Logistics - Mua hàng"
+  aliases: ["incoterms 2020", "điều kiện incoterms"]
+- name: "Giao nhận hàng hóa quốc tế"
+  en: "Freight forwarding"
+  group: "Logistics - Mua hàng"
+  aliases: ["forwarder", "forwarding", "giao nhận quốc tế"]
+- name: "Booking cước tàu"
+  en: "Freight booking"
+  group: "Logistics - Mua hàng"
+  aliases: ["đặt chỗ tàu", "booking tàu", "đặt booking hãng tàu"]
+- name: "Vận tải đường biển"
+  en: "Sea freight"
+  group: "Logistics - Mua hàng"
+  aliases: ["vận chuyển đường biển", "ocean freight"]
+- name: "Vận tải hàng không"
+  en: "Air freight"
+  group: "Logistics - Mua hàng"
+  aliases: ["vận chuyển đường hàng không", "air cargo"]
+- name: "Điều phối vận tải"
+  en: "Transport coordination"
+  group: "Logistics - Mua hàng"
+  aliases: ["điều vận", "điều phối xe", "transport dispatching"]
+- name: "Bán cước vận tải quốc tế"
+  en: "Freight sales"
+  group: "Logistics - Mua hàng"
+  aliases: ["sales logistics", "sale cước", "sales cước", "sales forwarder"]
+- name: "Mua hàng"
+  en: "Purchasing"
+  group: "Logistics - Mua hàng"
+  aliases: ["thu mua", "nghiệp vụ mua hàng", "procurement"]
+- name: "Tìm nguồn hàng"
+  en: "Sourcing"
+  group: "Logistics - Mua hàng"
+  aliases: ["tìm kiếm nhà cung cấp", "tìm nguồn cung ứng"]
+- name: "Đánh giá nhà cung cấp"
+  en: "Supplier evaluation"
+  group: "Logistics - Mua hàng"
+  aliases: ["vendor evaluation", "đánh giá và lựa chọn nhà cung cấp"]
+- name: "Hoạch định tồn kho"
+  en: "Inventory planning"
+  group: "Logistics - Mua hàng"
+  aliases: ["lập kế hoạch tồn kho"]
+- name: "Hoạch định nhu cầu vật tư"
+  en: "Material requirements planning"
+  group: "Logistics - Mua hàng"
+  aliases: ["MRP", "lập kế hoạch vật tư", "kế hoạch vật tư"]
+- name: "Dự báo nhu cầu"
+  en: "Demand forecasting"
+  group: "Logistics - Mua hàng"
+  aliases: ["hoạch định nhu cầu", "demand planning"]
+- name: "S&OP"
+  en: "Sales and operations planning"
+  group: "Logistics - Mua hàng"
+  aliases: ["hoạch định bán hàng và vận hành"]
+
+# Văn phòng - Ngoại ngữ
+- name: "Tin học văn phòng"
+  en: "Office computer skills"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MS Office", "microsoft office", "word excel powerpoint", "vi tính văn phòng", "office"]
+- name: "Excel"
+  en: "Microsoft Excel"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MS Excel"]
+- name: "VBA Excel"
+  en: "Excel VBA"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["VBA", "macro excel"]
+- name: "Word"
+  en: "Microsoft Word"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MS Word", "soạn thảo word"]
+- name: "PowerPoint"
+  en: "Microsoft PowerPoint"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MS PowerPoint", "power point", "làm slide powerpoint"]
+- name: "Outlook"
+  en: "Microsoft Outlook"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MS Outlook"]
+- name: "Google Workspace"
+  en: "Google Workspace"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["G Suite", "gsuite"]
+- name: "Google Sheets"
+  en: "Google Sheets"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["google sheet", "google trang tính"]
+- name: "Chứng chỉ MOS"
+  en: "Microsoft Office Specialist"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["MOS"]
+- name: "Chứng chỉ ứng dụng CNTT cơ bản"
+  en: "Basic IT application certificate"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ tin học cơ bản", "chứng chỉ ứng dụng công nghệ thông tin cơ bản"]
+- name: "Tiếng Anh"
+  en: "English"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["anh văn"]
+- name: "Tiếng Anh giao tiếp"
+  en: "Conversational English"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["anh văn giao tiếp"]
+- name: "Tiếng Anh thương mại"
+  en: "Business English"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["anh văn thương mại"]
+- name: "Tiếng Trung"
+  en: "Chinese"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["trung văn", "tiếng hoa", "tiếng trung quốc", "hoa ngữ", "mandarin"]
+- name: "Tiếng Nhật"
+  en: "Japanese"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["nhật ngữ", "tiếng nhật bản"]
+- name: "Tiếng Hàn"
+  en: "Korean"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["tiếng hàn quốc"]
+- name: "Tiếng Pháp"
+  en: "French"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["pháp ngữ", "pháp văn"]
+- name: "Tiếng Đức"
+  en: "German"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["đức ngữ"]
+- name: "Tiếng Nga"
+  en: "Russian"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["nga ngữ"]
+- name: "Tiếng Tây Ban Nha"
+  en: "Spanish"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: []
+- name: "Tiếng Thái"
+  en: "Thai"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["tiếng thái lan"]
+- name: "IELTS"
+  en: "IELTS"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ IELTS"]
+- name: "TOEIC"
+  en: "TOEIC"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ TOEIC"]
+- name: "VSTEP"
+  en: "VSTEP"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ VSTEP"]
+- name: "JLPT"
+  en: "Japanese-Language Proficiency Test"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ JLPT", "năng lực tiếng nhật JLPT", "JLPT N1", "JLPT N2", "JLPT N3", "JLPT N4", "JLPT N5"]
+- name: "HSK"
+  en: "Hanyu Shuiping Kaoshi"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ HSK"]
+- name: "TOPIK"
+  en: "Test of Proficiency in Korean"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["chứng chỉ TOPIK"]
+- name: "Biên dịch"
+  en: "Translation"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["dịch tài liệu", "dịch văn bản"]
+- name: "Phiên dịch"
+  en: "Interpreting"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["thông dịch", "interpretation", "dịch nói"]
+- name: "Phiên dịch cabin"
+  en: "Simultaneous interpreting"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["dịch cabin", "dịch song song"]
+- name: "TOEFL"
+  en: "TOEFL"
+  group: "Văn phòng - Ngoại ngữ"
+  aliases: ["toefl ibt", "chứng chỉ toefl"]
+
+# Kỹ năng chung
+- name: "Giao tiếp"
+  en: "Communication"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng giao tiếp", "communication skills"]
+- name: "Thuyết trình"
+  en: "Presentation"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng thuyết trình", "presentation skills"]
+- name: "Đàm phán"
+  en: "Negotiation"
+  group: "Kỹ năng chung"
+  aliases: ["thương lượng", "kỹ năng đàm phán"]
+- name: "Làm việc nhóm"
+  en: "Teamwork"
+  group: "Kỹ năng chung"
+  aliases: ["teamwork skills", "kỹ năng làm việc nhóm"]
+- name: "Giải quyết vấn đề"
+  en: "Problem solving"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng giải quyết vấn đề"]
+- name: "Xử lý tình huống"
+  en: "Situation handling"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng xử lý tình huống"]
+- name: "Tư duy phản biện"
+  en: "Critical thinking"
+  group: "Kỹ năng chung"
+  aliases: []
+- name: "Quản lý thời gian"
+  en: "Time management"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng quản lý thời gian"]
+- name: "Lập kế hoạch"
+  en: "Planning"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng lập kế hoạch", "lên kế hoạch công việc"]
+- name: "Ra quyết định"
+  en: "Decision making"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng ra quyết định"]
+- name: "Lắng nghe"
+  en: "Active listening"
+  group: "Kỹ năng chung"
+  aliases: ["lắng nghe chủ động", "kỹ năng lắng nghe"]
+- name: "Viết báo cáo"
+  en: "Report writing"
+  group: "Kỹ năng chung"
+  aliases: ["lập báo cáo", "làm báo cáo"]
+- name: "Lãnh đạo"
+  en: "Leadership"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng lãnh đạo"]
+- name: "Quản lý đội nhóm"
+  en: "Team management"
+  group: "Kỹ năng chung"
+  aliases: ["quản lý nhóm"]
+- name: "Huấn luyện nhân viên"
+  en: "Staff coaching"
+  group: "Kỹ năng chung"
+  aliases: ["coaching nhân viên", "kèm cặp nhân viên"]
+- name: "Giải quyết xung đột"
+  en: "Conflict resolution"
+  group: "Kỹ năng chung"
+  aliases: ["xử lý xung đột", "quản lý xung đột"]
+- name: "Quản lý dự án"
+  en: "Project management"
+  group: "Kỹ năng chung"
+  aliases: ["quản trị dự án"]
+- name: "Quản lý rủi ro"
+  en: "Risk management"
+  group: "Kỹ năng chung"
+  aliases: ["quản trị rủi ro"]
+- name: "Cải tiến quy trình"
+  en: "Process improvement"
+  group: "Kỹ năng chung"
+  aliases: ["tối ưu quy trình", "process optimization"]
+- name: "Agile/Scrum"
+  en: "Agile and Scrum"
+  group: "Kỹ năng chung"
+  aliases: ["scrum", "agile", "agile scrum"]
+- name: "Chứng chỉ PMP"
+  en: "Project Management Professional"
+  group: "Kỹ năng chung"
+  aliases: ["PMP"]
+- name: "Microsoft Project"
+  en: "Microsoft Project"
+  group: "Kỹ năng chung"
+  aliases: ["MS Project"]
+- name: "Jira"
+  en: "Jira"
+  group: "Kỹ năng chung"
+  aliases: ["jira software"]
+- name: "Làm việc độc lập"
+  en: "Independent work"
+  group: "Kỹ năng chung"
+  aliases: ["kỹ năng làm việc độc lập"]
+- name: "Chịu áp lực công việc"
+  en: "Working under pressure"
+  group: "Kỹ năng chung"
+  aliases: ["chịu được áp lực", "làm việc dưới áp lực"]
+- name: "Trello"
+  en: "Trello"
+  group: "Kỹ năng chung"
+  aliases: []
+
+# Nhà hàng - Khách sạn
+- name: "Pha chế đồ uống"
+  en: "Beverage preparation"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pha chế", "pha chế thức uống", "pha chế nước uống", "drink preparation"]
+- name: "Pha chế cà phê"
+  en: "Coffee brewing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["barista", "pha cà phê", "pha chế cafe", "pha cafe", "coffee making", "barista skills"]
+- name: "Vận hành máy pha espresso"
+  en: "Espresso machine operation"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["máy pha espresso", "máy pha cà phê", "sử dụng máy pha cà phê", "vận hành máy pha cà phê", "pha espresso", "espresso machine"]
+- name: "Chỉnh máy xay cà phê"
+  en: "Coffee grinder calibration"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["căn chỉnh cối xay cà phê", "chỉnh cối xay", "espresso dial-in"]
+- name: "Đánh sữa"
+  en: "Milk steaming"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["milk frothing", "đánh bọt sữa", "đánh sữa nóng"]
+- name: "Latte art"
+  en: "Latte art"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["vẽ latte art", "tạo hình latte", "vẽ hình trên cà phê", "late art"]
+- name: "Pha cà phê phin"
+  en: "Vietnamese phin coffee"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pha phin", "cà phê phin", "pha cafe phin"]
+- name: "Pha cà phê thủ công"
+  en: "Manual coffee brewing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pour over", "hand brew", "pha cà phê pour over", "pha cafe thủ công"]
+- name: "Ủ cà phê cold brew"
+  en: "Cold brew coffee"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["cold brew", "cà phê ủ lạnh", "ủ cà phê lạnh"]
+- name: "Rang cà phê"
+  en: "Coffee roasting"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["rang cafe", "rang hạt cà phê"]
+- name: "Thử nếm cà phê"
+  en: "Coffee cupping"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["cupping", "cảm quan cà phê", "nếm thử cà phê"]
+- name: "Chứng chỉ SCA"
+  en: "SCA coffee certificate"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["chứng chỉ barista SCA", "SCA certificate"]
+- name: "Pha chế cocktail"
+  en: "Cocktail making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bartender", "bartending", "pha cocktail", "mixology", "cocktail"]
+- name: "Pha chế mocktail"
+  en: "Mocktail making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["mocktail", "pha mocktail"]
+- name: "Biểu diễn pha chế"
+  en: "Flair bartending"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["flair bartender", "pha chế biểu diễn", "tung chai"]
+- name: "Kiến thức rượu mạnh"
+  en: "Spirits knowledge"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["am hiểu rượu mạnh"]
+- name: "Trang trí đồ uống"
+  en: "Drink garnishing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["trang trí thức uống"]
+- name: "Chuẩn bị quầy bar"
+  en: "Bar setup"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["setup quầy bar", "set up quầy bar"]
+- name: "Xây dựng menu đồ uống"
+  en: "Beverage menu development"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["sáng tạo đồ uống", "thiết kế menu đồ uống", "lên menu đồ uống"]
+- name: "Pha chế trà sữa"
+  en: "Bubble tea making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pha trà sữa", "làm trà sữa", "milk tea making"]
+- name: "Pha chế trà trái cây"
+  en: "Fruit tea making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pha trà trái cây", "pha trà hoa quả"]
+- name: "Pha trà"
+  en: "Tea brewing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["ủ trà", "pha chế trà", "tea making"]
+- name: "Pha chế nước ép"
+  en: "Juice making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["làm nước ép", "ép trái cây", "pha nước ép"]
+- name: "Pha chế sinh tố"
+  en: "Smoothie making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["làm sinh tố", "xay sinh tố", "pha sinh tố"]
+- name: "Pha chế đá xay"
+  en: "Ice blended drinks"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["đồ uống đá xay", "ice blended", "làm đá xay"]
+- name: "Phục vụ bàn"
+  en: "Table service"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["chạy bàn", "phục vụ tại bàn", "bưng bê"]
+- name: "Ghi order"
+  en: "Order taking"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["nhận order", "lấy order", "ghi món"]
+- name: "Set up bàn ăn"
+  en: "Table setting"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["setup bàn ăn", "bày bàn ăn", "sắp đặt bàn ăn"]
+- name: "Phục vụ tiệc"
+  en: "Banquet service"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["banquet serving", "phục vụ yến tiệc"]
+- name: "Phục vụ rượu vang"
+  en: "Wine service"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["rót rượu vang", "wine serving"]
+- name: "Kiến thức rượu vang"
+  en: "Wine knowledge"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["sommelier"]
+- name: "Nấu ăn"
+  en: "Cooking"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["nấu nướng", "nấu bếp", "chế biến món ăn"]
+- name: "Sơ chế thực phẩm"
+  en: "Food preparation"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["sơ chế nguyên liệu", "sơ chế món ăn", "food prep"]
+- name: "Kỹ thuật dùng dao bếp"
+  en: "Knife skills"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["kỹ năng dao", "cắt thái thực phẩm"]
+- name: "Nấu món Việt"
+  en: "Vietnamese cuisine"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp Việt", "món Việt", "Vietnamese cooking"]
+- name: "Nấu món Âu"
+  en: "European cuisine"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp Âu", "món Âu", "Western cuisine", "Western cooking"]
+- name: "Nấu món Nhật"
+  en: "Japanese cuisine"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp Nhật", "món Nhật", "Japanese cooking"]
+- name: "Nấu món Hàn"
+  en: "Korean cuisine"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp Hàn", "món Hàn", "Korean cooking"]
+- name: "Nấu món Hoa"
+  en: "Chinese cuisine"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp Hoa", "món Hoa", "bếp Trung", "món Trung", "nấu món Trung"]
+- name: "Nấu món chay"
+  en: "Vegetarian cooking"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["món chay", "bếp chay", "nấu chay"]
+- name: "Làm sushi"
+  en: "Sushi making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["sushi", "nắm sushi", "cuộn sushi"]
+- name: "Cắt sashimi"
+  en: "Sashimi cutting"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["sashimi", "làm sashimi", "thái sashimi"]
+- name: "Làm pizza"
+  en: "Pizza making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pizza", "nướng pizza"]
+- name: "Nướng BBQ"
+  en: "Barbecue grilling"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bbq", "làm đồ nướng", "barbecue"]
+- name: "Pha lóc thịt"
+  en: "Meat cutting"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pha thịt", "lọc thịt", "butchery", "xẻ thịt"]
+- name: "Trình bày món ăn"
+  en: "Food plating"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["trang trí món ăn", "decor món ăn", "bày trí món ăn"]
+- name: "Cắt tỉa rau củ quả"
+  en: "Fruit and vegetable carving"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["cắt tỉa hoa quả", "tỉa rau củ", "tỉa hoa quả", "cắt tỉa trái cây"]
+- name: "Nấu suất ăn công nghiệp"
+  en: "Industrial catering"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bếp ăn công nghiệp", "bếp ăn tập thể", "nấu ăn công nghiệp"]
+- name: "Xây dựng thực đơn"
+  en: "Menu planning"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["lên thực đơn", "thiết kế thực đơn", "xây dựng menu", "lên menu"]
+- name: "Tính food cost"
+  en: "Food costing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["food cost", "tính cost món ăn", "kiểm soát food cost"]
+- name: "Làm bánh"
+  en: "Baking"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["nướng bánh", "bakery"]
+- name: "Làm bánh mì"
+  en: "Bread making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bread baking", "nướng bánh mì"]
+- name: "Làm bánh ngọt"
+  en: "Pastry making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["pastry", "bánh ngọt"]
+- name: "Làm bánh kem"
+  en: "Cake making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["làm bánh sinh nhật", "làm bánh gato"]
+- name: "Trang trí bánh kem"
+  en: "Cake decorating"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["trang trí bánh", "cake decoration"]
+- name: "Bắt bông kem"
+  en: "Cream piping"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["bắt kem", "bóp bông kem"]
+- name: "Tạo hình fondant"
+  en: "Fondant work"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["fondant", "nặn fondant"]
+- name: "Làm món tráng miệng"
+  en: "Dessert making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["dessert", "làm đồ tráng miệng"]
+- name: "An toàn thực phẩm"
+  en: "Food safety"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["vệ sinh an toàn thực phẩm", "vsattp", "attp", "food hygiene", "an toàn vệ sinh thực phẩm"]
+- name: "Chứng nhận an toàn thực phẩm"
+  en: "Food safety certificate"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["chứng chỉ an toàn thực phẩm", "chứng chỉ vsattp", "giấy tập huấn an toàn thực phẩm", "giấy xác nhận kiến thức an toàn thực phẩm"]
+- name: "Rửa chén bát"
+  en: "Dishwashing"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["rửa chén", "rửa bát"]
+- name: "Lễ tân khách sạn"
+  en: "Hotel reception"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["front office", "front desk", "tiền sảnh khách sạn"]
+- name: "Check-in check-out khách sạn"
+  en: "Hotel check-in and check-out"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["check in check out", "check-in/check-out", "làm thủ tục nhận trả phòng"]
+- name: "Nhận đặt phòng"
+  en: "Hotel reservations"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["đặt phòng khách sạn", "room reservation", "booking phòng"]
+- name: "Concierge"
+  en: "Concierge service"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["hỗ trợ khách lưu trú", "dịch vụ concierge"]
+- name: "Night audit"
+  en: "Hotel night audit"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["kiểm toán đêm khách sạn"]
+- name: "Dọn phòng khách sạn"
+  en: "Housekeeping"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["buồng phòng", "làm phòng khách sạn", "nghiệp vụ buồng phòng", "house keeping"]
+- name: "Quản lý kênh OTA"
+  en: "OTA channel management"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["quản lý OTA", "channel manager", "OTA khách sạn"]
+- name: "Opera PMS"
+  en: "Opera PMS"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["Oracle Opera", "phần mềm Opera", "Opera khách sạn", "Oracle Hospitality Opera"]
+- name: "Smile PMS"
+  en: "Smile PMS"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["phần mềm Smile", "Smile khách sạn"]
+- name: "ezCloud"
+  en: "ezCloud"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["ezCloudhotel", "phần mềm ezCloud"]
+- name: "iPOS"
+  en: "iPOS"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["iPOS.vn", "phần mềm iPOS"]
+- name: "CukCuk"
+  en: "CukCuk"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["MISA CukCuk", "phần mềm CukCuk"]
+- name: "Phục vụ đồ ăn tại phòng"
+  en: "In-room dining"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["room service", "phục vụ tại phòng"]
+- name: "Nấu nước dùng"
+  en: "Broth making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["nấu nước lèo", "ninh nước dùng", "nấu nước súp"]
+- name: "Đứng bếp chảo"
+  en: "Wok cooking"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["đứng chảo", "xào chảo", "bếp chảo"]
+- name: "Bếp lạnh"
+  en: "Cold kitchen"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["garde manger", "chế biến món lạnh"]
+- name: "Chế biến hải sản"
+  en: "Seafood preparation"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["làm hải sản"]
+- name: "Nhào bột"
+  en: "Dough kneading"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["nhồi bột"]
+- name: "Trải ga giường"
+  en: "Bed making"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["làm giường", "trải giường"]
+- name: "Quản lý nhà hàng"
+  en: "Restaurant management"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["quản trị nhà hàng"]
+- name: "Quản lý khách sạn"
+  en: "Hotel management"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["quản trị khách sạn"]
+- name: "Quản lý bếp"
+  en: "Kitchen management"
+  group: "Nhà hàng - Khách sạn"
+  aliases: ["điều hành bếp"]
+
+# Du lịch - Sự kiện
+- name: "Hướng dẫn du lịch"
+  en: "Tour guiding"
+  group: "Du lịch - Sự kiện"
+  aliases: ["hướng dẫn viên du lịch", "tour guide", "dẫn tour"]
+- name: "Thẻ hướng dẫn viên du lịch quốc tế"
+  en: "International tour guide licence"
+  group: "Du lịch - Sự kiện"
+  aliases: ["thẻ hdv quốc tế", "thẻ hướng dẫn viên quốc tế"]
+- name: "Thẻ hướng dẫn viên du lịch nội địa"
+  en: "Domestic tour guide licence"
+  group: "Du lịch - Sự kiện"
+  aliases: ["thẻ hdv nội địa", "thẻ hướng dẫn viên nội địa"]
+- name: "Điều hành tour"
+  en: "Tour operation"
+  group: "Du lịch - Sự kiện"
+  aliases: ["tour operations", "điều hành du lịch"]
+- name: "Thiết kế tour"
+  en: "Tour itinerary design"
+  group: "Du lịch - Sự kiện"
+  aliases: ["xây dựng chương trình tour", "thiết kế chương trình tour", "thiết kế lịch trình tour"]
+- name: "Tư vấn tour"
+  en: "Tour consulting"
+  group: "Du lịch - Sự kiện"
+  aliases: ["bán tour", "tư vấn du lịch", "sale tour"]
+- name: "Hoạt náo"
+  en: "Group animation"
+  group: "Du lịch - Sự kiện"
+  aliases: ["khuấy động tập thể"]
+- name: "Đặt vé máy bay"
+  en: "Airline ticketing"
+  group: "Du lịch - Sự kiện"
+  aliases: ["booking vé máy bay", "xuất vé máy bay", "book vé máy bay", "bán vé máy bay", "ticketing máy bay"]
+- name: "Amadeus"
+  en: "Amadeus GDS"
+  group: "Du lịch - Sự kiện"
+  aliases: ["hệ thống Amadeus", "chứng chỉ Amadeus"]
+- name: "Sabre"
+  en: "Sabre GDS"
+  group: "Du lịch - Sự kiện"
+  aliases: ["hệ thống Sabre"]
+- name: "Làm hồ sơ visa"
+  en: "Visa application processing"
+  group: "Du lịch - Sự kiện"
+  aliases: ["làm visa", "tư vấn visa", "thủ tục visa", "xử lý hồ sơ visa"]
+- name: "Viết kịch bản sự kiện"
+  en: "Event scripting"
+  group: "Du lịch - Sự kiện"
+  aliases: ["kịch bản sự kiện", "kịch bản chương trình", "viết kịch bản chương trình"]
+- name: "Điều phối sự kiện"
+  en: "Event coordination"
+  group: "Du lịch - Sự kiện"
+  aliases: ["chạy chương trình", "chạy sự kiện"]
+- name: "Thi công sự kiện"
+  en: "Event setup"
+  group: "Du lịch - Sự kiện"
+  aliases: ["setup sự kiện", "set up sự kiện", "dựng sân khấu sự kiện"]
+- name: "Vận hành âm thanh ánh sáng"
+  en: "Sound and lighting operation"
+  group: "Du lịch - Sự kiện"
+  aliases: ["âm thanh ánh sáng", "kỹ thuật âm thanh ánh sáng", "audio lighting"]
+- name: "Tổ chức team building"
+  en: "Team building facilitation"
+  group: "Du lịch - Sự kiện"
+  aliases: ["team building", "teambuilding"]
+- name: "Thuyết minh điểm du lịch"
+  en: "Tour commentary"
+  group: "Du lịch - Sự kiện"
+  aliases: ["thuyết minh du lịch", "thuyết minh viên"]
+- name: "Galileo"
+  en: "Galileo GDS"
+  group: "Du lịch - Sự kiện"
+  aliases: ["hệ thống Galileo", "Travelport Galileo"]
+- name: "Trang trí tiệc cưới"
+  en: "Wedding decoration"
+  group: "Du lịch - Sự kiện"
+  aliases: ["decor tiệc cưới", "trang trí đám cưới", "wedding decor"]
+
+# Làm đẹp - Thể thao
+- name: "Cắt tóc"
+  en: "Haircutting"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["hớt tóc", "cắt tóc nam nữ", "hair cutting"]
+- name: "Cắt tóc nam"
+  en: "Men's haircutting"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["barber", "barbering", "hớt tóc nam", "cắt tóc barber"]
+- name: "Nhuộm tóc"
+  en: "Hair colouring"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["hair coloring", "nhuộm màu tóc", "làm màu tóc"]
+- name: "Uốn tóc"
+  en: "Hair perming"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["uốn xoăn", "làm xoăn tóc"]
+- name: "Duỗi tóc"
+  en: "Hair straightening"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["ép tóc", "ép thẳng tóc"]
+- name: "Tạo kiểu tóc"
+  en: "Hair styling"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["sấy tạo kiểu", "làm tóc tạo kiểu", "hairstyling", "sấy tóc tạo kiểu"]
+- name: "Gội đầu"
+  en: "Hair washing"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["gội đầu thư giãn", "shampooing"]
+- name: "Gội đầu dưỡng sinh"
+  en: "Therapeutic head wash"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["gội dưỡng sinh", "head spa", "headspa"]
+- name: "Làm móng"
+  en: "Nail care"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["nail", "làm nail", "manicure pedicure", "chăm sóc móng"]
+- name: "Sơn gel"
+  en: "Gel polish application"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["sơn móng gel", "gel polish"]
+- name: "Đắp bột móng"
+  en: "Acrylic nails"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["đắp bột", "móng bột", "nail bột"]
+- name: "Vẽ móng"
+  en: "Nail art"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["vẽ nail", "nail design", "vẽ móng nghệ thuật"]
+- name: "Trang điểm"
+  en: "Makeup"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["make up"]
+- name: "Nối mi"
+  en: "Eyelash extensions"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["nối mi thẩm mỹ", "eyelash extension", "lash extension"]
+- name: "Uốn mi"
+  en: "Lash lift"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["lash lifting"]
+- name: "Phun xăm thẩm mỹ"
+  en: "Permanent makeup"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["phun xăm", "phun thêu thẩm mỹ", "cosmetic tattooing"]
+- name: "Điêu khắc chân mày"
+  en: "Microblading"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["điêu khắc mày", "phẩy sợi chân mày", "hairstroke"]
+- name: "Xăm hình nghệ thuật"
+  en: "Tattooing"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["xăm hình", "xăm nghệ thuật", "tattoo"]
+- name: "Chăm sóc da mặt"
+  en: "Facial treatment"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["chăm sóc da", "facial", "skincare", "skin care"]
+- name: "Lấy nhân mụn"
+  en: "Acne extraction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["nặn mụn", "lấy mụn chuẩn y khoa"]
+- name: "Triệt lông"
+  en: "Laser hair removal"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["triệt lông vĩnh viễn"]
+- name: "Wax lông"
+  en: "Waxing"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["waxing lông", "wax lông body"]
+- name: "Vận hành máy thẩm mỹ công nghệ cao"
+  en: "Aesthetic device operation"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["vận hành máy spa"]
+- name: "Massage"
+  en: "Massage"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["mát xa", "massage body", "massage toàn thân"]
+- name: "Massage chân"
+  en: "Foot massage"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["mát xa chân"]
+- name: "Huấn luyện thể hình cá nhân"
+  en: "Personal training"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["personal trainer", "pt gym", "huấn luyện gym"]
+- name: "Lập giáo án tập luyện"
+  en: "Workout programming"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["thiết kế chương trình tập", "lên lịch tập", "thiết kế bài tập gym"]
+- name: "Tư vấn dinh dưỡng"
+  en: "Nutrition consulting"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["nutrition coaching", "tư vấn chế độ ăn"]
+- name: "Dạy yoga"
+  en: "Yoga instruction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["yoga", "hướng dẫn yoga", "yoga teaching"]
+- name: "Dạy pilates"
+  en: "Pilates instruction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["pilates", "hướng dẫn pilates"]
+- name: "Dạy bơi"
+  en: "Swimming instruction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["dạy bơi lội", "huấn luyện bơi lội"]
+- name: "Cứu hộ hồ bơi"
+  en: "Lifeguarding"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["cứu hộ bể bơi", "cứu đuối"]
+- name: "Nối tóc"
+  en: "Hair extensions"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["hair extension"]
+- name: "Cạo mặt"
+  en: "Face shaving"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["cạo râu", "cạo râu mặt"]
+- name: "Trang điểm cô dâu"
+  en: "Bridal makeup"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["makeup cô dâu", "trang điểm dự tiệc cưới"]
+- name: "Massage Thái"
+  en: "Thai massage"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["mát xa Thái"]
+- name: "Massage đá nóng"
+  en: "Hot stone massage"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["mát xa đá nóng"]
+- name: "Đo chỉ số cơ thể InBody"
+  en: "Body composition analysis"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["inbody", "đo inbody", "phân tích thành phần cơ thể"]
+- name: "Chứng chỉ huấn luyện viên NASM"
+  en: "NASM-CPT"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["nasm", "nasm cpt certification"]
+- name: "Dạy group fitness"
+  en: "Group fitness instruction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["group x", "huấn luyện group x", "dạy lớp group x"]
+- name: "Dạy võ thuật"
+  en: "Martial arts instruction"
+  group: "Làm đẹp - Thể thao"
+  aliases: ["huấn luyện võ thuật", "dạy võ"]
+
+# Y tế - Dược
+- name: "Chăm sóc bệnh nhân"
+  en: "Patient care"
+  group: "Y tế - Dược"
+  aliases: ["chăm sóc người bệnh", "nursing care"]
+- name: "Tiêm truyền"
+  en: "Injections and infusions"
+  group: "Y tế - Dược"
+  aliases: ["tiêm và truyền dịch", "tiêm truyền dịch", "tiêm thuốc truyền dịch"]
+- name: "Lấy ven"
+  en: "Venipuncture"
+  group: "Y tế - Dược"
+  aliases: ["lấy vein"]
+- name: "Lấy máu xét nghiệm"
+  en: "Phlebotomy"
+  group: "Y tế - Dược"
+  aliases: ["lấy máu", "lấy mẫu máu", "blood drawing", "blood collection"]
+- name: "Đo dấu hiệu sinh tồn"
+  en: "Vital signs monitoring"
+  group: "Y tế - Dược"
+  aliases: ["theo dõi dấu hiệu sinh tồn", "đo sinh hiệu", "theo dõi sinh hiệu", "vital signs"]
+- name: "Thay băng vết thương"
+  en: "Wound care"
+  group: "Y tế - Dược"
+  aliases: ["thay băng", "chăm sóc vết thương", "wound dressing"]
+- name: "Sơ cứu"
+  en: "First aid"
+  group: "Y tế - Dược"
+  aliases: ["sơ cấp cứu", "sơ cứu ban đầu", "cấp cứu ban đầu"]
+- name: "Hồi sức tim phổi"
+  en: "CPR"
+  group: "Y tế - Dược"
+  aliases: ["cpr aed", "ép tim thổi ngạt", "hồi sinh tim phổi", "cardiopulmonary resuscitation"]
+- name: "Cấp cứu hồi sức"
+  en: "Emergency and critical care"
+  group: "Y tế - Dược"
+  aliases: ["hồi sức cấp cứu", "hscc", "emergency care"]
+- name: "Kiểm soát nhiễm khuẩn"
+  en: "Infection control"
+  group: "Y tế - Dược"
+  aliases: ["chống nhiễm khuẩn", "infection prevention and control"]
+- name: "Tiệt khuẩn dụng cụ y tế"
+  en: "Medical instrument sterilisation"
+  group: "Y tế - Dược"
+  aliases: ["hấp sấy dụng cụ y tế", "khử khuẩn dụng cụ", "tiệt trùng dụng cụ", "sterilization of instruments"]
+- name: "Phụ mổ"
+  en: "Surgical assistance"
+  group: "Y tế - Dược"
+  aliases: ["phụ phẫu thuật"]
+- name: "Gây mê hồi sức"
+  en: "Anaesthesia"
+  group: "Y tế - Dược"
+  aliases: ["gây mê", "anesthesia", "kỹ thuật gây mê"]
+- name: "Hộ sinh"
+  en: "Midwifery"
+  group: "Y tế - Dược"
+  aliases: ["đỡ đẻ", "đỡ sinh"]
+- name: "Tiêm chủng"
+  en: "Vaccination"
+  group: "Y tế - Dược"
+  aliases: ["tiêm vắc xin", "tiêm vaccine", "tiêm chủng mở rộng"]
+- name: "Chăm sóc người cao tuổi"
+  en: "Elderly care"
+  group: "Y tế - Dược"
+  aliases: ["chăm sóc người già", "chăm người già", "elder care", "chăm sóc ông bà"]
+- name: "Khám bệnh"
+  en: "Medical examination"
+  group: "Y tế - Dược"
+  aliases: ["khám lâm sàng", "clinical examination", "khám bệnh lâm sàng"]
+- name: "Ghi chép hồ sơ bệnh án"
+  en: "Medical record keeping"
+  group: "Y tế - Dược"
+  aliases: ["làm hồ sơ bệnh án", "ghi hồ sơ bệnh án", "medical records", "lập bệnh án"]
+- name: "Đọc điện tâm đồ"
+  en: "ECG interpretation"
+  group: "Y tế - Dược"
+  aliases: ["đọc ecg", "đọc kết quả điện tim"]
+- name: "Siêu âm chẩn đoán"
+  en: "Diagnostic ultrasound"
+  group: "Y tế - Dược"
+  aliases: ["siêu âm", "ultrasound", "siêu âm tổng quát"]
+- name: "Chụp X-quang"
+  en: "X-ray imaging"
+  group: "Y tế - Dược"
+  aliases: ["x quang", "x-ray", "chụp xquang", "radiography"]
+- name: "Chụp CT"
+  en: "CT scanning"
+  group: "Y tế - Dược"
+  aliases: ["chụp cắt lớp vi tính", "ct scan", "chụp ct scanner"]
+- name: "Chụp MRI"
+  en: "MRI scanning"
+  group: "Y tế - Dược"
+  aliases: ["mri", "chụp cộng hưởng từ"]
+- name: "An toàn bức xạ"
+  en: "Radiation safety"
+  group: "Y tế - Dược"
+  aliases: ["chứng chỉ an toàn bức xạ", "chứng nhận an toàn bức xạ"]
+- name: "Xét nghiệm huyết học"
+  en: "Haematology testing"
+  group: "Y tế - Dược"
+  aliases: ["hematology testing", "huyết học"]
+- name: "Xét nghiệm sinh hóa"
+  en: "Clinical biochemistry testing"
+  group: "Y tế - Dược"
+  aliases: ["xét nghiệm hóa sinh", "sinh hóa máu"]
+- name: "Xét nghiệm vi sinh"
+  en: "Microbiology testing"
+  group: "Y tế - Dược"
+  aliases: ["nuôi cấy vi sinh", "xét nghiệm vi sinh y học"]
+- name: "Xét nghiệm PCR"
+  en: "PCR testing"
+  group: "Y tế - Dược"
+  aliases: ["pcr", "realtime pcr", "real-time pcr", "kỹ thuật pcr"]
+- name: "Tư vấn sử dụng thuốc"
+  en: "Medication counselling"
+  group: "Y tế - Dược"
+  aliases: ["tư vấn thuốc", "medication counseling", "tư vấn dùng thuốc"]
+- name: "Cấp phát thuốc"
+  en: "Drug dispensing"
+  group: "Y tế - Dược"
+  aliases: ["bán thuốc theo đơn", "phát thuốc", "medication dispensing"]
+- name: "Thực hành nhà thuốc GPP"
+  en: "GPP pharmacy practice"
+  group: "Y tế - Dược"
+  aliases: ["gpp", "tiêu chuẩn gpp", "good pharmacy practice", "thực hành tốt nhà thuốc"]
+- name: "Dược lâm sàng"
+  en: "Clinical pharmacy"
+  group: "Y tế - Dược"
+  aliases: []
+- name: "Chứng chỉ hành nghề điều dưỡng"
+  en: "Nursing licence"
+  group: "Y tế - Dược"
+  aliases: ["giấy phép hành nghề điều dưỡng", "cchn điều dưỡng", "nursing license"]
+- name: "Chứng chỉ hành nghề bác sĩ"
+  en: "Medical practice licence"
+  group: "Y tế - Dược"
+  aliases: ["giấy phép hành nghề bác sĩ", "cchn bác sĩ", "chứng chỉ hành nghề y", "medical license"]
+- name: "Chứng chỉ hành nghề dược"
+  en: "Pharmacist licence"
+  group: "Y tế - Dược"
+  aliases: ["cchn dược", "chứng chỉ hành nghề dược sĩ", "pharmacist license"]
+- name: "Phụ tá nha khoa"
+  en: "Dental assisting"
+  group: "Y tế - Dược"
+  aliases: ["trợ thủ nha khoa"]
+- name: "Cạo vôi răng"
+  en: "Dental scaling"
+  group: "Y tế - Dược"
+  aliases: ["lấy cao răng", "lấy vôi răng", "teeth cleaning"]
+- name: "Phục hình răng"
+  en: "Dental prosthetics"
+  group: "Y tế - Dược"
+  aliases: ["phục hình nha khoa", "làm răng sứ", "răng giả"]
+- name: "Chỉnh nha"
+  en: "Orthodontics"
+  group: "Y tế - Dược"
+  aliases: ["niềng răng", "chỉnh hình răng"]
+- name: "Vật lý trị liệu"
+  en: "Physiotherapy"
+  group: "Y tế - Dược"
+  aliases: ["physical therapy", "vltl", "vật lý trị liệu phục hồi chức năng"]
+- name: "Phục hồi chức năng"
+  en: "Rehabilitation"
+  group: "Y tế - Dược"
+  aliases: ["phcn", "rehabilitation therapy"]
+- name: "Điện trị liệu"
+  en: "Electrotherapy"
+  group: "Y tế - Dược"
+  aliases: ["điện liệu pháp"]
+- name: "Xoa bóp bấm huyệt"
+  en: "Acupressure"
+  group: "Y tế - Dược"
+  aliases: ["bấm huyệt", "massage bấm huyệt", "day ấn huyệt"]
+- name: "Châm cứu"
+  en: "Acupuncture"
+  group: "Y tế - Dược"
+  aliases: ["châm kim", "acupuncture therapy"]
+- name: "Khám bệnh thú y"
+  en: "Veterinary examination"
+  group: "Y tế - Dược"
+  aliases: ["khám chữa bệnh thú cưng", "khám chữa bệnh động vật", "điều trị thú y", "chữa bệnh thú y"]
+- name: "Phẫu thuật thú y"
+  en: "Veterinary surgery"
+  group: "Y tế - Dược"
+  aliases: ["mổ thú y", "phẫu thuật chó mèo"]
+- name: "Cắt tỉa lông thú cưng"
+  en: "Pet grooming"
+  group: "Y tế - Dược"
+  aliases: ["grooming", "grooming thú cưng", "cắt tỉa lông chó mèo", "cạo lông chó mèo"]
+- name: "Chăm sóc thú cưng"
+  en: "Pet care"
+  group: "Y tế - Dược"
+  aliases: ["chăm sóc chó mèo", "pet sitting", "trông giữ thú cưng"]
+- name: "Đặt ống thông tiểu"
+  en: "Urinary catheterisation"
+  group: "Y tế - Dược"
+  aliases: ["đặt sonde tiểu", "thông tiểu", "urinary catheterization"]
+- name: "Chẩn đoán bệnh"
+  en: "Medical diagnosis"
+  group: "Y tế - Dược"
+  aliases: ["chẩn đoán lâm sàng", "clinical diagnosis"]
+- name: "Kê đơn thuốc"
+  en: "Prescribing medication"
+  group: "Y tế - Dược"
+  aliases: ["kê đơn", "kê toa thuốc", "kê toa"]
+- name: "Đo điện tim"
+  en: "ECG recording"
+  group: "Y tế - Dược"
+  aliases: ["đo ecg", "đo điện tâm đồ"]
+- name: "Nội kiểm chất lượng xét nghiệm"
+  en: "Laboratory quality control"
+  group: "Y tế - Dược"
+  aliases: ["nội kiểm xét nghiệm", "iqc xét nghiệm"]
+- name: "Nhổ răng"
+  en: "Tooth extraction"
+  group: "Y tế - Dược"
+  aliases: ["nhổ răng khôn", "tooth removal"]
+
+# Giáo dục - Đào tạo
+- name: "Giảng dạy"
+  en: "Teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy học", "đứng lớp"]
+- name: "Soạn giáo án"
+  en: "Lesson planning"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["thiết kế giáo án", "soạn bài giảng", "lập giáo án", "lesson plan", "soạn bài dạy"]
+- name: "Quản lý lớp học"
+  en: "Classroom management"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["quản lớp", "quản lý học sinh trên lớp"]
+- name: "Dạy kèm"
+  en: "Tutoring"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["gia sư", "dạy kèm tại nhà", "dạy kèm 1-1"]
+- name: "Trợ giảng"
+  en: "Teaching assistance"
+  group: "Giáo dục - Đào tạo"
+  aliases: []
+- name: "Ra đề kiểm tra"
+  en: "Test design"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["ra đề thi", "biên soạn đề thi", "soạn đề kiểm tra"]
+- name: "Dạy tiếng Anh"
+  en: "English teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["teaching english", "giảng dạy tiếng Anh"]
+- name: "Luyện thi IELTS"
+  en: "IELTS teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy ielts", "giảng dạy ielts"]
+- name: "Dạy tiểu học"
+  en: "Primary school teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["giảng dạy tiểu học"]
+- name: "Dạy STEM"
+  en: "STEM teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["giáo dục stem", "giảng dạy stem", "stem education"]
+- name: "Dạy vẽ"
+  en: "Art teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy mỹ thuật", "giảng dạy mỹ thuật"]
+- name: "Dạy nhạc"
+  en: "Music teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy âm nhạc", "giảng dạy âm nhạc"]
+- name: "Dạy trực tuyến"
+  en: "Online teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy online", "dạy học trực tuyến", "giảng dạy trực tuyến"]
+- name: "Thiết kế bài giảng e-learning"
+  en: "E-learning content development"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["thiết kế bài giảng điện tử", "soạn bài giảng điện tử", "bài giảng e-learning"]
+- name: "Google Classroom"
+  en: "Google Classroom"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["gg classroom", "lớp học google"]
+- name: "Kahoot"
+  en: "Kahoot"
+  group: "Giáo dục - Đào tạo"
+  aliases: []
+- name: "Quizizz"
+  en: "Quizizz"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["quizziz", "wayground"]
+- name: "Moodle"
+  en: "Moodle"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["lms moodle"]
+- name: "Azota"
+  en: "Azota"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["azota.vn"]
+- name: "Chăm sóc trẻ mầm non"
+  en: "Preschool childcare"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["nuôi dạy trẻ mầm non", "chăm sóc trẻ ở lớp mầm non"]
+- name: "Dạy mầm non"
+  en: "Preschool teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["giảng dạy mầm non", "early childhood education", "giáo dục mầm non"]
+- name: "Phương pháp Montessori"
+  en: "Montessori method"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["montessori", "giáo dục montessori", "dạy montessori"]
+- name: "Giáo dục đặc biệt"
+  en: "Special education"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["dạy trẻ đặc biệt", "special needs education"]
+- name: "Can thiệp sớm"
+  en: "Early intervention"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["can thiệp sớm trẻ tự kỷ", "can thiệp trẻ đặc biệt"]
+- name: "Trị liệu ABA"
+  en: "Applied behaviour analysis"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["aba", "phương pháp aba", "applied behavior analysis", "can thiệp aba"]
+- name: "Âm ngữ trị liệu"
+  en: "Speech therapy"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["trị liệu ngôn ngữ", "ngôn ngữ trị liệu"]
+- name: "Nghiệp vụ sư phạm"
+  en: "Pedagogy"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["chứng chỉ nghiệp vụ sư phạm", "chứng chỉ sư phạm", "kỹ năng sư phạm"]
+- name: "Chứng chỉ TESOL"
+  en: "TESOL certificate"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["tesol"]
+- name: "Chứng chỉ CELTA"
+  en: "CELTA certificate"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["celta"]
+- name: "Chủ nhiệm lớp"
+  en: "Homeroom teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["giáo viên chủ nhiệm", "công tác chủ nhiệm"]
+- name: "Chấm bài"
+  en: "Grading"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["chấm điểm bài thi", "chấm bài kiểm tra"]
+- name: "Dạy toán"
+  en: "Maths teaching"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["giảng dạy toán", "dạy môn toán", "math teaching"]
+- name: "Làm đồ dùng dạy học"
+  en: "Teaching aid making"
+  group: "Giáo dục - Đào tạo"
+  aliases: ["làm đồ chơi mầm non", "làm học cụ", "làm giáo cụ"]
+
+# Bán lẻ - Kho vận
+- name: "Thu ngân"
+  en: "Cashiering"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["cashier", "thu ngân siêu thị", "thu ngân nhà hàng", "tính tiền tại quầy"]
+- name: "Sử dụng máy POS"
+  en: "POS operation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["máy pos", "hệ thống pos", "phần mềm pos", "point of sale", "pos system"]
+- name: "Kiểm quỹ cuối ca"
+  en: "Cash reconciliation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["kết ca thu ngân", "đối chiếu tiền cuối ca", "kiểm đếm quỹ cuối ca"]
+- name: "KiotViet"
+  en: "KiotViet"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["phần mềm kiotviet", "kiot viet"]
+- name: "Sapo"
+  en: "Sapo POS"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["phần mềm sapo"]
+- name: "Trưng bày hàng hóa"
+  en: "Product display"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["visual merchandising", "trưng bày sản phẩm", "merchandising", "trưng bày cửa hàng"]
+- name: "Sắp xếp hàng lên kệ"
+  en: "Shelf stocking"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lên kệ", "chất hàng lên kệ", "bày hàng lên kệ", "sắp xếp quầy kệ", "fill hàng"]
+- name: "Kiểm kê hàng hóa"
+  en: "Stocktaking"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["kiểm kê", "kiểm kê kho", "kiểm đếm hàng hóa", "inventory count", "cycle count"]
+- name: "Nhận hàng nhập kho"
+  en: "Goods receipt"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["nhận hàng", "tiếp nhận hàng hóa", "goods receiving", "nhập hàng vào kho"]
+- name: "Soạn hàng"
+  en: "Order picking"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lấy hàng theo đơn", "picking", "nhặt hàng", "soạn đơn hàng"]
+- name: "Đóng gói hàng hóa"
+  en: "Packing"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["đóng gói", "đóng gói sản phẩm", "đóng hàng", "gói hàng", "Product packing"]
+- name: "Sắp xếp kho theo FIFO"
+  en: "FIFO stock rotation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["fifo", "nhập trước xuất trước", "first in first out"]
+- name: "Bốc xếp hàng hóa"
+  en: "Cargo loading and unloading"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bốc xếp", "bốc vác", "khuân vác", "bốc dỡ hàng hóa"]
+- name: "Vận hành xe nâng"
+  en: "Forklift operation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lái xe nâng", "xe nâng", "forklift", "xe nâng hàng"]
+- name: "Chứng chỉ lái xe nâng"
+  en: "Forklift licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["chứng chỉ xe nâng", "bằng lái xe nâng", "chứng chỉ vận hành xe nâng", "forklift license"]
+- name: "Giao hàng"
+  en: "Delivery"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["shipper", "ship hàng", "giao nhận hàng hóa tận nơi", "giao hàng tận nơi"]
+- name: "Lái xe ô tô"
+  en: "Car driving"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lái xe hơi", "lái ô tô", "lái xe con"]
+- name: "Lái xe tải"
+  en: "Truck driving"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lái tải"]
+- name: "Lái xe container"
+  en: "Container truck driving"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lái xe đầu kéo", "lái cont", "tractor trailer driving"]
+- name: "Lái xe khách"
+  en: "Passenger coach driving"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["lái xe chở khách"]
+- name: "Bằng lái xe A1"
+  en: "Class A1 driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái A1", "bằng lái hạng A1", "bằng lái xe hạng A1", "giấy phép lái xe A1", "giấy phép lái xe hạng A1", "GPLX A1", "GPLX hạng A1"]
+- name: "Bằng lái xe A2"
+  en: "Class A2 driving licence (pre-2025)"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái A2", "bằng lái hạng A2", "bằng lái xe hạng A2", "giấy phép lái xe A2", "giấy phép lái xe hạng A2", "GPLX A2", "GPLX hạng A2"]
+- name: "Bằng lái xe A"
+  en: "Class A driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái A", "bằng lái hạng A", "bằng lái xe hạng A", "giấy phép lái xe A", "giấy phép lái xe hạng A", "GPLX A", "GPLX hạng A"]
+- name: "Bằng lái xe A3"
+  en: "Class A3 driving licence (pre-2025)"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái A3", "bằng lái hạng A3", "bằng lái xe hạng A3", "giấy phép lái xe A3", "giấy phép lái xe hạng A3", "GPLX A3", "GPLX hạng A3"]
+- name: "Bằng lái xe B1"
+  en: "Class B1 driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái B1", "bằng lái hạng B1", "bằng lái xe hạng B1", "giấy phép lái xe B1", "giấy phép lái xe hạng B1", "GPLX B1", "GPLX hạng B1"]
+- name: "Bằng lái xe B2"
+  en: "Class B2 driving licence (pre-2025)"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái B2", "bằng lái hạng B2", "bằng lái xe hạng B2", "giấy phép lái xe B2", "giấy phép lái xe hạng B2", "GPLX B2", "GPLX hạng B2", "bằng B2"]
+- name: "Bằng lái xe B"
+  en: "Class B driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái B", "bằng lái hạng B", "bằng lái xe hạng B", "giấy phép lái xe B", "giấy phép lái xe hạng B", "GPLX B", "GPLX hạng B"]
+- name: "Bằng lái xe C1"
+  en: "Class C1 driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái C1", "bằng lái hạng C1", "bằng lái xe hạng C1", "giấy phép lái xe C1", "giấy phép lái xe hạng C1", "GPLX C1", "GPLX hạng C1"]
+- name: "Bằng lái xe C"
+  en: "Class C driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái C", "bằng lái hạng C", "bằng lái xe hạng C", "giấy phép lái xe C", "giấy phép lái xe hạng C", "GPLX C", "GPLX hạng C"]
+- name: "Bằng lái xe D1"
+  en: "Class D1 driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái D1", "bằng lái hạng D1", "bằng lái xe hạng D1", "giấy phép lái xe D1", "giấy phép lái xe hạng D1", "GPLX D1", "GPLX hạng D1"]
+- name: "Bằng lái xe D2"
+  en: "Class D2 driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái D2", "bằng lái hạng D2", "bằng lái xe hạng D2", "giấy phép lái xe D2", "giấy phép lái xe hạng D2", "GPLX D2", "GPLX hạng D2"]
+- name: "Bằng lái xe D"
+  en: "Class D driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái D", "bằng lái hạng D", "bằng lái xe hạng D", "giấy phép lái xe D", "giấy phép lái xe hạng D", "GPLX D", "GPLX hạng D"]
+- name: "Bằng lái xe E"
+  en: "Class E driving licence (pre-2025)"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái E", "bằng lái hạng E", "bằng lái xe hạng E", "giấy phép lái xe E", "giấy phép lái xe hạng E", "GPLX E", "GPLX hạng E"]
+- name: "Bằng lái xe FC"
+  en: "Class FC driving licence (pre-2025)"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái FC", "bằng lái hạng FC", "bằng lái xe hạng FC", "giấy phép lái xe FC", "giấy phép lái xe hạng FC", "GPLX FC", "GPLX hạng FC", "bằng FC"]
+- name: "Bằng lái xe CE"
+  en: "Class CE driving licence"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["bằng lái CE", "bằng lái hạng CE", "bằng lái xe hạng CE", "giấy phép lái xe CE", "giấy phép lái xe hạng CE", "GPLX CE", "GPLX hạng CE"]
+- name: "Nhận biết tiền giả"
+  en: "Counterfeit money detection"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["phân biệt tiền thật tiền giả", "kiểm tra tiền giả"]
+- name: "Bố trí hàng theo planogram"
+  en: "Planogram execution"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["planogram", "sơ đồ trưng bày"]
+- name: "Kiểm tra hạn sử dụng"
+  en: "Expiry date checking"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["kiểm date", "kiểm tra date", "check date"]
+- name: "Xuất hàng kho"
+  en: "Goods issue"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["xuất hàng", "xuất kho hàng hóa", "goods dispatch"]
+- name: "Dán tem nhãn"
+  en: "Labelling"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["dán nhãn", "dán tem", "dán mã vạch", "labeling"]
+- name: "Phân loại hàng hóa"
+  en: "Parcel sorting"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["chia chọn hàng hóa", "phân loại bưu kiện", "chia hàng"]
+- name: "Sắp xếp kho theo FEFO"
+  en: "FEFO stock rotation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["fefo", "hết hạn trước xuất trước", "first expired first out"]
+- name: "Quét mã vạch"
+  en: "Barcode scanning"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["máy quét mã vạch", "scan hàng", "sử dụng máy PDA", "quét barcode"]
+- name: "Sử dụng xe nâng tay"
+  en: "Pallet jack operation"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["xe nâng tay", "hand pallet truck", "kéo pallet tay"]
+- name: "Quản lý kho"
+  en: "Warehouse management"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["quản lý kho hàng", "quản trị kho", "thủ kho", "nghiệp vụ kho"]
+- name: "Quản lý cửa hàng"
+  en: "Store management"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["quản lý shop", "cửa hàng trưởng"]
+- name: "WMS"
+  en: "Warehouse management system"
+  group: "Bán lẻ - Kho vận"
+  aliases: ["phần mềm quản lý kho"]
+
+# Dịch vụ - Lao động phổ thông
+- name: "Bảo vệ an ninh"
+  en: "Security guarding"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["bảo vệ", "security guard", "bảo vệ tòa nhà", "nghiệp vụ bảo vệ"]
+- name: "Chứng chỉ nghiệp vụ bảo vệ"
+  en: "Security guard certificate"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giấy chứng nhận nghiệp vụ bảo vệ", "thẻ bảo vệ"]
+- name: "Tuần tra canh gác"
+  en: "Security patrol"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["tuần tra", "canh gác", "tuần tra an ninh"]
+- name: "Giám sát camera an ninh"
+  en: "CCTV monitoring"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giám sát camera", "quan sát camera", "trực camera", "cctv"]
+- name: "Kiểm soát ra vào"
+  en: "Access control"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["kiểm soát người ra vào", "kiểm soát cổng"]
+- name: "Giữ xe"
+  en: "Parking attendance"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["trông xe", "trông giữ xe", "sắp xếp bãi xe", "giữ xe máy"]
+- name: "Vệ sinh văn phòng"
+  en: "Office cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["tạp vụ", "lao công", "vệ sinh tòa nhà"]
+- name: "Vệ sinh công nghiệp"
+  en: "Industrial cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["làm sạch công nghiệp", "tổng vệ sinh công nghiệp"]
+- name: "Vận hành máy chà sàn"
+  en: "Floor scrubber operation"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["chà sàn", "máy chà sàn", "đánh sàn"]
+- name: "Lau kính"
+  en: "Window cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["vệ sinh kính", "lau kính tòa nhà"]
+- name: "Giúp việc nhà"
+  en: "Housework"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giúp việc", "giúp việc gia đình", "domestic help", "làm việc nhà"]
+- name: "Dọn dẹp nhà cửa"
+  en: "House cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["dọn nhà", "vệ sinh nhà cửa", "dọn dẹp nhà"]
+- name: "Trông trẻ"
+  en: "Babysitting"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giữ trẻ", "bảo mẫu", "chăm trẻ", "trông em bé", "giữ em bé", "nanny"]
+- name: "Chăm sóc trẻ sơ sinh"
+  en: "Newborn care"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["chăm em bé sơ sinh", "chăm trẻ sơ sinh", "tắm bé sơ sinh"]
+- name: "Chăm sóc mẹ sau sinh"
+  en: "Postpartum care"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["chăm sóc sau sinh", "chăm bà đẻ"]
+- name: "Giặt ủi"
+  en: "Laundry"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giặt là", "giặt đồ", "laundry service"]
+- name: "Chuyển nhà"
+  en: "House moving"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["chuyển nhà trọn gói", "dọn chuyển nhà", "moving service"]
+- name: "Sửa đồ gia dụng"
+  en: "Household appliance repair"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["sửa chữa đồ gia dụng", "sửa thiết bị gia dụng"]
+- name: "Sửa khóa"
+  en: "Locksmithing"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["làm chìa khóa"]
+- name: "Thông cống nghẹt"
+  en: "Drain unclogging"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["thông cống", "thông tắc cống"]
+- name: "Công tác xã hội"
+  en: "Social work"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: []
+- name: "Tham vấn tâm lý"
+  en: "Psychological counselling"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["tư vấn tâm lý", "psychological counseling"]
+- name: "Chứng nhận huấn luyện PCCC"
+  en: "Fire safety training certificate"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["chứng chỉ pccc", "giấy chứng nhận pccc"]
+- name: "Giặt thảm"
+  en: "Carpet cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giặt thảm văn phòng", "giặt sofa thảm"]
+- name: "Ủi đồ"
+  en: "Ironing"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["là quần áo", "ủi quần áo", "là ủi"]
+- name: "Giặt khô"
+  en: "Dry cleaning"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["giặt hấp", "giặt khô là hơi"]
+- name: "Cắt cỏ"
+  en: "Lawn mowing"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["cắt cỏ sân vườn", "phát cỏ"]
+- name: "Lắp ráp đồ nội thất"
+  en: "Furniture assembly"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["lắp tủ giường", "ráp đồ gỗ"]
+- name: "Quản lý ca công tác xã hội"
+  en: "Social case management"
+  group: "Dịch vụ - Lao động phổ thông"
+  aliases: ["quản lý ca", "quản lý trường hợp", "case management xã hội"]

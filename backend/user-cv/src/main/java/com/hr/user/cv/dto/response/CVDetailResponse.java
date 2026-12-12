@@ -11,7 +11,9 @@ import lombok.Data;
 public class CVDetailResponse {
     private UUID userId;
     private Long positionId;
-    private UUID workLocationId;
+    private Long workLocationId;
+    private UUID locationId;
+    private boolean searchable;
     private UUID imageAttachmentId;
     private UUID cvAttachmentId;
     private String summary;

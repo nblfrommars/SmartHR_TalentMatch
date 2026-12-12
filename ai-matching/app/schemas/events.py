@@ -13,6 +13,7 @@ Các model chỉ đọc những trường ai-matching cần; trường thừa (c
 from datetime import UTC, datetime
 from enum import IntEnum
 from typing import Generic, Self, TypeVar
+from uuid import UUID
 
 from pydantic import AwareDatetime, Field, NonNegativeInt, model_validator
 
@@ -66,6 +67,8 @@ class JobRes(CamelModel):
     # job-service có bỏ trường này thì event vẫn được nhận (không rơi hết vào DLQ)
     company_id: str | None = None
     company_name: str | None = None
+    # userId của HR đăng job (JobRes.createdBy): HR chỉ tìm ứng viên cho job của mình
+    created_by: str | None = None
     title: str = Field(min_length=1)
     description: str | None = ""
     level: Level | None = None
@@ -113,6 +116,7 @@ class JobRes(CamelModel):
             job_id=self.id,
             company_id=self.company_id,
             company_name=self.company_name,
+            created_by=self.created_by,
             title=self.title,
             description=self.description or "",
             status=self.status,
@@ -177,17 +181,34 @@ class CvProfileSkill(CamelModel):
 class CvProfileData(CamelModel):
     """Mỗi User có đúng một CV profile, khóa chính là userId nên cvId = userId.
 
-    Không dùng cvAttachmentUrl (link MinIO ký sẵn, hết hạn sau 5 phút) và không lưu nó vào Qdrant.
+    cv_profile.deleted chỉ có userId. user-cv bản mới không còn gửi cvAttachmentUrl (link MinIO
+    hết hạn sau vài phút); bản cũ có gửi thì bỏ qua, không lưu vào Qdrant.
     """
 
     user_id: str
     position_id: int | None = None
-    work_location_id: int | str | None = None
+    # Mã / tên vị trí (danh mục của user-cv). Mã trùng Level (INTERN … MANAGER): dùng làm cấp bậc
+    position_code: str | None = None
+    position_name: str | None = None
+    work_location_id: int | UUID | None = None
+    location_id: str | None = None
+    # Tên địa điểm (danh mục của job-service), để lọc ứng viên theo địa điểm
+    location_name: str | None = None
+    # Tỉnh/thành chứa location_id (cho điểm địa điểm: cùng tỉnh khác quận vẫn gần)
+    location_parent_id: str | None = None
+    # Ứng viên cho phép HR tìm thấy CV. None (event cũ) thì dùng AI_CV_SEARCHABLE_DEFAULT
+    searchable: bool | None = None
     cv_attachment_id: str | None = None
     summary: str | None = None
     edu_level: EduLevel | None = None
     education: str | None = None
     skills: list[CvProfileSkill] | None = None
+
+    def _level(self) -> Level | None:
+        code = (self.position_code or "").strip().upper()
+        if code in Level.__members__:
+            return Level(code)
+        return Level.INTERN if self.edu_level == EduLevel.STUDENT else None
 
     def to_snapshot(
         self, updated_at: datetime | None = None, searchable: bool = False
@@ -206,6 +227,15 @@ class CvProfileData(CamelModel):
             if self.education or self.edu_level is not None
             else []
         )
+
+        work_location_id = self.work_location_id
+        location_id = self.location_id
+
+        if isinstance(work_location_id, UUID):
+            if location_id is None:
+                location_id = str(work_location_id)
+            work_location_id = None
+
         return CvSnapshot(
             cv_id=self.user_id,
             user_id=self.user_id,
@@ -214,11 +244,15 @@ class CvProfileData(CamelModel):
             summary=self.summary,
             # Số năm kinh nghiệm ước lượng = số năm lớn nhất trong các skill
             years_experience=max(years) if years else None,
-            # Chỉ suy ra cấp bậc khi chắc chắn (đang là sinh viên); còn lại để trống (trung tính)
-            level=Level.INTERN if self.edu_level == EduLevel.STUDENT else None,
+            # Cấp bậc lấy từ vị trí mong muốn; không có thì chỉ suy ra khi chắc chắn (sinh viên)
+            level=self._level(),
+            headline=self.position_name,
+            location=self.location_name,
             skills=[CvSkill(name=s.skill, years=s.years_of_experience) for s in skills],
             education=education,
             position_id=self.position_id,
-            work_location_id=self.work_location_id,
+            work_location_id=work_location_id,
+            location_id=location_id,
+            location_parent_id=self.location_parent_id,
             edu_level=self.edu_level.name if self.edu_level is not None else None,
         )

@@ -16,7 +16,7 @@ function Gate({ title, children }) {
 
 /** Ẩn/hiện theo đăng nhập và vai trò. Backend vẫn là nơi chặn quyền thật. */
 export default function RequireRole({ roles, children }) {
-  const { ready, authenticated, unavailable, hasRole, login } = useAuth();
+  const { ready, authenticated, unavailable, hasRole, login, logout } = useAuth();
 
   if (!ready) {
     return (
@@ -55,6 +55,24 @@ export default function RequireRole({ roles, children }) {
     );
   }
 
+  // Đăng nhập được nhưng chưa có vai trò nào: HR tự đăng ký đang chờ ADMIN duyệt
+  if (roles && !["USER", "HR", "ADMIN"].some(hasRole)) {
+    return (
+      <Gate title="Tài khoản đang chờ duyệt">
+        <p>
+          Tài khoản nhà tuyển dụng của bạn cần quản trị viên duyệt trước khi đăng tin và xem ứng viên. Sau khi được
+          duyệt, hãy đăng xuất rồi đăng nhập lại để cập nhật quyền.
+        </p>
+        <button
+          type="button"
+          onClick={() => logout()}
+          className="rounded-lg border border-zinc-300 px-5 py-2.5 font-semibold text-zinc-700 hover:bg-zinc-50"
+        >
+          Đăng xuất
+        </button>
+      </Gate>
+    );
+  }
   if (roles && !roles.some(hasRole)) {
     return (
       <Gate title="Không có quyền truy cập">

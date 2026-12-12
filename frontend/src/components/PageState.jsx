@@ -7,11 +7,12 @@ export function Loading({ label = "Đang tải..." }) {
   );
 }
 
-export function Empty({ title, hint }) {
+export function Empty({ title, hint, action }) {
   return (
     <div className="rounded-xl border border-dashed border-zinc-300 bg-white px-6 py-14 text-center">
       <p className="text-base font-semibold text-zinc-800">{title}</p>
       {hint && <p className="mt-1 text-sm text-zinc-500">{hint}</p>}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }

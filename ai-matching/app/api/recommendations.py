@@ -12,12 +12,20 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import Field
 
-from app.api.auth import IdentityDep, Role, ensure_cv_access
+from app.api.auth import (
+    IdentityDep,
+    Role,
+    ensure_cv_access,
+    ensure_cv_searchable,
+    ensure_job_access,
+    ensure_job_public,
+)
 from app.core.container import Container, get_container
 from app.explain.llm import facts_for
 from app.explain.template import Explanation
 from app.retrieval import filters
 from app.retrieval.nl_query import MAX_QUERY_CHARS, ParsedQuery, build_query_source
+from app.retrieval.scoring import Breakdown
 from app.retrieval.service import Match, NotIndexedError, PairScore
 from app.schemas import JobType, Level
 from app.schemas.common import CamelModel
@@ -30,11 +38,11 @@ ContainerDep = Annotated[Container, Depends(get_container)]
 
 
 class ScoreBreakdown(CamelModel):
-    hybrid: float
-    skill: float
+    semantic: float  # độ giống ngữ nghĩa CV - job (0..1, điểm tuyệt đối)
+    skill: float  # skill bắt buộc khớp, có tính số năm và skill gần đúng
     level: float
-    exp: float
-    salary: float
+    exp: float  # số năm ở các skill liên quan tới job
+    location: float
     recency: float
 
 
@@ -43,6 +51,8 @@ class ExplanationOut(CamelModel):
     matched_skills: list[str]
     missing_skills: list[str]
     nice_to_have_matched: list[str]
+    # skill bắt buộc ứng viên chỉ có gần đúng, dạng "skill của CV ≈ skill của job"
+    related_skills: list[str] = []
     suggestion: str | None = None
     source: str = "template"  # "llm" khi câu tóm tắt do LLM viết lại
 
@@ -82,8 +92,37 @@ class CandidateMatches(CamelModel):
     items: list[CandidateMatch]
 
 
+# Không trả cho ứng viên: mã HR đăng tin (chỉ dùng kiểm tra quyền) và kỹ năng "Điểm cộng"
+# (tiêu chí ngầm, chỉ HR chủ tin thấy)
+_PRIVATE_JOB_FIELDS = ("created_by", "nice_skills")
+
+
+def _public_job(payload: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in payload.items() if k not in _PRIVATE_JOB_FIELDS}
+
+
+def _drop_closed(result: JobRecommendations, now: datetime) -> JobRecommendations:
+    """Kết quả lấy từ cache (tối đa 10 phút): bỏ job đã hết hạn trong lúc đó.
+
+    Job hết hạn chỉ được đóng (và cache bị vô hiệu) khi job-service quét lần tới, nên phải tự lọc.
+    """
+
+    def open_now(item: JobRecommendation) -> bool:
+        deadline = item.job.get("deadline_ts")
+        return deadline is None or datetime.fromisoformat(deadline) > now
+
+    result.items = [item for item in result.items if open_now(item)]
+    return result
+
+
 def _breakdown(match: Match) -> ScoreBreakdown:
-    return ScoreBreakdown(**{k: round(v, 4) for k, v in vars(match.breakdown).items()})
+    return _breakdown_out(match.breakdown)
+
+
+def _breakdown_out(breakdown: Breakdown) -> ScoreBreakdown:
+    return ScoreBreakdown(
+        **{k: round(getattr(breakdown, k), 4) for k in ScoreBreakdown.model_fields}
+    )
 
 
 def _explanation(explanation: Explanation) -> ExplanationOut:
@@ -126,9 +165,10 @@ async def recommend_jobs(
         "industryId": industry_id,
         "limit": limit,
     }
-    if cache is not None and (cached := await cache.get(cv_id, cache_params)) is not None:
+    cache_key = await cache.key(cv_id, cache_params) if cache is not None else None
+    if cache is not None and (cached := await cache.get_by_key(cache_key)) is not None:
         response.headers["X-Cache"] = "HIT"
-        return JobRecommendations.model_validate(cached)
+        return _drop_closed(JobRecommendations.model_validate(cached), datetime.now(UTC))
     flt = filters.job_filter(
         now=datetime.now(UTC),
         locations=location,
@@ -162,13 +202,13 @@ async def recommend_jobs(
                 is_fallback=m.is_fallback,
                 breakdown=_breakdown(m),
                 explanation=_explanation(explanation),
-                job=m.payload,
+                job=_public_job(m.payload),
             )
             for m, explanation in zip(result.matches, explanations, strict=True)
         ],
     )
     if cache is not None:
-        await cache.set(cv_id, cache_params, result_out.model_dump(mode="json"))
+        await cache.set_by_key(cache_key, result_out.model_dump(mode="json"))
         response.headers["X-Cache"] = "MISS"
     return result_out
 
@@ -191,6 +231,7 @@ async def search_candidates(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
 ) -> CandidateMatches:
     identity.require_roles(Role.HR, Role.ADMIN)
+    await ensure_job_access(identity, container, job_id)
     flt = filters.candidate_filter(locations=location, levels=level, min_years=min_years)
     try:
         matches = await container.recommender.search_candidates(job_id, flt, limit=limit)
@@ -227,7 +268,8 @@ class MatchScore(CamelModel):
     passed: bool
     breakdown: ScoreBreakdown
     explanation_for_candidate: ExplanationOut
-    explanation_for_recruiter: ExplanationOut
+    # Không trả cho ứng viên (có kỹ năng "Điểm cộng" là tiêu chí ngầm của HR)
+    explanation_for_recruiter: ExplanationOut | None = None
 
 
 @router.get(
@@ -252,11 +294,18 @@ async def match_score(
     identity.require_roles(Role.USER, Role.HR, Role.ADMIN)
     if identity.role == Role.USER:
         await ensure_cv_access(identity, container, cv_id)
+        await ensure_job_public(container, job_id)
+    await ensure_job_access(identity, container, job_id)
+    if identity.role == Role.HR:
+        await ensure_cv_searchable(container, cv_id)
     try:
         pair = await container.recommender.match_pair(cv_id, job_id)
     except NotIndexedError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
-    return _match_score(cv_id, job_id, pair)
+    result = _match_score(cv_id, job_id, pair)
+    if identity.role == Role.USER:
+        result.explanation_for_recruiter = None
+    return result
 
 
 def _match_score(cv_id: str, job_id: str, pair: PairScore) -> MatchScore:
@@ -265,7 +314,7 @@ def _match_score(cv_id: str, job_id: str, pair: PairScore) -> MatchScore:
         job_id=job_id,
         score=round(pair.score, 4),
         passed=pair.passed,
-        breakdown=ScoreBreakdown(**{k: round(v, 4) for k, v in vars(pair.breakdown).items()}),
+        breakdown=_breakdown_out(pair.breakdown),
         explanation_for_candidate=_explanation(pair.for_candidate),
         explanation_for_recruiter=_explanation(pair.for_recruiter),
     )

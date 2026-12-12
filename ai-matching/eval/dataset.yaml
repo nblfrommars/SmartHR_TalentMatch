@@ -1,0 +1,372 @@
+# Bộ đánh giá chất lượng gợi ý (ARCHITECTURE.md Phase 8). Dữ liệu tổng hợp, đa ngành, không phải người thật.
+#
+# Nhãn (labels) đặt TRƯỚC khi chạy, theo góc nhìn nhà tuyển dụng, không dựa trên kết quả của thuật toán:
+#   2 = phù hợp (đủ kỹ năng chính, cấp bậc và nơi làm việc hợp lý)
+#   1 = tạm được (khớp một phần: kỹ năng gần đúng, lệch một cấp bậc, hoặc khác tỉnh/thành)
+#   không ghi = 0 (không phù hợp)
+# CV ghi số năm cho từng kỹ năng như form thật; headline = tên cấp bậc (như position của user-cv).
+
+locations:            # id: [tên, id tỉnh/thành cha]
+  hn: [Hà Nội, null]
+  hn-cg: [Cầu Giấy, hn]
+  hn-hk: [Hoàn Kiếm, hn]
+  hcm: [Hồ Chí Minh, null]
+  hcm-q1: [Quận 1, hcm]
+  hcm-q7: [Quận 7, hcm]
+  dn: [Đà Nẵng, null]
+  hp: [Hải Phòng, null]
+
+jobs:
+  j-java:
+    title: Lập trình viên Java Backend
+    industry: Công nghệ thông tin
+    level: MIDDLE
+    min_years: 2
+    location: hn-cg
+    must: [Java]
+    required: [Java, Spring Boot, PostgreSQL]
+    nice: [Docker]
+    description: Phát triển và bảo trì các dịch vụ backend cho hệ thống thương mại điện tử, thiết kế API, tối ưu truy vấn cơ sở dữ liệu.
+  j-fe:
+    title: Lập trình viên Frontend ReactJS
+    industry: Công nghệ thông tin
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q1
+    required: [ReactJS, TypeScript, HTML, CSS]
+    nice: [TailwindCSS]
+    description: Xây dựng giao diện web cho sản phẩm SaaS, phối hợp với designer và backend.
+  j-data:
+    title: Chuyên viên phân tích dữ liệu
+    industry: Công nghệ thông tin
+    level: JUNIOR
+    min_years: 1
+    location: hn-hk
+    must: [SQL]
+    required: [SQL, Python, Power BI]
+    nice: [Excel]
+    description: Thu thập, làm sạch và phân tích dữ liệu bán hàng, xây dựng dashboard báo cáo cho ban giám đốc.
+  j-devops:
+    title: Kỹ sư DevOps
+    industry: Công nghệ thông tin
+    level: SENIOR
+    min_years: 4
+    location: hcm-q7
+    work_mode: REMOTE
+    required: [Docker, Kubernetes, Linux, Terraform]
+    nice: [AWS]
+    description: Vận hành hạ tầng cloud, xây dựng CI/CD, giám sát hệ thống. Làm việc từ xa toàn thời gian.
+  j-qa:
+    title: Nhân viên kiểm thử phần mềm
+    industry: Công nghệ thông tin
+    level: FRESHER
+    min_years: 0
+    location: dn
+    required: [Kiểm thử thủ công, SQL]
+    nice: [Selenium]
+    description: Viết test case, kiểm thử chức năng ứng dụng web và mobile, báo cáo lỗi.
+  j-ketoan:
+    title: Kế toán tổng hợp
+    industry: Kế toán - Kiểm toán
+    level: MIDDLE
+    min_years: 3
+    location: hn-cg
+    must: [Kế toán tổng hợp]
+    required: [Kế toán tổng hợp, MISA, Báo cáo tài chính, Kê khai thuế]
+    nice: [Excel]
+    description: Hạch toán, lập báo cáo tài chính và báo cáo thuế định kỳ, làm việc với cơ quan thuế.
+  j-ketoan-tts:
+    title: Thực tập sinh kế toán
+    industry: Kế toán - Kiểm toán
+    level: INTERN
+    min_years: 0
+    location: hcm-q1
+    required: [Excel, Kế toán]
+    nice: [MISA]
+    description: Hỗ trợ nhập liệu chứng từ, đối chiếu công nợ, được đào tạo nghiệp vụ kế toán.
+  j-sales:
+    title: Nhân viên kinh doanh B2B
+    industry: Kinh doanh - Bán hàng
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q7
+    required: [Bán hàng, Đàm phán, Chăm sóc khách hàng]
+    nice: [CRM]
+    description: Tìm kiếm và phát triển khách hàng doanh nghiệp, tư vấn giải pháp, chốt hợp đồng.
+  j-sales-lead:
+    title: Trưởng nhóm kinh doanh
+    industry: Kinh doanh - Bán hàng
+    level: LEAD
+    min_years: 5
+    location: hn-hk
+    must: [Quản lý đội nhóm]
+    required: [Quản lý đội nhóm, Bán hàng, Đàm phán, Lập kế hoạch kinh doanh]
+    description: Quản lý đội 8 nhân viên kinh doanh, xây dựng kế hoạch doanh số theo quý.
+  j-mkt:
+    title: Chuyên viên Digital Marketing
+    industry: Marketing
+    level: JUNIOR
+    min_years: 1
+    location: hn-cg
+    required: [Facebook Ads, Google Ads, SEO]
+    nice: [Content marketing]
+    description: Lên kế hoạch và chạy quảng cáo đa kênh, tối ưu chi phí trên mỗi chuyển đổi.
+  j-content:
+    title: Content Writer
+    industry: Marketing
+    level: FRESHER
+    min_years: 0
+    location: hcm-q1
+    work_mode: REMOTE
+    required: [Viết content, SEO]
+    nice: [Canva]
+    description: Viết bài blog, bài mạng xã hội chuẩn SEO cho thương hiệu mỹ phẩm. Làm việc từ xa.
+  j-tuyendung:
+    title: Chuyên viên tuyển dụng
+    industry: Nhân sự
+    level: MIDDLE
+    min_years: 2
+    location: hcm-q1
+    required: [Tuyển dụng, Phỏng vấn, Xây dựng thương hiệu tuyển dụng]
+    nice: [Excel]
+    description: Tuyển dụng nhân sự khối văn phòng và kỹ thuật, quản lý kênh đăng tuyển.
+  j-dohoa:
+    title: Nhân viên thiết kế đồ họa
+    industry: Thiết kế
+    level: JUNIOR
+    min_years: 1
+    location: hn-hk
+    required: [Photoshop, Illustrator]
+    nice: [Figma]
+    description: Thiết kế ấn phẩm truyền thông, banner quảng cáo, bộ nhận diện thương hiệu.
+  j-uiux:
+    title: UI/UX Designer
+    industry: Thiết kế
+    level: MIDDLE
+    min_years: 3
+    location: hcm-q7
+    must: [Figma]
+    required: [Figma, UI design, UX research]
+    description: Thiết kế trải nghiệm và giao diện ứng dụng mobile banking, nghiên cứu người dùng.
+  j-cskh:
+    title: Nhân viên chăm sóc khách hàng
+    industry: Dịch vụ khách hàng
+    level: FRESHER
+    min_years: 0
+    location: dn
+    required: [Chăm sóc khách hàng, Giao tiếp, Xử lý khiếu nại]
+    nice: [Tin học văn phòng]
+    description: Tiếp nhận cuộc gọi, giải đáp thắc mắc và xử lý phản ánh của khách hàng.
+  j-xnk:
+    title: Nhân viên xuất nhập khẩu
+    industry: Logistics
+    level: JUNIOR
+    min_years: 1
+    location: hp
+    required: [Khai báo hải quan, Tiếng Anh, Logistics]
+    nice: [Excel]
+    description: Làm thủ tục thông quan hàng hóa, theo dõi lô hàng, làm việc với hãng tàu.
+
+  j-java-senior:
+    title: Senior Java Developer
+    industry: Công nghệ thông tin
+    level: SENIOR
+    min_years: 5
+    location: hn-hk
+    required: [Java, Spring Boot, Kafka, PostgreSQL]
+    description: Thiết kế kiến trúc microservices xử lý giao dịch lớn, hướng dẫn thành viên trong nhóm.
+  j-java-hcm:
+    title: Lập trình viên Java
+    industry: Công nghệ thông tin
+    level: JUNIOR
+    min_years: 1
+    location: hcm-q7
+    required: [Java, Spring Boot, MySQL]
+    description: Phát triển tính năng cho hệ thống quản lý bán hàng của khách hàng.
+  j-ketoan-hcm:
+    title: Kế toán tổng hợp
+    industry: Kế toán - Kiểm toán
+    level: MIDDLE
+    min_years: 3
+    location: hcm-q1
+    must: [Kế toán tổng hợp]
+    required: [Kế toán tổng hợp, MISA, Báo cáo tài chính, Kê khai thuế]
+    description: Phụ trách toàn bộ sổ sách kế toán của công ty thương mại.
+  j-sales-hn:
+    title: Nhân viên kinh doanh
+    industry: Kinh doanh - Bán hàng
+    level: JUNIOR
+    min_years: 1
+    location: hn-cg
+    required: [Bán hàng, Đàm phán, Chăm sóc khách hàng]
+    description: Tư vấn và bán gói phần mềm quản lý cho cửa hàng bán lẻ.
+
+cvs:
+  c-java-hn:
+    level: MIDDLE
+    location: hn-cg
+    summary: 3 năm phát triển backend Java cho hệ thống thanh toán.
+    skills: {Java: 3, Spring Boot: 3, PostgreSQL: 2, Docker: 1}
+    labels: {j-java: 2, j-java-senior: 1, j-java-hcm: 1}
+  c-java-hcm:
+    level: MIDDLE
+    location: hcm-q1
+    summary: Lập trình viên Java, làm dự án outsource cho khách hàng Nhật.
+    skills: {Java: 3, Spring Boot: 2, MySQL: 2}
+    labels: {j-java: 1, j-java-hcm: 2}
+  c-spring-junior:
+    level: JUNIOR
+    location: hn-hk
+    summary: Mới đi làm hơn 1 năm, làm backend bằng Spring.
+    skills: {Java: 1, Spring: 1, PostgreSQL: 1}
+    labels: {j-java: 1, j-java-hcm: 1}
+  c-react:
+    level: JUNIOR
+    location: hcm-q1
+    summary: Frontend developer, thích làm giao diện đẹp và mượt.
+    skills: {ReactJS: 2, TypeScript: 1, HTML: 2, CSS: 2, TailwindCSS: 1}
+    labels: {j-fe: 2}
+  c-vue:
+    level: JUNIOR
+    location: hcm-q7
+    summary: Làm frontend bằng VueJS cho các trang thương mại điện tử.
+    skills: {VueJS: 2, JavaScript: 2, HTML: 2, CSS: 2}
+    labels: {j-fe: 1}
+  c-data:
+    level: JUNIOR
+    location: hn-cg
+    summary: Phân tích dữ liệu bán lẻ, làm dashboard Power BI.
+    skills: {SQL: 2, Python: 1, Power BI: 1, Excel: 3}
+    labels: {j-data: 2}
+  c-excel-ketoan:
+    level: JUNIOR
+    location: hn-hk
+    summary: Nhân viên văn phòng lâu năm, mới chuyển sang làm kế toán.
+    skills: {Excel: 6, Kế toán: 1, MISA: 1}
+    labels: {j-ketoan-tts: 1}
+  c-ketoan:
+    level: MIDDLE
+    location: hn-cg
+    summary: Kế toán tổng hợp 4 năm tại công ty sản xuất, thành thạo quyết toán thuế.
+    skills: {Kế toán tổng hợp: 4, MISA: 4, Báo cáo tài chính: 3, Kê khai thuế: 3, Excel: 5}
+    labels: {j-ketoan: 2, j-ketoan-hcm: 1}
+  c-ketoan-sv:
+    level: INTERN
+    location: hcm-q1
+    summary: Sinh viên năm cuối ngành kế toán, muốn tìm nơi thực tập.
+    skills: {Excel: 0, Kế toán: 0}
+    labels: {j-ketoan-tts: 2}
+  c-devops:
+    level: SENIOR
+    location: dn
+    summary: 6 năm vận hành hệ thống Linux, 4 năm Kubernetes trên AWS.
+    skills: {Docker: 5, Kubernetes: 4, Linux: 6, Terraform: 3, AWS: 3}
+    labels: {j-devops: 2}
+  c-devops-junior:
+    level: JUNIOR
+    location: hn-cg
+    summary: Quản trị hệ thống, đang học thêm về container.
+    skills: {Docker: 1, Linux: 1}
+    labels: {}
+  c-tester:
+    level: FRESHER
+    location: dn
+    summary: Vừa tốt nghiệp, đã học khóa kiểm thử phần mềm.
+    skills: {Kiểm thử thủ công: 0, SQL: 0, Selenium: 0}
+    labels: {j-qa: 2}
+  c-sales:
+    level: JUNIOR
+    location: hcm-q7
+    summary: 2 năm bán hàng thiết bị văn phòng cho doanh nghiệp.
+    skills: {Bán hàng: 2, Đàm phán: 1, Chăm sóc khách hàng: 2, CRM: 1}
+    labels: {j-sales: 2, j-sales-hn: 1, j-cskh: 1}
+  c-sales-lead:
+    level: LEAD
+    location: hn-hk
+    summary: Trưởng nhóm kinh doanh 4 năm, đạt 120% chỉ tiêu doanh số.
+    skills: {Quản lý đội nhóm: 4, Bán hàng: 7, Đàm phán: 6, Lập kế hoạch kinh doanh: 4}
+    labels: {j-sales-lead: 2}
+  c-cskh:
+    level: FRESHER
+    location: dn
+    summary: Làm tổng đài viên bán thời gian khi còn là sinh viên.
+    skills: {Chăm sóc khách hàng: 1, Giao tiếp: 1, Xử lý khiếu nại: 0, MS Office: 1}
+    labels: {j-cskh: 2}
+  c-mkt:
+    level: JUNIOR
+    location: hn-cg
+    summary: Chạy quảng cáo cho các shop thời trang online.
+    skills: {Facebook Ads: 2, Google Ads: 1, SEO: 2, Content marketing: 1}
+    labels: {j-mkt: 2, j-content: 1}
+  c-content:
+    level: FRESHER
+    location: hcm-q1
+    summary: Thích viết lách, có blog cá nhân về du lịch.
+    skills: {Viết content: 1, SEO: 0, Canva: 1}
+    labels: {j-content: 2}
+  c-tuyendung:
+    level: MIDDLE
+    location: hcm-q1
+    summary: 3 năm tuyển dụng nhân sự khối văn phòng.
+    skills: {Tuyển dụng: 3, Phỏng vấn: 3, Excel: 3}
+    labels: {j-tuyendung: 2}
+  c-dohoa:
+    level: JUNIOR
+    location: hn-hk
+    summary: Thiết kế banner, poster cho agency quảng cáo.
+    skills: {Photoshop: 2, Illustrator: 2, Figma: 1}
+    labels: {j-dohoa: 2}
+  c-uiux:
+    level: MIDDLE
+    location: hcm-q7
+    summary: Thiết kế sản phẩm số, đã làm app ví điện tử.
+    skills: {Figma: 4, UI design: 4, UX research: 3, Photoshop: 2}
+    labels: {j-uiux: 2, j-dohoa: 1}
+  c-xnk:
+    level: JUNIOR
+    location: hp
+    summary: Nhân viên chứng từ tại công ty logistics ở cảng Hải Phòng.
+    skills: {Khai báo hải quan: 2, Tiếng Anh: 3, Logistics: 2, Excel: 2}
+    labels: {j-xnk: 2}
+  c-giaovien:
+    level: JUNIOR
+    location: hn-cg
+    summary: Giáo viên tiếng Anh tại trung tâm ngoại ngữ.
+    skills: {Tiếng Anh: 4, Giao tiếp: 3, Soạn giáo án: 3}
+    labels: {}
+  c-python:
+    level: MIDDLE
+    location: hn-hk
+    summary: Backend Python, làm hệ thống báo cáo nội bộ.
+    skills: {Python: 3, Django: 3, PostgreSQL: 3, SQL: 3, Docker: 2}
+    labels: {j-data: 1}
+  c-fullstack:
+    level: MIDDLE
+    location: hn-cg
+    summary: Fullstack Java và React, làm sản phẩm quản lý kho.
+    skills: {Java: 2, Spring Boot: 2, ReactJS: 2, TypeScript: 2, PostgreSQL: 2, HTML: 3, CSS: 3}
+    labels: {j-java: 2, j-fe: 1, j-java-hcm: 1}
+  c-java-senior:
+    level: SENIOR
+    location: hn-hk
+    summary: 6 năm Java, xây dựng hệ thống ngân hàng lõi dùng Kafka.
+    skills: {Java: 6, Spring Boot: 5, Kafka: 4, PostgreSQL: 5}
+    labels: {j-java-senior: 2, j-java: 1}
+  c-java-fresher:
+    level: FRESHER
+    location: hn-cg
+    summary: Mới tốt nghiệp, làm đồ án quản lý thư viện bằng Spring Boot.
+    skills: {Java: 0, Spring Boot: 0, MySQL: 0}
+    labels: {j-java-hcm: 1}
+  c-ketoan-hcm:
+    level: MIDDLE
+    location: hcm-q1
+    summary: Kế toán tổng hợp 3 năm cho doanh nghiệp thương mại.
+    skills: {Kế toán tổng hợp: 3, MISA: 3, Báo cáo tài chính: 3, Kê khai thuế: 2}
+    labels: {j-ketoan-hcm: 2, j-ketoan: 1}
+  c-sales-hn:
+    level: JUNIOR
+    location: hn-cg
+    summary: 1 năm bán hàng qua điện thoại cho công ty bảo hiểm.
+    skills: {Bán hàng: 1, Đàm phán: 1, Chăm sóc khách hàng: 1}
+    labels: {j-sales-hn: 2, j-sales: 1, j-cskh: 1}  # giống c-sales: biết CSKH, khác tỉnh

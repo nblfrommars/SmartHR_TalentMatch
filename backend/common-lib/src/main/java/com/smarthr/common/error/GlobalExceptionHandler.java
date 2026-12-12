@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -63,10 +64,69 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.CONFLICT, "The resource was modified concurrently, please retry", req, List.of());
     }
 
+    /**
+     * Vi phạm ràng buộc DB (trùng khóa, chuỗi quá dài so với cột...): lỗi do dữ liệu gửi lên, không phải lỗi
+     * máy chủ. Trước đây thành 500. Không trả chi tiết SQL cho client, chỉ ghi log.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex,
+            HttpServletRequest req) {
+        log.warn("Vi phạm ràng buộc dữ liệu tại {}: {}", req.getRequestURI(), ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "The data conflicts with existing data or violates a constraint", req,
+                List.of());
+    }
+
+    /**
+     * Lỗi chuẩn của Spring MVC đã tự mang status: không có route (404), sai method (405),
+     * sai Content-Type (415)... Trước đây rơi vào handler chung và thành 500.
+     */
+    ResponseEntity<ErrorResponse> handleSpringError(org.springframework.web.ErrorResponse er, Exception ex,
+            HttpServletRequest req) {
+        HttpStatusCode status = er.getStatusCode();
+        String detail = er.getBody().getDetail();
+        return build(status, detail != null ? detail : ex.getMessage(), req, List.of());
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex, HttpServletRequest req) {
+        if (ex instanceof org.springframework.web.ErrorResponse er) {
+            return handleSpringError(er, ex, req);
+        }
+        HttpStatus mapped = mapByClassName(ex);
+        if (mapped != null) {
+            log.debug("{} on {}: {}", mapped.value(), req.getRequestURI(), ex.getMessage());
+            String message = switch (mapped) {
+                case FORBIDDEN -> "Access denied";
+                case UNAUTHORIZED -> "Authentication required";
+                default -> ex.getMessage();
+            };
+            return build(mapped, message, req, List.of());
+        }
         log.error("Unhandled exception on {}", req.getRequestURI(), ex);
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", req, List.of());
+    }
+
+    /**
+     * common-lib không phụ thuộc Spring Security / Spring Data, nên nhận diện các exception đó theo tên lớp
+     * (cả lớp cha) để service nào có chúng trên classpath cũng trả đúng mã lỗi.
+     */
+    static HttpStatus mapByClassName(Throwable ex) {
+        for (Class<?> c = ex.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            switch (c.getName()) {
+                case "org.springframework.security.access.AccessDeniedException":
+                case "org.springframework.security.authorization.AuthorizationDeniedException":
+                    return HttpStatus.FORBIDDEN;
+                case "org.springframework.security.core.AuthenticationException":
+                    return HttpStatus.UNAUTHORIZED;
+                // sort/filter theo thuộc tính không tồn tại, ví dụ ?sort=khongCo,asc
+                case "org.springframework.data.mapping.PropertyReferenceException":
+                case "org.springframework.data.mapping.PropertyPathException":
+                    return HttpStatus.BAD_REQUEST;
+                default:
+                    break;
+            }
+        }
+        return null;
     }
 
     private ResponseEntity<ErrorResponse> build(HttpStatusCode status, String message, HttpServletRequest req,

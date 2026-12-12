@@ -96,7 +96,7 @@ async def test_recommendation_response_shape(setup):
 
     assert set(top) == {"jobId", "score", "isFallback", "breakdown", "explanation", "job"}
     assert not any(i["isFallback"] for i in items)
-    assert set(top["breakdown"]) == {"hybrid", "skill", "level", "exp", "salary", "recency"}
+    assert set(top["breakdown"]) == {"semantic", "skill", "level", "exp", "location", "recency"}
     assert top["explanation"]["matchSummary"].startswith("Bạn có 4/4 kỹ năng bắt buộc")
     assert top["job"]["title"]
     assert [i["score"] for i in items] == sorted((i["score"] for i in items), reverse=True)

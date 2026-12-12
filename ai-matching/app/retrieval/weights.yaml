@@ -1,16 +1,20 @@
 # Trọng số re-scoring và ngưỡng (ARCHITECTURE.md mục 3.6).
 # Giá trị khởi tạo; sẽ tune bằng bộ đánh giá ở Phase 8, không hard-code trong code.
+# Chọn bằng bộ đánh giá eval/ (uv run python -m eval.run). Lương không còn trong điểm:
+# nhiều tin ghi "thỏa thuận"; người dùng tự lọc lương nếu cần (salaryMin).
 weights:
-  hybrid: 0.40
-  skill: 0.30
+  semantic: 0.35   # độ giống ngữ nghĩa CV - job (cosine dense đã hiệu chỉnh, điểm tuyệt đối)
+  skill: 0.35      # skill bắt buộc khớp, có tính số năm và skill gần đúng
   level: 0.10
-  exp: 0.10
-  salary: 0.05
+  exp: 0.10        # số năm ở các skill liên quan tới job
+  location: 0.05
   recency: 0.05
 
 # Luật cứng sau re-score
-min_skill_score: 0.3     # thiếu hơn 70% skill bắt buộc thì loại
-tau: 0.35                # điểm cuối dưới ngưỡng thì không hiển thị
+min_skill_score: 0.5     # đáp ứng dưới một nửa skill bắt buộc (gần đúng tính nửa) thì loại
+max_levels_below: 1      # CV thấp hơn job từ 2 cấp bậc trở lên thì loại (fresher -> senior)
+max_levels_above: 2      # CV cao hơn job từ 3 cấp bậc trở lên thì loại (trưởng nhóm -> junior)
+tau: 0.5                 # điểm cuối (thang tuyệt đối) dưới ngưỡng thì không hiển thị
 nice_to_have_bonus: 0.1  # cộng thêm theo tỉ lệ skill nice-to-have khớp
 
 # Hybrid search
@@ -29,3 +33,15 @@ recency_days: 30
 # đăng nhất. Job bù được đánh dấu isFallback, response kèm lời nhắc bổ sung CV.
 thin_cv_min_skills: 3
 fallback_newest_limit: 20
+
+# Kỹ năng và số năm (scoring.skill_match)
+related_skill_credit: 0.5   # skill gần đúng (skills_related.yaml) được nửa điểm
+skill_year_floor: 0.6       # skill khớp nhưng ít năm nhất vẫn được 60% điểm của skill đó
+zero_year_value: 0.5        # form ghi 0 năm = "dưới 1 năm", tính là nửa năm
+default_years_target: 2     # job không ghi số năm tối thiểu: coi 2 năm là đủ
+
+# Cosine dense -> [0, 1]: dưới "thấp" là 0, từ "cao" trở lên là 1 (đo trên eval/dataset.yaml:
+# openai: cặp phù hợp ~0.75, không phù hợp ~0.47)
+semantic_calibration:
+  openai: [0.40, 0.80]
+  hashing: [0.05, 0.60]

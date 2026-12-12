@@ -30,11 +30,37 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=change-me
 POSTGRES_PORT=5432
 
+# Bắt buộc: compose báo lỗi nếu thiếu (không còn giá trị mặc định trong repo)
 MINIO_ROOT_USER=minioadmin
-MINIO_ROOT_PASSWORD=minioadmin123
+MINIO_ROOT_PASSWORD=change-me-minio
+REDIS_PASSWORD=change-me-redis          # chỉ dùng chữ, số, - và _
+QDRANT_API_KEY=change-me-qdrant         # chỉ dùng chữ, số, - và _
+KEYCLOAK_ADMIN_PASSWORD=change-me-keycloak
+KEYCLOAK_ADMIN_CLIENT_SECRET=change-me-client-secret
+SMARTHR_ADMIN_PASSWORD=ChangeMe123
+
+# Cổng gateway / Keycloak / MinIO chỉ mở cho máy mình. Demo qua LAN: HOST_BIND=0.0.0.0
+HOST_BIND=127.0.0.1
 ```
 
-Có thể đổi các password trên. Không commit file `.env` lên Git.
+Đặt giá trị riêng cho từng biến, không dùng lại giá trị ví dụ. Không commit file `.env` lên Git.
+
+> **Máy đã chạy project trước đây (đã có realm `smarthr` trong Keycloak):** realm chỉ được import ở lần đầu,
+> nên `KEYCLOAK_ADMIN_CLIENT_SECRET` phải trùng secret đang có trong Keycloak (bản cũ là `smarthr-admin-secret`).
+> Muốn đổi secret thì vào Keycloak > realm smarthr > Clients > `smarthr-admin-service` > Credentials > Regenerate,
+> rồi chép secret mới vào `.env`. Mật khẩu admin@smarthr.local cũng giữ như cũ cho tới khi bạn đổi trên Keycloak.
+>
+> **Qdrant được nâng từ 1.12 lên 1.20:** dữ liệu cũ không nâng thẳng được. Xóa volume Qdrant và để ai-matching
+> dựng lại từ Kafka:
+> ```bash
+> docker compose --env-file .env stop ai-matching qdrant
+> docker compose --env-file .env rm -f qdrant
+> docker volume rm smarthr_talentmatch_smarthr_qdrantdata   # tên volume xem bằng: docker volume ls | grep qdrant
+> docker compose --env-file .env up -d qdrant
+> docker compose --env-file .env exec kafka /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka:9092 \
+>   --group ai-matching --reset-offsets --to-earliest --all-topics --execute
+> docker compose --env-file .env up -d ai-matching
+> ```
 
 ## 3. Chạy backend và hạ tầng
 
@@ -50,14 +76,19 @@ Compose sẽ chạy:
 postgres       PostgreSQL dùng chung
 job-service    Job API
 user-service   User/CV API
-kafka          Message broker cho job-service
+kafka          Message broker (job.events, cv.profile.events, job.application.events)
 kafka-ui       Kafka UI
-rabbitmq       Message broker cho user-service
-redis          Redis
-qdrant         Qdrant
+redis          Redis (có mật khẩu)
+qdrant         Qdrant (có API key)
 minio          File storage cho user-service
 keycloak       Authentication/authorization
+api-gateway    Cổng vào duy nhất cho frontend (:8080)
+ai-matching    Gợi ý việc làm, tìm ứng viên
+notification-service  Thông báo realtime
 ```
+
+Mọi cổng chỉ mở trên `127.0.0.1`. Các service tự kiểm tra access token, nên gọi thẳng cổng của service
+(8081-8084) mà không có token hợp lệ sẽ bị 401.
 
 Kiểm tra trạng thái:
 
@@ -92,13 +123,15 @@ http://localhost:5173
 ## 5. Các địa chỉ local
 
 ```text
-Frontend:       http://localhost:5173
+Frontend:       http://localhost:5173 (hoặc 5174)
+api-gateway:    http://localhost:8080
 user-service:   http://localhost:8081
-job-service:    http://localhost:8082
+job-service:    http://localhost:8082 (Swagger: /swagger-ui.html)
+ai-matching:    http://localhost:8083 (Swagger: /docs)
+notification:   http://localhost:8084
 Keycloak:       http://localhost:8180
 MinIO API:      http://localhost:9000
 MinIO Console:  http://localhost:9001
-RabbitMQ UI:    http://localhost:15673
 Kafka UI:       http://localhost:8090
 Kafka external: localhost:9095
 PostgreSQL:     localhost:5432
@@ -116,18 +149,26 @@ Master admin:
 
 ```text
 Username: admin
-Password: admin
+Password: giá trị KEYCLOAK_ADMIN_PASSWORD trong .env
 ```
 
 SmartHR admin đã được import từ `keycloak/import/smarthr-realm.json`:
 
 ```text
 Username: admin@smarthr.local
-Password: admin123
+Password: giá trị SMARTHR_ADMIN_PASSWORD trong .env
 Role: ADMIN
 ```
 
-Tài khoản SmartHR admin dùng để gọi API của application. Tài khoản `admin/admin` chỉ dùng quản trị Keycloak master realm.
+Tài khoản SmartHR admin dùng để gọi API của application. Tài khoản `admin` (master realm) chỉ dùng quản trị Keycloak.
+
+Realm có sẵn:
+- Chính sách mật khẩu: 8-128 ký tự, có chữ và số, không trùng username / email.
+- Chống dò mật khẩu: sai 5 lần thì khóa tạm, thời gian khóa tăng dần (tối đa 15 phút).
+
+**Nhà tuyển dụng (HR) tự đăng ký cần ADMIN duyệt:** sau khi đăng ký, tài khoản HR chưa có quyền HR.
+ADMIN vào trang **Người dùng** (`/admin/users`), mục "Nhà tuyển dụng chờ duyệt", bấm **Duyệt**.
+HR đăng xuất rồi đăng nhập lại là đăng tin được.
 
 ## 7. PostgreSQL
 
@@ -266,23 +307,27 @@ Kiểm tra:
 docker compose --env-file .env config --quiet
 ```
 
-Nếu lỗi biến môi trường, kiểm tra `.env` có `POSTGRES_PASSWORD` và `MINIO_ROOT_PASSWORD`.
+Nếu lỗi biến môi trường, so `.env` với `.env.example`: các biến bắt buộc gồm `POSTGRES_PASSWORD`,
+`MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `REDIS_PASSWORD`, `QDRANT_API_KEY`, `KEYCLOAK_ADMIN_PASSWORD`,
+`KEYCLOAK_ADMIN_CLIENT_SECRET`, `SMARTHR_ADMIN_PASSWORD`.
 
 ### Database chưa được tạo
 
-File `docker/postgres/init_databases.sql` chỉ chạy khi PostgreSQL volume được tạo lần đầu. Nếu volume cũ đã tồn tại, kiểm tra database bằng lệnh `\\l` và tạo bổ sung nếu cần.
-
-### user-service trả lỗi `/actuator/health`
-
-`user-service` hiện chưa expose Spring Actuator health endpoint. Kiểm tra service bằng log:
+File `docker/postgres/init_databases.sql` chỉ chạy khi PostgreSQL volume được tạo lần đầu. Máy đã có volume
+từ trước khi có notification-service thì notification-service không khởi động được vì thiếu `notification_db`.
+Tạo bổ sung:
 
 ```bash
-docker compose logs --tail=200 user-service
+docker exec -it postgres-db psql -U postgres -c "CREATE DATABASE notification_db;"
+docker compose --env-file .env restart notification-service
 ```
 
-Log hợp lệ cần có:
+Kiểm tra danh sách database bằng `\l` trong `psql`.
 
-```text
-Tomcat started on port 8081
-Started UserCvApplication
+### Kiểm tra user-service đã chạy
+
+```bash
+curl http://localhost:8081/actuator/health
 ```
+
+Kết quả mong đợi: `{"status":"UP",...}`.

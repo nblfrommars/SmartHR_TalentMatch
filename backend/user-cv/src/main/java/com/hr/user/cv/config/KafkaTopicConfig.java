@@ -31,4 +31,13 @@ public class KafkaTopicConfig {
                 .replicas(replicas)
                 .build();
     }
+
+    /** DLQ của consumer job.events trong user-cv (xem KafkaConsumerErrorConfig). */
+    @Bean
+    NewTopic jobEventsUserCvDlqTopic(@Value("${app.kafka.replicas:1}") int replicas) {
+        return TopicBuilder.name("job.events" + KafkaConsumerErrorConfig.DLQ_SUFFIX)
+                .partitions(1)
+                .replicas(replicas)
+                .build();
+    }
 }

@@ -166,14 +166,77 @@ class JobServiceIntegrationTest {
     }
 
     @Test
-    void keywordAlsoMatchesSkillsAndTreatsWildcardsLiterally() throws Exception {
+    void keywordSearchesTitleOnlyAndTreatsSpecialCharactersLiterally() throws Exception {
         String skill = "sk" + UUID.randomUUID().toString().substring(0, 8);
         createJob("Some title", skills(skill));
 
+        // Kỹ năng không còn được tìm, chỉ tên tin
         mvc.perform(get("/api/v1/jobs").param("keyword", skill))
-                .andExpect(jsonPath("$.totalElements").value(1));
-        mvc.perform(get("/api/v1/jobs").param("keyword", "%"))
                 .andExpect(jsonPath("$.totalElements").value(0));
+        for (String special : List.of("%", "_", ".*", "(", "[", "\\")) {
+            mvc.perform(get("/api/v1/jobs").param("keyword", special))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalElements").value(0));
+        }
+    }
+
+    @Test
+    void keywordMatchesWordStartsAndShortKeywordsOnlyWholeWords() throws Exception {
+        String tag = "zq" + UUID.randomUUID().toString().substring(0, 6);
+        createJob("Frontend TailwindCSS " + tag, skills("react"));
+        createJob("Kỹ sư AI " + tag, skills("python"));
+        createJob("Lập trình viên Developer " + tag, skills("java"));
+        createJob("C# .NET " + tag, skills("dotnet"));
+
+        // "AI" ngắn: chỉ khớp nguyên từ, không khớp "TailwindCSS"
+        mvc.perform(get("/api/v1/jobs").param("keyword", "ai"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].title").value("Kỹ sư AI " + tag));
+        // Từ khóa dài hơn khớp từ đầu một từ
+        mvc.perform(get("/api/v1/jobs").param("keyword", "dev"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/jobs").param("keyword", "wind"))
+                .andExpect(jsonPath("$.totalElements").value(0));
+        // Không phân biệt dấu, hoa thường
+        mvc.perform(get("/api/v1/jobs").param("keyword", "LAP TRINH"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/jobs").param("keyword", "kỹ sư"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        // Ký tự đặc biệt trong từ khóa ngắn vẫn khớp nguyên từ
+        mvc.perform(get("/api/v1/jobs").param("keyword", "c#"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/jobs").param("keyword", ".net"))
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
+    @Test
+    void bonusSkillsAndCreatorAreHiddenFromEveryoneButTheOwner() throws Exception {
+        Map<String, Object> body = jobBody("Bonus skills", List.of(
+                Map.of("skill", "Java", "mustHave", true),
+                Map.of("skill", "Spring"),
+                Map.of("skill", "Kubernetes", "mustHave", false, "required", false)));
+        String id = objectMapper.readTree(mvc.perform(post("/api/v1/jobs").with(hr())
+                        .contentType(MediaType.APPLICATION_JSON).content(objectMapper.writeValueAsString(body)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString()).get("id").asText();
+
+        mvc.perform(get("/api/v1/jobs/" + id))
+                .andExpect(jsonPath("$.skills.length()").value(2))
+                .andExpect(jsonPath("$.skills[?(@.skill == 'Kubernetes')]").isEmpty())
+                .andExpect(jsonPath("$.createdBy").doesNotExist());
+        mvc.perform(get("/api/v1/jobs/" + id).with(asUser("HR", UUID.randomUUID())))
+                .andExpect(jsonPath("$.skills.length()").value(2))
+                .andExpect(jsonPath("$.createdBy").doesNotExist());
+        mvc.perform(get("/api/v1/jobs").param("keyword", "Bonus"))
+                .andExpect(jsonPath("$.content[0].skills.length()").value(2))
+                .andExpect(jsonPath("$.content[0].createdBy").doesNotExist());
+        // Chủ tin thấy đủ
+        mvc.perform(get("/api/v1/jobs/" + id).with(hr()))
+                .andExpect(jsonPath("$.skills.length()").value(3))
+                .andExpect(jsonPath("$.createdBy").value(userId.toString()));
+        // Event vẫn gửi bản đầy đủ (ai-matching cần kỹ năng Điểm cộng để chấm điểm, notification cần createdBy)
+        JsonNode event = objectMapper.readTree(outboxRepo.findAll().get(0).getPayload());
+        assertThat(event.at("/data/skills").size()).isEqualTo(3);
+        assertThat(event.at("/data/createdBy").asText()).isEqualTo(userId.toString());
     }
 
     @Test

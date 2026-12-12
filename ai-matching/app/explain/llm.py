@@ -1,9 +1,9 @@
 """Viết lại giải thích bằng LLM (gpt-4o-mini) cho tự nhiên hơn (ARCHITECTURE.md mục 3.7).
 
 An toàn theo thiết kế:
-- LLM CHỈ nhận các dữ kiện đã tính sẵn (kỹ năng khớp/thiếu, mức phù hợp cấp bậc, kinh nghiệm,
-  lương), KHÔNG nhận văn bản CV: không có PII, không có chỗ cho prompt injection, và không bịa
-  được kỹ năng ngoài danh sách đưa vào.
+- LLM CHỈ nhận các dữ kiện đã tính sẵn (kỹ năng khớp/gần đúng/thiếu, mức phù hợp cấp bậc,
+  kinh nghiệm, địa điểm), KHÔNG nhận văn bản CV: không có PII, không có chỗ cho prompt
+  injection, và không bịa được kỹ năng ngoài danh sách đưa vào.
 - matched_skills / missing_skills vẫn do code tính; LLM chỉ viết lại câu tóm tắt và gợi ý.
 - Gọi song song cho top-K kết quả, có timeout. Lỗi / chậm / output lạ -> giữ bản template.
 - Cache theo nội dung dữ kiện (Redis hoặc RAM), nên các cặp có dữ kiện giống nhau dùng lại.
@@ -22,11 +22,11 @@ from pydantic import BaseModel, Field
 from redis.asyncio import Redis
 
 from app.explain.template import Explanation
-from app.retrieval.scoring import Breakdown
+from app.retrieval.scoring import Breakdown, level_fit
 
 logger = logging.getLogger(__name__)
 
-PROMPT_VERSION = "v1"
+PROMPT_VERSION = "v2"
 MAX_SUMMARY_CHARS = 400
 
 SYSTEM_PROMPT = """\
@@ -50,9 +50,10 @@ class ExplainFacts(BaseModel):
     matched_skills: list[str]
     missing_skills: list[str]
     nice_to_have_matched: list[str]
+    related_skills: list[str] = []
     level_fit: str
     experience_fit: str
-    salary_fit: str
+    location_fit: str
 
 
 class LlmExplanation(BaseModel):
@@ -74,15 +75,18 @@ def facts_for(
         matched_skills=explanation.matched_skills,
         missing_skills=explanation.missing_skills,
         nice_to_have_matched=explanation.nice_to_have_matched,
-        level_fit={1.0: "phù hợp", 0.5: "chênh một bậc", 0.0: "chênh nhiều"}.get(
-            breakdown.level, "không rõ"
-        ),
+        related_skills=explanation.related_skills,
+        level_fit={
+            "match": "phù hợp",
+            "below": "thấp hơn yêu cầu",
+            "above": "cao hơn vị trí",
+        }.get(level_fit(breakdown.level), "không rõ"),
         experience_fit="đạt yêu cầu" if breakdown.exp >= 1.0 else "có thể chưa đạt yêu cầu",
-        salary_fit=(
-            "phù hợp mong muốn"
-            if breakdown.salary >= 1.0
-            else "thấp hơn mong muốn"
-            if breakdown.salary < 0.5
+        location_fit=(
+            "cùng khu vực"
+            if breakdown.location >= 0.85
+            else "khác tỉnh/thành"
+            if breakdown.location < 0.5
             else "chưa rõ"
         ),
     )

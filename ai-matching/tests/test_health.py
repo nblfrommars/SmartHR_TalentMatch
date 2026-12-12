@@ -30,3 +30,19 @@ def test_tests_never_use_real_openai_key():
     from app.core.config import Settings
 
     assert not Settings().openai_api_key
+
+
+def test_docs_can_be_disabled(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.core.config import get_settings
+    from app.main import create_app
+
+    monkeypatch.setenv("AI_DOCS_ENABLED", "false")
+    get_settings.cache_clear()
+    try:
+        client = TestClient(create_app())
+        assert client.get("/docs").status_code == 404
+        assert client.get("/openapi.json").status_code == 404
+    finally:
+        get_settings.cache_clear()

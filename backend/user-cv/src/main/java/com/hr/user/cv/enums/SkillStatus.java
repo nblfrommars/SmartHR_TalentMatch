@@ -5,10 +5,14 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
 import java.util.stream.Stream;
 
+/**
+ * Nguồn gốc của kỹ năng. Không có bước duyệt: cả PENDING lẫn APPROVED đều dùng được ngay (tên giữ nguyên vì DB đang
+ * lưu các giá trị này).
+ */
 public enum SkillStatus {
-    PENDING(1, "Đang chờ duyệt"),
-    APPROVED(2, "Đã duyệt"),
-    REJECTED(3, "Từ chối");
+    PENDING(1, "Người dùng tự nhập"),
+    APPROVED(2, "Danh mục chuẩn"),
+    REJECTED(3, "Ẩn khỏi gợi ý");
 
     private final int value;
     private final String label;

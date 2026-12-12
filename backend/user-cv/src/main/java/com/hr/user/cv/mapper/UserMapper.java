@@ -13,6 +13,7 @@ public interface UserMapper {
 
     @Mapping(target = "active", source = "active")
     @Mapping(target = "companyId", ignore = true)
+    @Mapping(target = "hrVerified", ignore = true)
     UserResponse toResponse(User user);
 
     List<UserResponse> toResponses(List<User> users);

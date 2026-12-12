@@ -70,6 +70,26 @@ def test_cv_profile_to_snapshot():
     assert snap.updated_at == event.occurred_at
 
 
+@pytest.mark.parametrize(
+    "new_location_id",
+    [None, "bbbbbbbb-0000-4000-8000-000000000002"],
+    ids=["legacy-uuid-only", "explicit-location-takes-precedence"],
+)
+def test_cv_event_resolves_legacy_location_uuid(new_location_id):
+    legacy_location_id = "aaaaaaaa-0000-4000-8000-000000000001"
+    data = make_cv_profile(workLocationId=legacy_location_id)
+    if new_location_id is not None:
+        data["locationId"] = new_location_id
+
+    event = CvEvent.model_validate(cv_envelope("cv_profile.updated", data))
+    snapshot = event.data.to_snapshot(updated_at=event.occurred_at)
+
+    expected_location_id = new_location_id or legacy_location_id
+    assert snapshot.work_location_id is None
+    assert snapshot.location_id == expected_location_id
+    assert build_cv_document(snapshot).payload["location_ids"] == [expected_location_id]
+
+
 def test_document_and_payload():
     event = CvEvent.model_validate_json(RAW_MESSAGE)
     doc = build_cv_document(event.data.to_snapshot(updated_at=event.occurred_at))
@@ -198,3 +218,30 @@ async def test_hr_finds_candidate_from_user_cv(http):
     assert [i["cvId"] for i in items] == [USER_ID]
     assert items[0]["candidate"]["user_id"] == USER_ID
     assert "sv@hust.edu.vn" not in str(items[0])
+
+
+def test_position_code_and_location_name_fill_level_headline_location():
+    from app.schemas import CvProfileData
+    from app.schemas.common import Level
+
+    data = CvProfileData.model_validate(
+        {
+            "userId": "u-1",
+            "positionId": 3,
+            "positionCode": "junior",
+            "positionName": "Junior",
+            "locationId": "loc-1",
+            "locationName": "Hà Nội",
+            "skills": [{"skill": "Java", "yearsOfExperience": 2}],
+        }
+    )
+    snapshot = data.to_snapshot()
+    assert snapshot.level == Level.JUNIOR
+    assert snapshot.headline == "Junior"
+    assert snapshot.location == "Hà Nội"
+
+    # Mã lạ: không đoán cấp bậc; sinh viên vẫn là INTERN
+    unknown = CvProfileData.model_validate({"userId": "u", "positionCode": "X"})
+    assert unknown.to_snapshot().level is None
+    student = CvProfileData.model_validate({"userId": "u", "eduLevel": 6})
+    assert student.to_snapshot().level == Level.INTERN

@@ -28,13 +28,14 @@ setMetricSources({
   ...(consumer && { kafkaLag: consumer.fetchLag }),
 });
 
-const server = http.createServer(createApp({ pool, checks }));
+const verifyToken = createTokenVerifier(config.auth);
+const server = http.createServer(createApp({ pool, checks, verifyToken }));
 const ws = attachWebSocketServer(server, {
   path: config.ws.path,
   heartbeatMs: config.ws.heartbeatMs,
   authTimeoutMs: config.ws.authTimeoutMs,
   allowedOrigins: config.ws.allowedOrigins,
-  verifyToken: createTokenVerifier(config.auth),
+  verifyToken,
   registry,
 });
 

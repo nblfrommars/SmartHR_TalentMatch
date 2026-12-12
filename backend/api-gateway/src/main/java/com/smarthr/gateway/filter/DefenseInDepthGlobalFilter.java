@@ -71,8 +71,15 @@ public class DefenseInDepthGlobalFilter implements GlobalFilter, Ordered {
         return chain.filter(exchange);
     }
 
+    /**
+     * Phải chạy TRƯỚC các filter định tuyến (NettyRoutingFilter = LOWEST_PRECEDENCE,
+     * WebsocketRoutingFilter = LOWEST_PRECEDENCE - 1). Trước đây trùng / sau chúng nên với WebSocket
+     * header giả mạo X-User-* không bị xóa trước khi chuyển tiếp.
+     */
+    static final int ORDER = -100;
+
     @Override
     public int getOrder() {
-        return Ordered.LOWEST_PRECEDENCE;
+        return ORDER;
     }
 }

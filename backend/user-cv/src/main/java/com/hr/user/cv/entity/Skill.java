@@ -40,7 +40,14 @@ public class Skill {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    // Khi admin gộp skill này vào skill chính
+    /** Tên tiếng Anh và nhóm ngành; chỉ kỹ năng trong danh mục chuẩn mới có. */
+    @Column(name = "name_en")
+    private String nameEn;
+
+    @Column(name = "group_name", length = 100)
+    private String groupName;
+
+    // Cách viết khác của một kỹ năng chuẩn: SkillCatalogSync gộp nó vào kỹ năng đó
     @Column(name = "merged_into_id")
     private Long mergedIntoId;
 

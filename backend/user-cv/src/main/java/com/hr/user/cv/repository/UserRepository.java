@@ -10,10 +10,10 @@ import java.util.UUID;
 
 @Repository 
 public interface UserRepository extends JpaRepository<User, UUID>{
-    @Query(value = "select * from user where full_name like  %?1% and is_active = 1", nativeQuery = true)
-    List<User> findByFullName(String fullName);
 
     boolean existsByUserName(String userName);
 
     boolean existsByEmail(String email);
+
+    boolean existsByEmailIgnoreCase(String email);
 }

@@ -66,3 +66,10 @@ app:
     retention-days: 7
   expiration:
     batch-size: 100
+
+# Swagger UI / OpenAPI: bật khi dev, deploy thật đặt SPRINGDOC_ENABLED=false
+springdoc:
+  api-docs:
+    enabled: ${SPRINGDOC_ENABLED:true}
+  swagger-ui:
+    enabled: ${SPRINGDOC_ENABLED:true}

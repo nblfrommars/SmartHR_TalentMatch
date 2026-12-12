@@ -5,15 +5,17 @@ import AccountLayout from "../components/AccountLayout";
 import Badge from "../components/Badge";
 import { Empty, ErrorBox, Loading } from "../components/PageState";
 import { ApiError } from "../lib/api";
-import { APPLICATION_STATUS, applicationApi } from "../lib/applicationApi";
+import { APPLICATION_STATUS, HR_NEXT_STATUS, applicationApi } from "../lib/applicationApi";
 import { JOB_STATUS_LABELS, formatDateTime, shortId } from "../lib/format";
 import { jobApi } from "../lib/jobApi";
+import { useToast } from "../lib/toastContext";
+import { userApi } from "../lib/userApi";
 
 const STATUS_FILTERS = [["", "Tất cả"], ...Object.entries(APPLICATION_STATUS).map(([value, s]) => [value, s.label])];
 
 function loadErrorMessage(error) {
   if (error instanceof ApiError && error.status === 404) {
-    return "Không tìm thấy tin tuyển dụng. Với tin đã đóng hoặc hết hạn, user-service hiện chưa lấy được danh sách ứng viên.";
+    return "Không tìm thấy tin tuyển dụng (có thể tin đã bị xóa).";
   }
   if (error instanceof ApiError && error.status === 403) {
     return "Bạn chỉ xem được ứng viên của tin do chính mình đăng.";
@@ -21,31 +23,104 @@ function loadErrorMessage(error) {
   return "Không tải được danh sách ứng viên.";
 }
 
-function ApplicationRow({ application, highlighted }) {
+function initials(name) {
+  const parts = (name || "").trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return "UV";
+  return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
+}
+
+function ApplicationRow({ application, highlighted, onChanged }) {
+  const { getToken } = useAuth();
+  const toast = useToast();
   const [open, setOpen] = useState(highlighted);
+  const [busy, setBusy] = useState(false);
   const status = APPLICATION_STATUS[application.status] || { label: application.status, tone: "neutral" };
   const letter = application.coverLetter?.trim();
+  const next = HR_NEXT_STATUS[application.status] || [];
+
+  async function openCv() {
+    setBusy(true);
+    try {
+      const { url } = await userApi.fileUrl(application.cvAttachmentId, getToken);
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeStatus(event) {
+    const value = event.target.value;
+    if (!value) return;
+    setBusy(true);
+    try {
+      const updated = await applicationApi.setStatus(application.id, value, getToken);
+      toast.success(`Đã chuyển sang "${APPLICATION_STATUS[value]?.label || value}". Ứng viên sẽ nhận được thông báo.`);
+      onChanged(updated);
+    } catch (error) {
+      toast.error(error);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <li className={`p-4 ${highlighted ? "bg-brand-50/60" : ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-sm font-bold text-zinc-600">
-            UV
+            {initials(application.applicantName)}
           </span>
           <div>
             <p className="font-semibold text-zinc-900">
-              Ứng viên <span className="font-mono text-sm">#{shortId(application.applicantId)}</span>
+              {application.applicantName || (
+                <>
+                  Ứng viên <span className="font-mono text-sm">#{shortId(application.applicantId)}</span>
+                </>
+              )}
               {highlighted && <span className="ml-2 text-xs font-medium text-brand-700">Mới</span>}
             </p>
-            <p className="text-xs text-zinc-500">Nộp lúc {formatDateTime(application.appliedAt)}</p>
+            <p className="text-xs text-zinc-500">
+              {application.applicantEmail && (
+                <a href={`mailto:${application.applicantEmail}`} className="hover:text-brand-600">
+                  {application.applicantEmail}
+                </a>
+              )}
+              {application.applicantEmail && " · "}Nộp lúc {formatDateTime(application.appliedAt)}
+            </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={application.cvAttachmentId ? "success" : "neutral"}>
-            {application.cvAttachmentId ? "Có file CV" : "Không có file CV"}
-          </Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          {application.cvAttachmentId ? (
+            <button
+              type="button"
+              onClick={openCv}
+              disabled={busy}
+              className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
+            >
+              Xem CV
+            </button>
+          ) : (
+            <Badge tone="neutral">Không có file CV</Badge>
+          )}
           <Badge tone={status.tone}>{status.label}</Badge>
+          {next.length > 0 && (
+            <select
+              aria-label="Đổi trạng thái đơn"
+              value=""
+              onChange={changeStatus}
+              disabled={busy}
+              className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm text-zinc-700"
+            >
+              <option value="">Chuyển trạng thái...</option>
+              {next.map((value) => (
+                <option key={value} value={value}>
+                  {APPLICATION_STATUS[value]?.label || value}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
       </div>
       {letter ? (
@@ -152,13 +227,20 @@ export default function HrApplicants() {
                   key={application.id}
                   application={application}
                   highlighted={application.id === highlight}
+                  onChanged={(updated) =>
+                    setState((s) => ({
+                      ...s,
+                      applications: s.applications.map((a) => (a.id === updated.id ? updated : a)),
+                    }))
+                  }
                 />
               ))}
             </ul>
           )}
 
           <p className="mt-4 text-xs text-zinc-400">
-            Backend hiện chỉ trả mã ứng viên (chưa có tên, email), chưa cho HR mở file CV và chưa có API đổi trạng thái đơn.
+            Đổi trạng thái theo thứ tự: Đã nộp → Đang xem xét → Vào vòng trong → Đã tuyển (hoặc Không phù hợp).
+            Ứng viên nhận thông báo mỗi lần đổi.
           </p>
         </>
       )}

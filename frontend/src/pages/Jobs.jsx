@@ -50,6 +50,9 @@ export default function Jobs() {
         else next.set(key, value);
       });
       if (!keepPage) next.delete("page");
+      // URL không đổi (chọn lại đúng giá trị cũ) thì không tải lại: effect chỉ chạy khi URL đổi,
+      // nếu vẫn bật "đang tải" thì trang sẽ quay mãi
+      if (next.toString() === params.toString()) return;
       // replace: lọc/sắp xếp/chuyển trang chỉ thay URL hiện tại, không thêm mục vào lịch sử,
       // nên nút "Quay lại" của trình duyệt về trang trước đó chứ không về từng bước lọc.
       setParams(next, { replace: true });
@@ -57,6 +60,13 @@ export default function Jobs() {
     },
     [params, setParams],
   );
+
+  function resetFilters() {
+    // Đang không lọc gì (bấm "Xóa bộ lọc" lần nữa) thì không làm gì
+    if (params.toString() === "") return;
+    setParams(new URLSearchParams(), { replace: true });
+    setResult((current) => ({ ...current, loading: true }));
+  }
 
   function retry() {
     setResult({ loading: true, error: null, page: null });
@@ -97,10 +107,7 @@ export default function Jobs() {
               industries={industries}
               locations={locations}
               onChange={update}
-              onReset={() => {
-                setParams(new URLSearchParams(), { replace: true });
-                setResult((current) => ({ ...current, loading: true }));
-              }}
+              onReset={resetFilters}
             />
           </div>
         </aside>

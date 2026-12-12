@@ -8,8 +8,10 @@ import { registry } from '../metrics.js';
  * @param checks các hàm trả về true/false cho từng thành phần chạy nền, vd
  *   { kafka: () => consumer.isHealthy(), listener: () => listener.isListening() }.
  *   Thành phần bị tắt (KAFKA_ENABLED=false) thì không truyền vào.
+ * @param verifyToken verify access token Keycloak của REST (bắt buộc, xem identity.js)
  */
-export function createApp({ pool, checks = {} }) {
+export function createApp({ pool, checks = {}, verifyToken }) {
+  if (typeof verifyToken !== 'function') throw new Error('createApp cần verifyToken');
   const app = express();
   app.disable('x-powered-by');
   app.use(requestLogger);
@@ -36,7 +38,7 @@ export function createApp({ pool, checks = {} }) {
     res.send(await registry.metrics());
   });
 
-  app.use('/api/v1/notifications', notificationRoutes(pool));
+  app.use('/api/v1/notifications', notificationRoutes(pool, { verifyToken }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

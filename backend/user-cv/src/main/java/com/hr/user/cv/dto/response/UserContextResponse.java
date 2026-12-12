@@ -7,7 +7,7 @@ import com.hr.user.cv.enums.UserRole;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 
-/** Identity context consumed by the gateway when it builds job-service headers. */
+/** Thông tin người đang đăng nhập (frontend dùng để biết HR đã được duyệt chưa). */
 @Data
 @AllArgsConstructor
 public class UserContextResponse {
@@ -15,4 +15,6 @@ public class UserContextResponse {
     private UserRole role;
     private UUID companyId;
     private boolean active;
+    /** Chỉ có với HR: false = đang chờ ADMIN duyệt. */
+    private Boolean hrVerified;
 }

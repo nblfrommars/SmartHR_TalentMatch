@@ -13,7 +13,12 @@ import lombok.Data;
 @Data
 public class CreateCVProfileRequest {
     private Long positionId;
-    private UUID workLocationId;
+    /** @deprecated dùng {@link #locationId} (danh mục địa điểm của job-service). */
+    @Deprecated
+    private Long workLocationId;
+    private UUID locationId;
+    /** null = giữ nguyên khi sửa, false khi tạo mới. */
+    private Boolean searchable;
     private UUID imageAttachmentId;
     private UUID cvAttachmentId;
 
@@ -21,8 +26,10 @@ public class CreateCVProfileRequest {
     private String summary;
 
     private EduLevel eduLevel;
+    @Size(max = 500)
     private String education;
 
     @Valid
+    @Size(max = 50, message = "Tối đa 50 kỹ năng")
     private List<CVSkillRequest> skills = new ArrayList<>();
 }

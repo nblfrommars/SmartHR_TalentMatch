@@ -4,9 +4,10 @@ Query dùng chính vector đã index của CV (hoặc job), đọc lại từ Qd
 OpenAI: nhanh, rẻ, và cùng một cách encode với lúc index.
 
   1. Đọc point nguồn (CV hoặc job) kèm vector        -> 404 nếu chưa được index
-  2. Hard filter (trong prefetch)
+  2. Hard filter (trong prefetch), gồm cả skill must_have
   3. Prefetch dense top-N + sparse top-N, fusion RRF
-  4. Re-score theo nghiệp vụ + luật cứng (must_have, s_skill, tau)
+  4. Re-score theo nghiệp vụ + luật cứng (must_have kiểm tra lại cho chắc, s_skill, tau).
+     Thành phần ngữ nghĩa là cosine dense đã hiệu chỉnh (điểm tuyệt đối), RRF chỉ để lấy ứng viên
   5. Đa dạng hóa (tối đa N job/công ty) và cắt top-K
   6. CV sơ sài mà chưa đủ K job: bù job khớp yếu hơn, rồi job mới đăng (vẫn giữ hard filter
      và must_have, nên constraint compliance không đổi)
@@ -24,7 +25,15 @@ from qdrant_client import models as qm
 
 from app.explain.template import Explanation, explain_for_candidate, explain_for_recruiter
 from app.retrieval.config import RetrievalConfig
-from app.retrieval.scoring import Breakdown, min_max, passes_hard_rules, score_pair
+from app.retrieval.filters import exclude_jobs_missing_must_have, require_must_have_of_job
+from app.retrieval.scoring import (
+    Breakdown,
+    SkillMatch,
+    calibrate,
+    passes_hard_rules,
+    score_pair,
+)
+from app.skills import get_normalizer
 from app.text import normalize_keyword
 from app.vectorstore import DENSE, SPARSE, Kind, PointData, QdrantStore
 
@@ -65,9 +74,39 @@ class JobRecommendations:
 
 
 class Recommender:
-    def __init__(self, store: QdrantStore, config: RetrievalConfig) -> None:
+    def __init__(
+        self,
+        store: QdrantStore,
+        config: RetrievalConfig,
+        semantic_range: tuple[float, float] = (0.0, 1.0),
+    ) -> None:
         self.store = store
         self.config = config
+        self.semantic_range = semantic_range
+
+    def _semantic(self, source: PointData, hit: qm.ScoredPoint | qm.Record) -> float:
+        vector = hit.vector.get(DENSE) if isinstance(hit.vector, dict) else hit.vector
+        if not vector:
+            return 0.0
+        return calibrate(_cosine(source.dense, vector), *self.semantic_range)
+
+    def _score(
+        self,
+        job: dict[str, Any],
+        cv: dict[str, Any],
+        semantic: float,
+        now: datetime,
+        ts: str | None,
+    ) -> tuple[Breakdown, SkillMatch]:
+        return score_pair(
+            with_current_skill_names(job),
+            with_current_skill_names(cv),
+            semantic,
+            now,
+            self.config,
+            recency_ts=ts,
+            related=get_normalizer().related,
+        )
 
     async def recommend_jobs(
         self,
@@ -79,12 +118,15 @@ class Recommender:
         now = now or datetime.now(UTC)
         cv = await self._source(Kind.CV, cv_id)
         cv_is_thin = len(cv.payload.get("skills") or []) < self.config.thin_cv_min_skills
+        # must_have lọc ngay trong prefetch (cả nhánh bù job mới đăng dùng chung filter này)
+        job_filter = exclude_jobs_missing_must_have(job_filter, cv.payload.get("skills"))
         hits = await self._hybrid(Kind.JOB, cv, job_filter)
 
         strict: list[Match] = []
         relaxed: list[Match] = []
-        for hit, hybrid in zip(hits, min_max([h.score for h in hits]), strict=True):
-            match, passed = self._score_job(hit.payload or {}, cv.payload, hybrid, now)
+        for hit in hits:
+            semantic = self._semantic(cv, hit)
+            match, passed = self._score_job(hit.payload or {}, cv.payload, semantic, now)
             if passed:
                 strict.append(match)
             elif cv_is_thin and match is not None:
@@ -93,18 +135,16 @@ class Recommender:
         result = self._diversify(_ranked(strict), limit)
         if cv_is_thin and len(result) < limit:
             seen = {m.ref_id for m in strict} | {m.ref_id for m in relaxed}
-            newest = await self._newest_jobs(cv.payload, job_filter, seen, now)
+            newest = await self._newest_jobs(cv, job_filter, seen, now)
             # Thứ tự ưu tiên: khớp chặt -> khớp yếu hơn -> job mới đăng
             result = self._diversify([*result, *_ranked(relaxed), *_ranked(newest)], limit)
         return JobRecommendations(matches=result, cv_is_thin=cv_is_thin)
 
     def _score_job(
-        self, job: dict[str, Any], cv: dict[str, Any], hybrid: float, now: datetime
+        self, job: dict[str, Any], cv: dict[str, Any], semantic: float, now: datetime
     ) -> tuple[Match | None, bool]:
         """Trả (match, qua_luật_cứng). match = None nếu thiếu skill must_have: không bao giờ bù."""
-        breakdown, skills = score_pair(
-            job, cv, hybrid, now, self.config, recency_ts=job.get("published_ts")
-        )
+        breakdown, skills = self._score(job, cv, semantic, now, job.get("published_ts"))
         passed = passes_hard_rules(breakdown, skills, self.config)
         if not passed and skills.missing_must_have:
             return None, False
@@ -121,7 +161,7 @@ class Recommender:
         )
 
     async def _newest_jobs(
-        self, cv: dict[str, Any], job_filter: qm.Filter, seen: set[str], now: datetime
+        self, cv: PointData, job_filter: qm.Filter, seen: set[str], now: datetime
     ) -> list[Match]:
         """Job mới đăng nhất thỏa hard filter (cùng filter với hybrid search)."""
         if self.config.fallback_newest_limit == 0:
@@ -132,13 +172,14 @@ class Recommender:
             order_by=qm.OrderBy(key="published_ts", direction=qm.Direction.DESC),
             limit=self.config.fallback_newest_limit,
             with_payload=True,
+            with_vectors=[DENSE],
         )
         matches = []
         for point in points:
             job = point.payload or {}
             if job.get("job_id") in seen:
                 continue
-            match, _ = self._score_job(job, cv, hybrid=0.0, now=now)
+            match, _ = self._score_job(job, cv.payload, self._semantic(cv, point), now)
             if match is not None:
                 matches.append(replace(match, is_fallback=True))
         return matches
@@ -164,13 +205,16 @@ class Recommender:
         của HR (payload có required_skills, must_have_skills, level, min_years_exp).
         """
         now = now or datetime.now(UTC)
+        candidate_filter = require_must_have_of_job(
+            candidate_filter, source.payload.get("must_have_skills")
+        )
         hits = await self._hybrid(Kind.CV, source, candidate_filter)
 
         matches = []
-        for hit, hybrid in zip(hits, min_max([h.score for h in hits]), strict=True):
+        for hit in hits:
             cv = hit.payload or {}
-            breakdown, skills = score_pair(
-                source.payload, cv, hybrid, now, self.config, recency_ts=cv.get("updated_ts")
+            breakdown, skills = self._score(
+                source.payload, cv, self._semantic(source, hit), now, cv.get("updated_ts")
             )
             if passes_hard_rules(breakdown, skills, self.config):
                 matches.append(
@@ -185,20 +229,15 @@ class Recommender:
         return _ranked(matches)[:limit]
 
     async def match_pair(self, cv_id: str, job_id: str, now: datetime | None = None) -> PairScore:
-        """Chấm một cặp cụ thể. Thành phần "hybrid" là độ tương đồng cosine của vector dense
-        (kéo về [0, 1]), vì RRF chỉ có nghĩa khi xếp hạng nhiều kết quả.
+        """Chấm một cặp cụ thể, cùng công thức với gợi ý (thành phần ngữ nghĩa là cosine dense
+        đã hiệu chỉnh), nên điểm ở đây khớp với điểm trong danh sách gợi ý.
         """
         now = now or datetime.now(UTC)
         cv = await self._source(Kind.CV, cv_id)
         job = await self._source(Kind.JOB, job_id)
-        hybrid = max(0.0, _cosine(cv.dense, job.dense))
-        breakdown, skills = score_pair(
-            job.payload,
-            cv.payload,
-            hybrid,
-            now,
-            self.config,
-            recency_ts=job.payload.get("published_ts"),
+        semantic = calibrate(_cosine(cv.dense, job.dense), *self.semantic_range)
+        breakdown, skills = self._score(
+            job.payload, cv.payload, semantic, now, job.payload.get("published_ts")
         )
         return PairScore(
             score=breakdown.final(self.config),
@@ -236,6 +275,7 @@ class Recommender:
             query=qm.FusionQuery(fusion=qm.Fusion.RRF),
             limit=self.config.fusion_limit,
             with_payload=True,
+            with_vectors=[DENSE],
         )
         return response.points
 
@@ -251,6 +291,27 @@ class Recommender:
             if len(result) == limit:
                 break
         return result
+
+
+def with_current_skill_names(payload: dict[str, Any]) -> dict[str, Any]:
+    """Chuẩn hóa lại tên skill trong payload theo danh mục hiện tại.
+
+    Point index từ trước khi danh mục đổi tên chuẩn (hoặc thêm cách viết) vẫn lưu tên cũ: đọc lại
+    ở đây thì hai bên luôn so cùng một tên mà không phải index lại.
+    """
+    normalizer = get_normalizer()
+    result = dict(payload)
+    for key in ("skills", "required_skills", "nice_skills", "must_have_skills"):
+        if payload.get(key):
+            result[key] = normalizer.normalize_many(payload[key])
+    if years := payload.get("skill_years"):
+        merged: dict[str, float | None] = {}
+        for skill, value in years.items():
+            name = normalizer.normalize(skill)
+            known = [v for v in (merged.get(name), value) if v is not None]
+            merged[name] = max(known, default=None)
+        result["skill_years"] = merged
+    return result
 
 
 def company_key(job: dict[str, Any]) -> str:

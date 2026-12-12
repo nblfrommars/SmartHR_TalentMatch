@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.hr.user.cv.dto.response.AttachmentResponse;
 import com.hr.user.cv.dto.response.AttachmentUrlResponse;
 import com.hr.user.cv.service.AttachmentService;
+import com.hr.user.cv.service.JobApplicationService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +31,7 @@ import lombok.RequiredArgsConstructor;
 public class AttachmentController {
 
     private final AttachmentService attachmentService;
+    private final JobApplicationService applicationService;
 
     @PostMapping(consumes = "multipart/form-data")
     @ResponseStatus(HttpStatus.CREATED)
@@ -41,7 +43,12 @@ public class AttachmentController {
     @GetMapping("/{id}/url")
     public AttachmentUrlResponse createDownloadUrl(@AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID id) {
-        return attachmentService.createDownloadUrl(userId(jwt), isAdmin(jwt), id);
+        UUID userId = userId(jwt);
+        // HR được mở file CV mà ứng viên đã nộp vào job của chính HR đó
+        boolean hrOfApplication = hasRole(jwt, "HR")
+                && !attachmentService.isOwner(userId, id)
+                && applicationService.hrCanViewAttachment(userId, id, jwt.getTokenValue());
+        return attachmentService.createDownloadUrl(userId, isAdmin(jwt) || hrOfApplication, id);
     }
 
     @DeleteMapping("/{id}")
@@ -59,9 +66,13 @@ public class AttachmentController {
     }
 
     private boolean isAdmin(Jwt jwt) {
+        return hasRole(jwt, "ADMIN");
+    }
+
+    private static boolean hasRole(Jwt jwt, String role) {
         Object realmAccess = jwt.getClaims().get("realm_access");
         return realmAccess instanceof Map<?, ?> claims
                 && claims.get("roles") instanceof List<?> roles
-                && roles.contains("ADMIN");
+                && roles.contains(role);
     }
 }

@@ -15,6 +15,7 @@ class JobSnapshot(CamelModel):
     job_id: str
     company_id: str | None = None
     company_name: str | None = None
+    created_by: str | None = None
     title: str = Field(min_length=1)
     description: str = ""
     status: JobStatus = JobStatus.OPEN

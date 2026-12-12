@@ -4,6 +4,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 set -a; . ./.env.aws; set +a
+release_sha="${1:?Usage: bash aws/deploy.sh <release-sha>}"
+
+if [[ ! "$release_sha" =~ ^[0-9a-f]{40}$ ]] ||
+   [[ "$(sudo -u ubuntu git rev-parse HEAD)" != "$release_sha" ]]; then
+  echo "Release SHA does not match the checked-out commit or is invalid." >&2
+  exit 1
+fi
+
+export IMAGE_TAG="$release_sha"
 export COMPOSE_FILE=docker-compose.aws.yml:docker-compose.apps.yml
 dc() { docker compose --env-file .env.aws "$@"; }
 

@@ -76,7 +76,10 @@ export async function apiRequest(path, { method = "GET", body, getToken, signal 
 export function toQuery(params) {
   const query = new URLSearchParams();
   Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") query.set(key, value);
+    if (Array.isArray(value)) {
+      // Lặp lại tham số (?a=1&a=2): FastAPI / Spring đọc thành danh sách
+      value.filter((item) => item !== undefined && item !== null && item !== "").forEach((item) => query.append(key, item));
+    } else if (value !== undefined && value !== null && value !== "") query.set(key, value);
   });
   const text = query.toString();
   return text ? `?${text}` : "";

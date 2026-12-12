@@ -14,7 +14,7 @@ import { userApi } from "../lib/userApi";
 // Các mục dùng để tính độ hoàn thiện hồ sơ
 const CV_PARTS = [
   ["positionId", "Vị trí mong muốn"],
-  ["workLocationId", "Địa điểm làm việc"],
+  ["locationId", "Địa điểm làm việc"],
   ["eduLevel", "Trình độ học vấn"],
   ["summary", "Giới thiệu bản thân"],
   ["cvAttachmentId", "File CV"],
