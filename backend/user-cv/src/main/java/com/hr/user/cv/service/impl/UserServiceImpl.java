@@ -1,5 +1,6 @@
 package com.hr.user.cv.service.impl;
 import com.hr.user.cv.service.UserService;
+import com.hr.user.cv.skill.SkillService;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -20,14 +21,12 @@ import com.hr.user.cv.repository.UserRepository;
 import com.hr.user.cv.repository.CVProfileRepository;
 import com.hr.user.cv.repository.HRProfileRepository;
 import com.hr.user.cv.repository.LocationRepository;
-import com.hr.user.cv.repository.SkillRepository;
 import com.hr.user.cv.entity.User;
 import com.hr.user.cv.entity.HRProfile;
 import com.hr.user.cv.entity.CVProfile;
 import com.hr.user.cv.entity.Skill;
 import com.hr.user.cv.enums.UserRole;
 import com.hr.user.cv.enums.Gender;
-import com.hr.user.cv.enums.SkillStatus;
 import com.hr.user.cv.dto.request.CreateUserRequest;
 import com.hr.user.cv.dto.request.RegisterUserRequest;
 import com.hr.user.cv.dto.request.CVSkillRequest;
@@ -53,7 +52,7 @@ public class UserServiceImpl implements UserService {
     private final CVProfileRepository cvProfileRepository;
     private final HRProfileRepository hrProfileRepository;
     private final LocationRepository locationRepository;
-    private final SkillRepository skillRepository;
+    private final SkillService skillService;
     private final UserMapper userMapper;
     private final KeycloakAdminClient keycloakAdminClient;
     private final CVProfileEventPublisher eventPublisher;
@@ -234,7 +233,7 @@ public class UserServiceImpl implements UserService {
 
         List<CVSkillRequest> items = req.getSkills() == null ? List.of() : req.getSkills();
         for (CVSkillRequest item : items) {
-            Skill skill = resolveSkill(item, userId);
+            Skill skill = skillService.resolve(item, userId);
             skillById.putIfAbsent(skill.getId(), skill);
             yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
         }
@@ -273,33 +272,6 @@ public class UserServiceImpl implements UserService {
                 || req.getEduLevel() != null
                 || req.getEducation() != null
                 || (req.getSkills() != null && !req.getSkills().isEmpty());
-    }
-
-    private Skill resolveSkill(CVSkillRequest item, UUID userId) {
-        if (item.getSkillId() != null) {
-            return skillRepository.findById(item.getSkillId())
-                    .orElseThrow(() -> new ResponseStatusException(
-                            HttpStatus.NOT_FOUND, "Skill not found: " + item.getSkillId()));
-        }
-
-        String title = item.getSkill();
-        if (title == null || title.isBlank()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "Each skill requires either skillId or skill");
-        }
-
-        String normalizedTitle = title.trim().toLowerCase();
-        return skillRepository.findByNormalizedTitle(normalizedTitle)
-                .orElseGet(() -> createPendingSkill(title.trim(), normalizedTitle, userId));
-    }
-
-    private Skill createPendingSkill(String title, String normalizedTitle, UUID userId) {
-        Skill skill = new Skill();
-        skill.setTitle(title);
-        skill.setNormalizedTitle(normalizedTitle);
-        skill.setStatus(SkillStatus.PENDING);
-        skill.setCreatedBy(userId);
-        return skillRepository.save(skill);
     }
 
     /**
