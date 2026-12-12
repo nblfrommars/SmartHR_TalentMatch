@@ -46,7 +46,7 @@ ai-matching/
 │   ├── skills/
 │   │   ├── __init__.py       # Xuất các hàm public của module skills
 │   │   ├── normalizer.py     # Logic chuẩn hóa skill
-│   │   └── skills_alias.yaml # Bảng alias: <tên chuẩn>: [alias, ...]
+│   │   └── skills_catalog.yaml # Danh mục: name, en, group, aliases
 │   ├── ingestion/            # (trống) Phase 4: Kafka → embedding → Qdrant
 │   ├── parsing/              # (trống) Phase 4: PDF → text → JSON CV
 │   ├── retrieval/            # (trống) Phase 5: hybrid search, filter, re-score
@@ -69,7 +69,7 @@ File "hộ chiếu" của project Python, tương tự `pom.xml` bên Java.
   - `fastapi`: web framework.
   - `uvicorn[standard]`: server ASGI chạy FastAPI.
   - `pydantic`, `pydantic-settings`: validate dữ liệu và đọc cấu hình từ env.
-  - `pyyaml`: đọc file `skills_alias.yaml`.
+  - `pyyaml`: đọc file `skills_catalog.yaml`.
 - `[project.optional-dependencies] dev`: chỉ cần khi **phát triển/test**: `pytest`, `httpx` (để `TestClient` gọi API giả lập), `ruff` (lint).
 - `[tool.hatch.build.targets.wheel] packages = ["app"]`: cho biết code nằm trong package `app`.
 - `[tool.pytest.ini_options]`: pytest tìm test trong `tests/`.
@@ -93,7 +93,7 @@ Mẫu các biến môi trường. Khi chạy local: `cp .env.example .env` rồi
    - Không có `--extra dev`, nên `pytest`, `httpx`, `ruff` **không** vào image.
    - Venv đặt ở `/opt/venv`; `UV_PYTHON_DOWNLOADS=never` bắt uv dùng Python có sẵn của image.
 2. **runtime** (cùng base image, không có `uv`):
-   - Chỉ copy `/opt/venv` và thư mục `app/` (gồm cả `skills_alias.yaml`), nên image nhỏ.
+   - Chỉ copy `/opt/venv` và thư mục `app/` (gồm cả `skills_catalog.yaml`), nên image nhỏ.
    - Chạy bằng user `appuser` (uid 10001), không phải root.
    - `HEALTHCHECK` gọi `GET /health` bằng Python (image slim không có `curl`), dùng cho `docker ps` và `depends_on: condition: service_healthy` trong docker-compose sau này.
    - Khởi động: `uvicorn app.main:app --host 0.0.0.0 --port 8000`.
@@ -125,7 +125,7 @@ Sau này thêm router mới (ví dụ `/ai/recommendations/jobs`) thì chỉ c�
 
 #### `app/core/config.py`: cấu hình
 - Class `Settings` kế thừa `BaseSettings` của pydantic-settings. Mỗi thuộc tính tự đọc từ biến môi trường có tiền tố `AI_`, ví dụ `log_level` ← `AI_LOG_LEVEL`. Không có env thì dùng giá trị mặc định.
-- Pydantic tự ép kiểu và validate (ví dụ `skills_alias_path` là `Path`).
+- Pydantic tự ép kiểu và validate (ví dụ `skills_catalog_path` là `Path`).
 - Đã khai báo sẵn `qdrant_url`, `kafka_bootstrap_servers`, `redis_url`, `openai_api_key` để Phase 4 dùng, hiện chưa có code nào gọi tới.
 - `get_settings()` có `@lru_cache`: chỉ đọc env **một lần**, các lần sau trả lại cùng object.
 
@@ -155,16 +155,16 @@ Viết dạng ASGI thuần (không dùng `BaseHTTPMiddleware`) vì nhẹ hơn v�
 ```
 Dùng cho Docker healthcheck, gateway, hoặc kiểm tra nhanh service còn sống. Sau này có thể mở rộng thành kiểm tra kết nối Qdrant/Kafka/Redis.
 
-#### `app/skills/skills_alias.yaml`: bảng alias
-Dạng `<tên chuẩn>: [alias, ...]`, ví dụ:
+#### `app/skills/skills_catalog.yaml`: danh mục kỹ năng
+Thay cho `skills_alias.yaml` ban đầu (khoảng 50 skill CNTT). Danh mục đa ngành, Việt - Anh, 908 kỹ năng:
 ```yaml
-kubernetes: [k8s, kube]
-spring boot: [springboot]
-postgresql: [postgres, psql, pgsql]
+- name: "Kubernetes"
+  en: "Kubernetes"
+  group: "Công nghệ thông tin"
+  aliases: ["k8s", "kube"]
 ```
-- Khoảng 50 skill, chia nhóm: ngôn ngữ, backend, frontend, database, messaging, DevOps, AI, chứng chỉ.
-- **Không cần** khai báo các biến thể chỉ khác hoa/thường hay `-`/`_` (như `Spring-Boot`, `spring_boot`), vì normalizer tự xử lý.
-- Đã cố ý bỏ các alias dễ nhầm (`es`, `tf`, `github → git`).
+- **Không cần** khai báo các biến thể chỉ khác hoa/thường, dấu tiếng Việt hay `-`/`_`, vì normalizer tự xử lý.
+- user-cv dùng bản sao của file này (gợi ý trong form, gộp kỹ năng trùng); sửa xong phải chép sang, xem README.
 - Muốn thêm skill: chỉ sửa file này, không cần sửa code.
 
 #### `app/skills/normalizer.py`: logic chuẩn hóa
@@ -175,10 +175,10 @@ Theo ARCHITECTURE.md mục 3.10, đây là **điều kiện để sparse search 
 | `clean_skill(raw)` | NFC Unicode (quan trọng cho tiếng Việt), lowercase, `-` `_` và khoảng trắng thừa → một dấu cách, bỏ dấu câu bao quanh như `(Docker),` → `docker`. Giữ `.` `+` `#` `/` bên trong vì có nghĩa: `node.js`, `c++`, `c#`, `ci/cd`. |
 | `SkillNormalizer.__init__(aliases)` | Dựng bảng tra `{dạng đã làm sạch → tên chuẩn}`. Nếu một alias trỏ vào **2 skill khác nhau** thì báo `ValueError` ngay khi khởi động, tránh lỗi âm thầm. |
 | `SkillNormalizer.from_yaml(path)` | Đọc file YAML và tạo normalizer. |
-| `normalize(raw)` | Làm sạch rồi tra bảng. Không có trong bảng thì giữ dạng đã làm sạch (`Apache-Flink` → `apache flink`). |
+| `normalize(raw)` | Làm sạch rồi tra bảng (gõ không dấu thì so bỏ dấu; bỏ số phiên bản ở cuối). Không có trong bảng thì giữ dạng đã làm sạch (`Apache-Flink` → `apache flink`). |
 | `normalize_many(list)` | Chuẩn hóa cả danh sách, bỏ rỗng, bỏ trùng, **giữ thứ tự**: `["ReactJS","k8s","react.js"]` → `["react","kubernetes"]`. |
 | `to_sparse_token(skill)` | `"spring boot"` → `"spring_boot"` để BM25 coi là một token, không khớp nhầm "spring" rời (ARCHITECTURE.md mục 3.6). |
-| `get_normalizer()` | Đọc YAML theo `settings.skills_alias_path`, có `@lru_cache` nên chỉ đọc file một lần. |
+| `get_normalizer()` | Đọc YAML theo `settings.skills_catalog_path`, có `@lru_cache` nên chỉ đọc file một lần. |
 
 #### `app/skills/__init__.py`
 Xuất `SkillNormalizer`, `get_normalizer`, `to_sparse_token` để nơi khác import gọn: `from app.skills import get_normalizer`.
@@ -234,8 +234,8 @@ graph TD
 
     SK[skills/__init__.py] --> NORM[skills/normalizer.py]
     NORM --> CFG
-    NORM -. đọc file .-> YAML[skills/skills_alias.yaml]
-    CFG -. skills_alias_path .-> YAML
+    NORM -. đọc file .-> YAML[skills/skills_catalog.yaml]
+    CFG -. skills_catalog_path .-> YAML
     ENV[.env / biến môi trường AI_*] -.-> CFG
 
     T1[tests/test_health.py] --> MAIN
