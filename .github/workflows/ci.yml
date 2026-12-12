@@ -128,8 +128,9 @@ jobs:
           fi
           echo "backend_services=$backend_json" >> "$GITHUB_OUTPUT"
 
+          # Danh mục kỹ năng của user-cv là bản sao của ai-matching: sửa bản nào cũng chạy test so sánh
           ai=false
-          if { [ -f ai-matching/pyproject.toml ] || [ -f ai-matching/requirements.txt ]; } && changed '^ai-matching/'; then ai=true; fi
+          if { [ -f ai-matching/pyproject.toml ] || [ -f ai-matching/requirements.txt ]; } && changed '^ai-matching/|^backend/user-cv/src/main/resources/skills/'; then ai=true; fi
           echo "ai=$ai" >> "$GITHUB_OUTPUT"
 
           ai_eval=false
