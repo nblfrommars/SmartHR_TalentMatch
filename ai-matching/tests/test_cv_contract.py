@@ -70,6 +70,26 @@ def test_cv_profile_to_snapshot():
     assert snap.updated_at == event.occurred_at
 
 
+@pytest.mark.parametrize(
+    "new_location_id",
+    [None, "bbbbbbbb-0000-4000-8000-000000000002"],
+    ids=["legacy-uuid-only", "explicit-location-takes-precedence"],
+)
+def test_cv_event_resolves_legacy_location_uuid(new_location_id):
+    legacy_location_id = "aaaaaaaa-0000-4000-8000-000000000001"
+    data = make_cv_profile(workLocationId=legacy_location_id)
+    if new_location_id is not None:
+        data["locationId"] = new_location_id
+
+    event = CvEvent.model_validate(cv_envelope("cv_profile.updated", data))
+    snapshot = event.data.to_snapshot(updated_at=event.occurred_at)
+
+    expected_location_id = new_location_id or legacy_location_id
+    assert snapshot.work_location_id is None
+    assert snapshot.location_id == expected_location_id
+    assert build_cv_document(snapshot).payload["location_ids"] == [expected_location_id]
+
+
 def test_document_and_payload():
     event = CvEvent.model_validate_json(RAW_MESSAGE)
     doc = build_cv_document(event.data.to_snapshot(updated_at=event.occurred_at))
