@@ -7,7 +7,9 @@ import { ErrorBox, Loading } from "../components/PageState";
 import { ApiError } from "../lib/api";
 import { EDU_LEVELS, formatFileSize, toTree } from "../lib/format";
 import { jobApi } from "../lib/jobApi";
+import SkillInput from "../components/SkillInput";
 import TreeSelect from "../components/TreeSelect";
+import { patchRow, removeRow, skillRow } from "../lib/skillRows";
 import { useToast } from "../lib/toastContext";
 import { inputClass } from "../lib/ui";
 import { userApi } from "../lib/userApi";
@@ -36,7 +38,7 @@ function cvToForm(cv) {
     summary: cv.summary || "",
     imageAttachmentId: cv.imageAttachmentId || null,
     cvAttachmentId: cv.cvAttachmentId || null,
-    skills: (cv.skills || []).map((s) => ({ skillId: s.skillId ?? null, skill: s.skill || "", years: String(s.yearsOfExperience ?? 0) })),
+    skills: (cv.skills || []).map((s) => skillRow({ skillId: s.skillId ?? null, skill: s.skill || "", years: String(s.yearsOfExperience ?? 0) })),
   };
 }
 
@@ -205,8 +207,7 @@ export default function MyCv() {
   }, [getToken, reloadKey]);
 
   const set = (key) => (event) => setForm((f) => ({ ...f, [key]: event.target.value }));
-  const updateSkill = (index, patch) =>
-    setForm((f) => ({ ...f, skills: f.skills.map((s, i) => (i === index ? { ...s, ...patch } : s)) }));
+  const updateSkill = (key, patch) => setForm((f) => ({ ...f, skills: patchRow(f.skills, key, patch) }));
 
   async function save(event) {
     event.preventDefault();
@@ -394,7 +395,7 @@ export default function MyCv() {
               <Button
                 tone="secondary"
                 size="sm"
-                onClick={() => setForm((f) => ({ ...f, skills: [...f.skills, { skillId: null, skill: "", years: "0" }] }))}
+                onClick={() => setForm((f) => ({ ...f, skills: [...f.skills, skillRow({ skillId: null, skill: "", years: "0" })] }))}
               >
                 + Thêm kỹ năng
               </Button>
@@ -405,26 +406,26 @@ export default function MyCv() {
             )}
             <div className="space-y-2">
               {form.skills.map((skill, index) => (
-                <div key={index} className="flex gap-2">
-                  <input
+                <div key={skill.key} className="flex items-start gap-2">
+                  <SkillInput
                     value={skill.skill}
-                    onChange={(e) => updateSkill(index, { skill: e.target.value, skillId: null })}
-                    placeholder="Tên kỹ năng, ví dụ: React"
-                    aria-label={`Kỹ năng ${index + 1}`}
-                    className={inputClass}
+                    onChange={(patch) => updateSkill(skill.key, patch)}
+                    maxLength={100}
+                    placeholder="Ví dụ: Pha chế cà phê, Kế toán, React"
+                    label={`Kỹ năng ${index + 1}`}
                   />
                   <input
                     type="number"
                     min={0}
                     value={skill.years}
-                    onChange={(e) => updateSkill(index, { years: e.target.value })}
+                    onChange={(e) => updateSkill(skill.key, { years: e.target.value })}
                     aria-label={`Số năm kinh nghiệm kỹ năng ${index + 1}`}
-                    className={`${inputClass} w-28`}
+                    className={`${inputClass} w-20 shrink-0 sm:w-28`}
                   />
-                  <span className="self-center text-xs text-zinc-500">năm</span>
+                  <span className="mt-3 text-xs text-zinc-500">năm</span>
                   <Button
                     tone="ghost"
-                    onClick={() => setForm((f) => ({ ...f, skills: f.skills.filter((_, i) => i !== index) }))}
+                    onClick={() => setForm((f) => ({ ...f, skills: removeRow(f.skills, skill.key) }))}
                   >
                     Xóa
                   </Button>
