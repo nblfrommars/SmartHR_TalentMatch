@@ -74,12 +74,12 @@ services:
       retries: 5
 
   qdrant:
-    image: qdrant/qdrant:v1.12.4
+    image: qdrant/qdrant:v1.20.3
     restart: unless-stopped
     ports:
       - "127.0.0.1:6333:6333"
     volumes:
-      - qdrantdata:/qdrant/storage
+      - qdrantdata_v120:/qdrant/storage
     networks: [smarthr-net]
 
   minio:
@@ -157,6 +157,7 @@ volumes:
   kafkadata:
   redisdata:
   qdrantdata:
+  qdrantdata_v120:
   miniodata:
   rabbitdata:
   caddy_data:
