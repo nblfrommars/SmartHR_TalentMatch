@@ -1,8 +1,8 @@
 # Nhóm kỹ năng "gần đúng": CV có một kỹ năng trong nhóm thì được một phần điểm (related_skill_credit
 # trong retrieval/weights.yaml) cho kỹ năng khác cùng nhóm mà job yêu cầu.
-# Khác với skills_alias.yaml (cùng MỘT kỹ năng, nhiều cách viết): ở đây là các kỹ năng KHÁC NHAU
+# Khác với skills_catalog.yaml (cùng MỘT kỹ năng, nhiều cách viết): ở đây là các kỹ năng KHÁC NHAU
 # nhưng chuyển đổi được, nên chỉ được nửa điểm. Skill must_have vẫn phải khớp đúng.
-# Tên viết như form (tự được chuẩn hóa qua skills_alias.yaml). Áp dụng cho mọi ngành nghề.
+# Tên viết như form (tự được chuẩn hóa qua skills_catalog.yaml). Áp dụng cho mọi ngành nghề.
 
 # Công nghệ thông tin
 - [spring framework, spring boot]
@@ -41,3 +41,57 @@
 
 # Logistics
 - [logistics, xuất nhập khẩu, khai báo hải quan]
+- [kế toán kho, quản lý kho]
+- [điều phối vận tải, logistics]
+- [sử dụng xe nâng tay, vận hành xe nâng]
+- [soạn hàng, đóng gói hàng hóa, phân loại hàng hóa]
+- [kiểm kê hàng hóa, quản lý kho]
+- [nhận hàng nhập kho, xuất hàng kho]
+
+# Nhà hàng, khách sạn
+- [pha chế cà phê, vận hành máy pha espresso, pha cà phê thủ công, pha cà phê phin]
+- [pha chế đồ uống, pha chế trà sữa, pha chế trà trái cây, pha chế sinh tố, pha chế nước ép, pha chế đá xay]
+- [pha chế cocktail, pha chế mocktail, biểu diễn pha chế]
+- [phục vụ bàn, phục vụ tiệc, ghi order]
+- [làm bánh, làm bánh mì, làm bánh ngọt, làm bánh kem]
+- [nấu ăn, nấu món việt, nấu suất ăn công nghiệp]
+- [an toàn thực phẩm, haccp]
+- [lễ tân khách sạn, lễ tân văn phòng]
+
+# Bán lẻ, dịch vụ
+- [bán hàng, bán hàng online]
+- [bán hàng trên shopee, bán hàng trên lazada, bán hàng trên tiktok shop]
+- [thu ngân, sử dụng máy pos]
+- [kiotviet, sapo]
+- [bảo vệ an ninh, tuần tra canh gác]
+- [vệ sinh văn phòng, vệ sinh công nghiệp]
+- [trông trẻ, chăm sóc trẻ sơ sinh, chăm sóc trẻ mầm non]
+
+# Làm đẹp, thể thao
+- [cắt tóc, cắt tóc nam]
+- [làm móng, sơn gel, đắp bột móng]
+- [massage, massage chân, massage thái]
+
+# Y tế
+- [tiêm truyền, lấy ven, lấy máu xét nghiệm]
+- [chăm sóc bệnh nhân, chăm sóc người cao tuổi]
+- [cấp phát thuốc, tư vấn sử dụng thuốc]
+- [sơ cứu, hồi sức tim phổi]
+
+# Giáo dục
+- [giảng dạy, dạy kèm, trợ giảng]
+- [dạy tiếng anh, luyện thi ielts]
+- [google classroom, moodle]
+
+# Cơ khí, điện, xây dựng, sản xuất
+- [hàn kim loại, hàn que, hàn mig/mag, hàn tig]
+- [vận hành máy tiện cnc, vận hành máy phay cnc]
+- [solidworks, creo, siemens nx, catia, autodesk inventor]
+- [plc siemens, plc mitsubishi, lập trình plc]
+- [lắp đặt điện dân dụng, điện dân dụng, sửa chữa điện nước]
+- [lắp đặt điện công nghiệp, bảo trì điện công nghiệp, điện công nghiệp]
+- [sửa điều hòa, lắp đặt điều hòa, điện lạnh]
+- [sửa chữa ô tô, bảo dưỡng ô tô, sửa chữa máy ô tô]
+- [xây tường gạch, trát tường]
+- [may 1 kim, vắt sổ, may kansai, may công nghiệp]
+- [lean manufacturing, kaizen, 5s]

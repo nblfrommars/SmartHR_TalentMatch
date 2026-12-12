@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     # Bật API nội bộ /ai/internal/* (nhận event qua HTTP thay Kafka) — chỉ dùng khi dev/test
     internal_api_enabled: bool = False
 
-    skills_alias_path: Path = APP_DIR / "skills" / "skills_alias.yaml"
+    skills_catalog_path: Path = APP_DIR / "skills" / "skills_catalog.yaml"
 
     # Ghi vào payload Qdrant; đổi khi đổi model/cách dựng document để biết cần re-index
     embedding_version: str = "text-embedding-3-small@v1"

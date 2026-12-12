@@ -131,5 +131,8 @@ def test_filter_builders_leave_filter_unchanged_without_must_have():
     assert filters.require_must_have_of_job(base, None) is base
 
     combined = filters.require_must_have_of_job(base, ["docker", "docker", "kubernetes"])
-    keys = [(c.key, c.match.value) for c in combined.must if isinstance(c, qm.FieldCondition)]
-    assert keys == [("skills", "docker"), ("skills", "kubernetes")]  # bỏ trùng, giữ thứ tự
+    conditions = [c for c in combined.must if isinstance(c, qm.FieldCondition)]
+    assert [c.key for c in conditions] == ["skills", "skills"]  # bỏ trùng, giữ thứ tự
+    assert conditions[0].match.any == ["docker"]
+    # Mọi cách viết đã biết: point index bằng tên cũ vẫn khớp
+    assert {"kubernetes", "k8s"} <= set(conditions[1].match.any)

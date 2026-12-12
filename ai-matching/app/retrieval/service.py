@@ -99,7 +99,13 @@ class Recommender:
         ts: str | None,
     ) -> tuple[Breakdown, SkillMatch]:
         return score_pair(
-            job, cv, semantic, now, self.config, recency_ts=ts, related=get_normalizer().related
+            with_current_skill_names(job),
+            with_current_skill_names(cv),
+            semantic,
+            now,
+            self.config,
+            recency_ts=ts,
+            related=get_normalizer().related,
         )
 
     async def recommend_jobs(
@@ -285,6 +291,27 @@ class Recommender:
             if len(result) == limit:
                 break
         return result
+
+
+def with_current_skill_names(payload: dict[str, Any]) -> dict[str, Any]:
+    """Chuẩn hóa lại tên skill trong payload theo danh mục hiện tại.
+
+    Point index từ trước khi danh mục đổi tên chuẩn (hoặc thêm cách viết) vẫn lưu tên cũ: đọc lại
+    ở đây thì hai bên luôn so cùng một tên mà không phải index lại.
+    """
+    normalizer = get_normalizer()
+    result = dict(payload)
+    for key in ("skills", "required_skills", "nice_skills", "must_have_skills"):
+        if payload.get(key):
+            result[key] = normalizer.normalize_many(payload[key])
+    if years := payload.get("skill_years"):
+        merged: dict[str, float | None] = {}
+        for skill, value in years.items():
+            name = normalizer.normalize(skill)
+            known = [v for v in (merged.get(name), value) if v is not None]
+            merged[name] = max(known, default=None)
+        result["skill_years"] = merged
+    return result
 
 
 def company_key(job: dict[str, Any]) -> str:
