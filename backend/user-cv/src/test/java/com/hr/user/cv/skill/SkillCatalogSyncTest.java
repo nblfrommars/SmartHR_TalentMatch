@@ -55,7 +55,40 @@ class SkillCatalogSyncTest {
         // Chạy lại không đổi gì; form còn giữ id cũ vẫn lưu được vào kỹ năng chuẩn
         assertThat(resync()).extracting(SkillCatalogSync.Result::created, SkillCatalogSync.Result::merged)
                 .containsExactly(0, 0);
-        assertThat(service.resolve(request(reactJs, null), null).getId()).isEqualTo(react);
+        assertThat(resolveOne(request(reactJs, null), null).getId()).isEqualTo(react);
+    }
+
+    @Test
+    void splitsOldRowsThatHoldSeveralSkills() {
+        Long combined = oldSkill("PostgreSQL/Redis");
+        UUID hasPostgres = cv();
+        UUID onlyCombined = cv();
+        cvSkill(hasPostgres, id("PostgreSQL"), 1);
+        cvSkill(hasPostgres, combined, 4);
+        cvSkill(onlyCombined, combined, 2);
+
+        assertThat(resync().merged()).isEqualTo(1);
+
+        assertThat(cvSkills(hasPostgres))
+                .containsExactlyInAnyOrder(Map.entry(id("PostgreSQL"), 4), Map.entry(id("Redis"), 4));
+        assertThat(cvSkills(onlyCombined))
+                .containsExactlyInAnyOrder(Map.entry(id("PostgreSQL"), 2), Map.entry(id("Redis"), 2));
+        assertThat(resync().merged()).isZero();
+        // Form mở từ trước còn giữ id cũ; ô gợi ý không còn đưa ra tên gộp
+        assertThat(service.resolve(request(combined, null), null)).extracting(Skill::getTitle)
+                .containsExactly("PostgreSQL", "Redis");
+        assertThat(titles("postgresql/redis")).isEmpty();
+    }
+
+    @Test
+    void oneRowWithSeveralSkillsIsSavedAsEachSkill() {
+        assertThat(service.resolve(request(null, "PostgreSQL/Redis"), null)).extracting(Skill::getTitle)
+                .containsExactly("PostgreSQL", "Redis");
+        assertThat(service.resolve(request(null, "CI/CD"), null)).extracting(Skill::getTitle)
+                .containsExactly("CI/CD");
+        // Có phần lạ thì giữ nguyên cả tên
+        assertThat(service.resolve(request(null, "Java/Thổi thủy tinh"), null)).extracting(Skill::getTitle)
+                .containsExactly("Java/Thổi thủy tinh");
     }
 
     @Test
@@ -65,18 +98,18 @@ class SkillCatalogSyncTest {
         cvSkill(user, custom, 5);
         resync();
         assertThat(cvSkills(user)).containsExactly(Map.entry(custom, 5));
-        assertThat(service.resolve(request(null, "thổi  THỦY tinh"), null).getId()).isEqualTo(custom);
+        assertThat(resolveOne(request(null, "thổi  THỦY tinh"), null).getId()).isEqualTo(custom);
     }
 
     @Test
     void resolvesSpellingsToTheCatalogAndStoresNewNames() {
-        assertThat(service.resolve(request(null, "reactjs"), null).getTitle()).isEqualTo("React");
-        assertThat(service.resolve(request(null, "ke toan"), null).getTitle()).isEqualTo("Kế toán");
+        assertThat(resolveOne(request(null, "reactjs"), null).getTitle()).isEqualTo("React");
+        assertThat(resolveOne(request(null, "ke toan"), null).getTitle()).isEqualTo("Kế toán");
 
-        Skill created = service.resolve(request(null, " Thổi-thủy tinh "), UUID.randomUUID());
+        Skill created = resolveOne(request(null, " Thổi-thủy tinh "), UUID.randomUUID());
         assertThat(created.getTitle()).isEqualTo("Thổi-thủy tinh");
         assertThat(created.getStatus()).isEqualTo(SkillStatus.PENDING);
-        assertThat(service.resolve(request(null, "thổi thủy tinh"), null).getId()).isEqualTo(created.getId());
+        assertThat(resolveOne(request(null, "thổi thủy tinh"), null).getId()).isEqualTo(created.getId());
     }
 
     @Test
@@ -94,7 +127,7 @@ class SkillCatalogSyncTest {
 
     @Test
     void customSkillIsSuggestedOnlyAfterThreeCvsUseIt() {
-        Long custom = service.resolve(request(null, "Thổi thủy tinh"), null).getId();
+        Long custom = resolveOne(request(null, "Thổi thủy tinh"), null).getId();
         em.flush();
         cvSkill(cv(), custom, 1);
         cvSkill(cv(), custom, 1);
@@ -110,6 +143,16 @@ class SkillCatalogSyncTest {
         assertThat(service.check("Javascrpit").match()).isNull();
         assertThat(service.check("Javascrpit").similar()).extracting(Skill::getTitle).contains("JavaScript");
         assertThat(service.check(" ").match()).isNull();
+        assertThat(service.check("PostgreSQL/Redis").match()).isNull();
+        assertThat(service.check("PostgreSQL/Redis").parts()).extracting(Skill::getTitle)
+                .containsExactly("PostgreSQL", "Redis");
+        assertThat(service.check("Git/GitHub").match().getTitle()).isEqualTo("Git");
+    }
+
+    private Skill resolveOne(CVSkillRequest request, UUID userId) {
+        List<Skill> found = service.resolve(request, userId);
+        assertThat(found).hasSize(1);
+        return found.getFirst();
     }
 
     private SkillCatalogSync.Result resync() {

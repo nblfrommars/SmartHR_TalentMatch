@@ -233,9 +233,10 @@ public class UserServiceImpl implements UserService {
 
         List<CVSkillRequest> items = req.getSkills() == null ? List.of() : req.getSkills();
         for (CVSkillRequest item : items) {
-            Skill skill = skillService.resolve(item, userId);
-            skillById.putIfAbsent(skill.getId(), skill);
-            yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
+            for (Skill skill : skillService.resolve(item, userId)) {
+                skillById.putIfAbsent(skill.getId(), skill);
+                yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
+            }
         }
         skillById.forEach((id, skill) -> profile.addSkill(skill, yearsBySkillId.get(id)));
 

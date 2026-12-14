@@ -5,7 +5,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -23,6 +22,8 @@ import lombok.RequiredArgsConstructor;
 /**
  * Đưa danh mục chuẩn vào bảng {@code skill} / {@code skill_alias} và gộp các kỹ năng trùng đã lưu từ trước
  * ("ReactJS", "React.js" -> "React"). Chạy lại nhiều lần cho cùng kết quả.
+ *
+ * Một kỹ năng cũ ghi nhiều kỹ năng trong một ô ("PostgreSQL/Redis") được tách ra từng kỹ năng chuẩn.
  *
  * Gộp: CV có cả hai thì giữ một dòng với số năm lớn hơn. Dòng kỹ năng cũ không bị xóa mà trỏ sang kỹ năng chuẩn
  * ({@code merged_into_id}), nên form đang mở sẵn với skillId cũ vẫn lưu được.
@@ -78,19 +79,21 @@ public class SkillCatalogSync {
     private int mergeDuplicates(Map<String, Skill> byTitle, Map<SkillCatalog.Entry, Skill> targets) {
         Set<Long> catalogIds = new HashSet<>();
         targets.values().forEach(skill -> catalogIds.add(skill.getId()));
-        Map<Long, Long> merges = new LinkedHashMap<>();
+        Map<Long, List<Long>> merges = new LinkedHashMap<>();
         for (Skill skill : byTitle.values()) {
             if (catalogIds.contains(skill.getId())) {
                 continue;
             }
-            Optional<Skill> target = catalog.find(skill.getTitle()).map(targets::get);
+            List<Long> found = catalog.split(skill.getTitle()).stream().map(targets::get).map(Skill::getId).toList();
             // Kỹ năng từng nằm trong danh mục nhưng nay bị bỏ ra: trở lại thành kỹ năng tự nhập
             if (skill.getStatus() == SkillStatus.APPROVED) {
                 skill.setStatus(SkillStatus.PENDING);
             }
-            Long targetId = target.map(Skill::getId).orElse(null);
-            if (targetId != null && !targetId.equals(skill.getMergedIntoId())) {
-                merges.put(skill.getId(), targetId);
+            // Tách thành nhiều kỹ năng thì không có một kỹ năng nào để trỏ sang: SkillService tự tách theo tên
+            Long targetId = found.size() == 1 ? found.getFirst() : null;
+            if (targetId != null && !targetId.equals(skill.getMergedIntoId())
+                    || found.size() > 1 && usedByCv(skill.getId())) {
+                merges.put(skill.getId(), found);
             }
             skill.setMergedIntoId(targetId);
             skillRepository.save(skill);
@@ -100,17 +103,26 @@ public class SkillCatalogSync {
         return merges.size();
     }
 
-    /** Chuyển các dòng CV từ kỹ năng trùng sang kỹ năng chuẩn; (user_id, skill_id) là duy nhất nên phải gộp trước. */
-    private void moveCvSkills(Long from, Long to) {
-        jdbc.update("""
-                update cv_skill kept set years_of_experience = greatest(kept.years_of_experience, dup.years_of_experience)
-                from cv_skill dup
-                where kept.skill_id = ? and dup.skill_id = ? and kept.user_id = dup.user_id""", to, from);
-        jdbc.update("""
-                delete from cv_skill dup where dup.skill_id = ?
-                and exists (select 1 from cv_skill kept where kept.skill_id = ? and kept.user_id = dup.user_id)""",
-                from, to);
-        jdbc.update("update cv_skill set skill_id = ? where skill_id = ?", to, from);
+    private boolean usedByCv(Long skillId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "select exists (select 1 from cv_skill where skill_id = ?)", Boolean.class, skillId));
+    }
+
+    /** Chuyển các dòng CV sang kỹ năng chuẩn; CV đã có sẵn kỹ năng đó thì giữ số năm lớn hơn. */
+    private void moveCvSkills(Long from, List<Long> targets) {
+        for (Long to : targets) {
+            jdbc.update("""
+                    update cv_skill kept
+                    set years_of_experience = greatest(kept.years_of_experience, dup.years_of_experience)
+                    from cv_skill dup
+                    where kept.skill_id = ? and dup.skill_id = ? and kept.user_id = dup.user_id""", to, from);
+            jdbc.update("""
+                    insert into cv_skill (user_id, skill_id, years_of_experience)
+                    select dup.user_id, ?, dup.years_of_experience from cv_skill dup where dup.skill_id = ?
+                    and not exists (select 1 from cv_skill kept where kept.skill_id = ? and kept.user_id = dup.user_id)""",
+                    to, from, to);
+        }
+        jdbc.update("delete from cv_skill where skill_id = ?", from);
     }
 
     private void syncAliases(Map<String, Skill> byTitle, Map<String, SkillAlias> existing,
@@ -123,7 +135,8 @@ public class SkillCatalogSync {
         }));
         for (Skill skill : byTitle.values()) {
             String key = SkillNames.exactKey(skill.getTitle());
-            if (skill.getStatus() != SkillStatus.APPROVED && skill.getMergedIntoId() == null && !key.isEmpty()) {
+            if (skill.getStatus() != SkillStatus.APPROVED && skill.getMergedIntoId() == null && !key.isEmpty()
+                    && catalog.split(skill.getTitle()).isEmpty()) {
                 wanted.putIfAbsent(key, skill);
                 searchKeys.putIfAbsent(key, SkillNames.plainKey(skill.getTitle()));
             }

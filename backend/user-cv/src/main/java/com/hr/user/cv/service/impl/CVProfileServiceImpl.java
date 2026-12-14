@@ -150,9 +150,10 @@ public class CVProfileServiceImpl {
         Map<Long, Integer> yearsBySkillId = new HashMap<>();
         List<CVSkillRequest> requestedSkills = request.getSkills() == null ? List.of() : request.getSkills();
         for (CVSkillRequest item : requestedSkills) {
-            Skill skill = skillService.resolve(item, userId);
-            skillById.putIfAbsent(skill.getId(), skill);
-            yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
+            for (Skill skill : skillService.resolve(item, userId)) {
+                skillById.putIfAbsent(skill.getId(), skill);
+                yearsBySkillId.merge(skill.getId(), item.getYearsOfExperience(), Math::max);
+            }
         }
         skillById.forEach((id, skill) -> profile.addSkill(skill, yearsBySkillId.get(id)));
     }

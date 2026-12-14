@@ -14,11 +14,11 @@
 - name: "JavaScript"
   en: "JavaScript"
   group: "Công nghệ thông tin"
-  aliases: ["js", "ecmascript", "es6"]
+  aliases: ["js", "ecmascript", "es6", "javascript es6"]
 - name: "Java"
   en: "Java"
   group: "Công nghệ thông tin"
-  aliases: ["core java", "java se"]
+  aliases: ["core java", "java se", "java core", "j2se"]
 - name: "TypeScript"
   en: "TypeScript"
   group: "Công nghệ thông tin"
@@ -70,7 +70,7 @@
 - name: ".NET"
   en: ".NET"
   group: "Công nghệ thông tin"
-  aliases: ["dotnet", "dot net"]
+  aliases: ["dotnet", "dot net", ".net core", "dotnet core"]
 - name: "ASP.NET Core"
   en: "ASP.NET Core"
   group: "Công nghệ thông tin"
@@ -98,7 +98,7 @@
 - name: "REST API"
   en: "REST API"
   group: "Công nghệ thông tin"
-  aliases: ["restful api", "rest apis", "restful"]
+  aliases: ["restful api", "rest apis", "restful", "rest"]
 - name: "React"
   en: "React"
   group: "Công nghệ thông tin"
@@ -150,7 +150,7 @@
 - name: "SQL"
   en: "SQL"
   group: "Công nghệ thông tin"
-  aliases: ["ngôn ngữ sql", "truy vấn sql"]
+  aliases: ["ngôn ngữ sql", "truy vấn sql", "t-sql", "pl/sql"]
 - name: "PostgreSQL"
   en: "PostgreSQL"
   group: "Công nghệ thông tin"
@@ -178,7 +178,7 @@
 - name: "Oracle Database"
   en: "Oracle Database"
   group: "Công nghệ thông tin"
-  aliases: ["oracle db", "cơ sở dữ liệu oracle"]
+  aliases: ["oracle db", "cơ sở dữ liệu oracle", "oracle"]
 - name: "Kafka"
   en: "Kafka"
   group: "Công nghệ thông tin"
@@ -202,7 +202,7 @@
 - name: "AWS"
   en: "Amazon Web Services"
   group: "Công nghệ thông tin"
-  aliases: []
+  aliases: ["aws ec2", "aws s3", "amazon aws"]
 - name: "GCP"
   en: "Google Cloud Platform"
   group: "Công nghệ thông tin"
@@ -218,7 +218,7 @@
 - name: "Git"
   en: "Git"
   group: "Công nghệ thông tin"
-  aliases: []
+  aliases: ["github", "gitlab"]
 - name: "Linux"
   en: "Linux"
   group: "Công nghệ thông tin"
@@ -560,7 +560,7 @@
 - name: "PLC Siemens"
   en: "Siemens PLC"
   group: "Điện - Điện tử - Viễn thông"
-  aliases: ["lập trình plc siemens"]
+  aliases: ["lập trình plc siemens", "plc s7 1200", "s7 1200", "plc s7"]
 - name: "PLC Mitsubishi"
   en: "Mitsubishi PLC"
   group: "Điện - Điện tử - Viễn thông"
@@ -580,7 +580,7 @@
 - name: "Thiết kế mạch PCB"
   en: "PCB design"
   group: "Điện - Điện tử - Viễn thông"
-  aliases: ["thiết kế pcb", "thiết kế mạch in", "pcb layout"]
+  aliases: ["thiết kế pcb", "thiết kế mạch in", "pcb layout", "pcb"]
 - name: "Altium Designer"
   en: "Altium Designer"
   group: "Điện - Điện tử - Viễn thông"
@@ -702,7 +702,7 @@
 - name: "Chứng chỉ hàn 6G"
   en: "6G welding certificate"
   group: "Cơ khí - Ô tô"
-  aliases: ["hàn 6g", "bằng hàn 6g"]
+  aliases: ["hàn 6g", "bằng hàn 6g", "6g"]
 - name: "Tiện cơ"
   en: "Manual lathe turning"
   group: "Cơ khí - Ô tô"
@@ -770,7 +770,7 @@
 - name: "Sử dụng thước kẹp, panme"
   en: "Caliper and micrometer use"
   group: "Cơ khí - Ô tô"
-  aliases: ["thước kẹp panme"]
+  aliases: ["thước kẹp panme", "panme"]
 - name: "Đo CMM"
   en: "CMM measurement"
   group: "Cơ khí - Ô tô"
@@ -826,7 +826,7 @@
 - name: "Hàn kim loại"
   en: "Welding"
   group: "Cơ khí - Ô tô"
-  aliases: ["hàn xì", "hàn cơ khí", "hàn sắt"]
+  aliases: ["hàn xì", "hàn cơ khí", "hàn sắt", "hàn"]
 - name: "Sửa chữa ô tô"
   en: "Car repair"
   group: "Cơ khí - Ô tô"
@@ -848,7 +848,7 @@
 - name: "AutoCAD"
   en: "AutoCAD"
   group: "Xây dựng - Kiến trúc"
-  aliases: ["auto cad", "phần mềm autocad"]
+  aliases: ["auto cad", "phần mềm autocad", "autocad 2d", "autocad 3d", "cad 2d"]
 - name: "Revit"
   en: "Revit"
   group: "Xây dựng - Kiến trúc"
@@ -900,7 +900,7 @@
 - name: "Dự toán G8"
   en: "G8 estimating software"
   group: "Xây dựng - Kiến trúc"
-  aliases: ["phần mềm dự toán g8"]
+  aliases: ["phần mềm dự toán g8", "phần mềm g8", "g8"]
 - name: "Thanh quyết toán công trình"
   en: "Construction payment and settlement"
   group: "Xây dựng - Kiến trúc"
@@ -924,7 +924,7 @@
 - name: "Xây tường gạch"
   en: "Bricklaying"
   group: "Xây dựng - Kiến trúc"
-  aliases: ["xây gạch", "xây tường"]
+  aliases: ["xây gạch", "xây tường", "thợ xây"]
 - name: "Trát tường"
   en: "Plastering"
   group: "Xây dựng - Kiến trúc"
@@ -972,7 +972,7 @@
 - name: "Sửa chữa điện nước"
   en: "Electrical and plumbing repair"
   group: "Xây dựng - Kiến trúc"
-  aliases: ["sửa điện nước", "bảo trì điện nước"]
+  aliases: ["sửa điện nước", "bảo trì điện nước", "điện nước"]
 - name: "Đóng đồ gỗ"
   en: "Furniture carpentry"
   group: "Xây dựng - Kiến trúc"
@@ -1034,7 +1034,7 @@
 - name: "Kiểm tra chất lượng sản phẩm"
   en: "Product quality inspection"
   group: "Sản xuất - Chất lượng"
-  aliases: ["kcs", "kiểm hàng", "kiểm tra chất lượng hàng hóa"]
+  aliases: ["kcs", "kiểm hàng", "kiểm tra chất lượng hàng hóa", "quality control", "kiểm tra chất lượng"]
 - name: "Kiểm tra chất lượng đầu vào"
   en: "Incoming quality control"
   group: "Sản xuất - Chất lượng"
@@ -1296,7 +1296,7 @@
 - name: "Nuôi tôm"
   en: "Shrimp farming"
   group: "Nông nghiệp - Môi trường"
-  aliases: []
+  aliases: ["nuôi tôm thẻ", "nuôi tôm sú"]
 - name: "Nuôi cá"
   en: "Fish farming"
   group: "Nông nghiệp - Môi trường"
@@ -1304,7 +1304,7 @@
 - name: "Vận hành hệ thống xử lý nước thải"
   en: "Wastewater treatment operation"
   group: "Nông nghiệp - Môi trường"
-  aliases: ["xử lý nước thải", "vận hành trạm xử lý nước thải"]
+  aliases: ["xử lý nước thải", "vận hành trạm xử lý nước thải", "vận hành xử lý nước thải"]
 - name: "Quan trắc môi trường"
   en: "Environmental monitoring"
   group: "Nông nghiệp - Môi trường"
@@ -1350,7 +1350,7 @@
 - name: "Kế toán"
   en: "Accounting"
   group: "Kế toán - Tài chính - Ngân hàng"
-  aliases: ["nghiệp vụ kế toán"]
+  aliases: ["nghiệp vụ kế toán", "kế toán viên"]
 - name: "Kế toán tổng hợp"
   en: "General accounting"
   group: "Kế toán - Tài chính - Ngân hàng"
@@ -1466,7 +1466,7 @@
 - name: "Giao dịch ngân hàng tại quầy"
   en: "Bank teller operations"
   group: "Kế toán - Tài chính - Ngân hàng"
-  aliases: ["nghiệp vụ giao dịch viên", "giao dịch viên ngân hàng"]
+  aliases: ["nghiệp vụ giao dịch viên", "giao dịch viên ngân hàng", "teller"]
 - name: "Thanh toán quốc tế"
   en: "International payments"
   group: "Kế toán - Tài chính - Ngân hàng"
@@ -1486,7 +1486,7 @@
 - name: "Tư vấn bảo hiểm"
   en: "Insurance consulting"
   group: "Kế toán - Tài chính - Ngân hàng"
-  aliases: ["bán bảo hiểm", "insurance sales"]
+  aliases: ["bán bảo hiểm", "insurance sales", "tư vấn bảo hiểm nhân thọ"]
 - name: "Giám định bồi thường bảo hiểm"
   en: "Insurance claims handling"
   group: "Kế toán - Tài chính - Ngân hàng"
@@ -1544,7 +1544,7 @@
 - name: "Bán hàng"
   en: "Sales"
   group: "Kinh doanh - Bán hàng"
-  aliases: ["tư vấn bán hàng", "selling", "kinh doanh"]
+  aliases: ["tư vấn bán hàng", "selling", "kinh doanh", "sale"]
 - name: "Bán hàng B2B"
   en: "B2B sales"
   group: "Kinh doanh - Bán hàng"
@@ -1655,6 +1655,10 @@
   aliases: ["amazon seller", "bán hàng amazon"]
 
 # Marketing - Truyền thông
+- name: "Marketing"
+  en: "Marketing"
+  group: "Marketing - Truyền thông"
+  aliases: ["tiếp thị"]
 - name: "Digital marketing"
   en: "Digital marketing"
   group: "Marketing - Truyền thông"
@@ -1666,7 +1670,7 @@
 - name: "Google Ads"
   en: "Google Ads"
   group: "Marketing - Truyền thông"
-  aliases: ["google adwords", "adwords", "quảng cáo google", "chạy quảng cáo google"]
+  aliases: ["google adwords", "adwords", "quảng cáo google", "chạy quảng cáo google", "sem"]
 - name: "TikTok Ads"
   en: "TikTok Ads"
   group: "Marketing - Truyền thông"
@@ -1698,7 +1702,7 @@
 - name: "Viết content"
   en: "Content writing"
   group: "Marketing - Truyền thông"
-  aliases: ["viết bài", "content writer", "viết nội dung"]
+  aliases: ["viết bài", "content writer", "viết nội dung", "content"]
 - name: "Content marketing"
   en: "Content marketing"
   group: "Marketing - Truyền thông"
@@ -1844,11 +1848,11 @@
 - name: "UI design"
   en: "User interface design"
   group: "Thiết kế - Đa phương tiện"
-  aliases: ["thiết kế giao diện", "thiết kế UI", "UI", "thiết kế giao diện người dùng", "ui designer"]
+  aliases: ["thiết kế giao diện", "thiết kế UI", "UI", "thiết kế giao diện người dùng", "ui designer", "ui"]
 - name: "UX design"
   en: "User experience design"
   group: "Thiết kế - Đa phương tiện"
-  aliases: ["thiết kế trải nghiệm người dùng", "thiết kế UX"]
+  aliases: ["thiết kế trải nghiệm người dùng", "thiết kế UX", "ux"]
 - name: "UX research"
   en: "User research"
   group: "Thiết kế - Đa phương tiện"
@@ -2322,7 +2326,7 @@
 - name: "TOPIK"
   en: "Test of Proficiency in Korean"
   group: "Văn phòng - Ngoại ngữ"
-  aliases: ["chứng chỉ TOPIK"]
+  aliases: ["chứng chỉ TOPIK", "topik i", "topik ii"]
 - name: "Biên dịch"
   en: "Translation"
   group: "Văn phòng - Ngoại ngữ"
@@ -2433,6 +2437,10 @@
   en: "Jira"
   group: "Kỹ năng chung"
   aliases: ["jira software"]
+- name: "Confluence"
+  en: "Confluence"
+  group: "Kỹ năng chung"
+  aliases: []
 - name: "Làm việc độc lập"
   en: "Independent work"
   group: "Kỹ năng chung"
@@ -2506,7 +2514,7 @@
 - name: "Biểu diễn pha chế"
   en: "Flair bartending"
   group: "Nhà hàng - Khách sạn"
-  aliases: ["flair bartender", "pha chế biểu diễn", "tung chai"]
+  aliases: ["flair bartender", "pha chế biểu diễn", "tung chai", "flair"]
 - name: "Kiến thức rượu mạnh"
   en: "Spirits knowledge"
   group: "Nhà hàng - Khách sạn"
@@ -2550,7 +2558,7 @@
 - name: "Phục vụ bàn"
   en: "Table service"
   group: "Nhà hàng - Khách sạn"
-  aliases: ["chạy bàn", "phục vụ tại bàn", "bưng bê"]
+  aliases: ["chạy bàn", "phục vụ tại bàn", "bưng bê", "phục vụ", "phục vụ nhà hàng"]
 - name: "Ghi order"
   en: "Order taking"
   group: "Nhà hàng - Khách sạn"
@@ -2722,7 +2730,7 @@
 - name: "Opera PMS"
   en: "Opera PMS"
   group: "Nhà hàng - Khách sạn"
-  aliases: ["Oracle Opera", "phần mềm Opera", "Opera khách sạn", "Oracle Hospitality Opera"]
+  aliases: ["Oracle Opera", "phần mềm Opera", "Opera khách sạn", "Oracle Hospitality Opera", "opera"]
 - name: "Smile PMS"
   en: "Smile PMS"
   group: "Nhà hàng - Khách sạn"
@@ -2862,7 +2870,7 @@
 - name: "Cắt tóc"
   en: "Haircutting"
   group: "Làm đẹp - Thể thao"
-  aliases: ["hớt tóc", "cắt tóc nam nữ", "hair cutting"]
+  aliases: ["hớt tóc", "cắt tóc nam nữ", "hair cutting", "cắt tóc nữ"]
 - name: "Cắt tóc nam"
   en: "Men's haircutting"
   group: "Làm đẹp - Thể thao"
@@ -3270,7 +3278,7 @@
 - name: "Dạy tiếng Anh"
   en: "English teaching"
   group: "Giáo dục - Đào tạo"
-  aliases: ["teaching english", "giảng dạy tiếng Anh"]
+  aliases: ["teaching english", "giảng dạy tiếng Anh", "giáo viên tiếng anh"]
 - name: "Luyện thi IELTS"
   en: "IELTS teaching"
   group: "Giáo dục - Đào tạo"
@@ -3278,7 +3286,7 @@
 - name: "Dạy tiểu học"
   en: "Primary school teaching"
   group: "Giáo dục - Đào tạo"
-  aliases: ["giảng dạy tiểu học"]
+  aliases: ["giảng dạy tiểu học", "giáo viên tiểu học"]
 - name: "Dạy STEM"
   en: "STEM teaching"
   group: "Giáo dục - Đào tạo"
@@ -3326,7 +3334,7 @@
 - name: "Dạy mầm non"
   en: "Preschool teaching"
   group: "Giáo dục - Đào tạo"
-  aliases: ["giảng dạy mầm non", "early childhood education", "giáo dục mầm non"]
+  aliases: ["giảng dạy mầm non", "early childhood education", "giáo dục mầm non", "giáo viên mầm non"]
 - name: "Phương pháp Montessori"
   en: "Montessori method"
   group: "Giáo dục - Đào tạo"
@@ -3408,7 +3416,7 @@
 - name: "Kiểm kê hàng hóa"
   en: "Stocktaking"
   group: "Bán lẻ - Kho vận"
-  aliases: ["kiểm kê", "kiểm kê kho", "kiểm đếm hàng hóa", "inventory count", "cycle count"]
+  aliases: ["kiểm kê", "kiểm kê kho", "kiểm đếm hàng hóa", "inventory count", "cycle count", "kiểm kho"]
 - name: "Nhận hàng nhập kho"
   en: "Goods receipt"
   group: "Bán lẻ - Kho vận"
@@ -3444,7 +3452,7 @@
 - name: "Lái xe ô tô"
   en: "Car driving"
   group: "Bán lẻ - Kho vận"
-  aliases: ["lái xe hơi", "lái ô tô", "lái xe con"]
+  aliases: ["lái xe hơi", "lái ô tô", "lái xe con", "lái xe", "tài xế"]
 - name: "Lái xe tải"
   en: "Truck driving"
   group: "Bán lẻ - Kho vận"
@@ -3460,11 +3468,11 @@
 - name: "Bằng lái xe A1"
   en: "Class A1 driving licence"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái A1", "bằng lái hạng A1", "bằng lái xe hạng A1", "giấy phép lái xe A1", "giấy phép lái xe hạng A1", "GPLX A1", "GPLX hạng A1"]
+  aliases: ["bằng lái A1", "bằng lái hạng A1", "bằng lái xe hạng A1", "giấy phép lái xe A1", "giấy phép lái xe hạng A1", "GPLX A1", "GPLX hạng A1", "bằng a1"]
 - name: "Bằng lái xe A2"
   en: "Class A2 driving licence (pre-2025)"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái A2", "bằng lái hạng A2", "bằng lái xe hạng A2", "giấy phép lái xe A2", "giấy phép lái xe hạng A2", "GPLX A2", "GPLX hạng A2"]
+  aliases: ["bằng lái A2", "bằng lái hạng A2", "bằng lái xe hạng A2", "giấy phép lái xe A2", "giấy phép lái xe hạng A2", "GPLX A2", "GPLX hạng A2", "bằng a2"]
 - name: "Bằng lái xe A"
   en: "Class A driving licence"
   group: "Bán lẻ - Kho vận"
@@ -3476,11 +3484,11 @@
 - name: "Bằng lái xe B1"
   en: "Class B1 driving licence"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái B1", "bằng lái hạng B1", "bằng lái xe hạng B1", "giấy phép lái xe B1", "giấy phép lái xe hạng B1", "GPLX B1", "GPLX hạng B1"]
+  aliases: ["bằng lái B1", "bằng lái hạng B1", "bằng lái xe hạng B1", "giấy phép lái xe B1", "giấy phép lái xe hạng B1", "GPLX B1", "GPLX hạng B1", "lái xe b1", "lái xe hạng b1"]
 - name: "Bằng lái xe B2"
   en: "Class B2 driving licence (pre-2025)"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái B2", "bằng lái hạng B2", "bằng lái xe hạng B2", "giấy phép lái xe B2", "giấy phép lái xe hạng B2", "GPLX B2", "GPLX hạng B2", "bằng B2"]
+  aliases: ["bằng lái B2", "bằng lái hạng B2", "bằng lái xe hạng B2", "giấy phép lái xe B2", "giấy phép lái xe hạng B2", "GPLX B2", "GPLX hạng B2", "bằng B2", "lái xe b2", "lái xe hạng b2"]
 - name: "Bằng lái xe B"
   en: "Class B driving licence"
   group: "Bán lẻ - Kho vận"
@@ -3492,7 +3500,7 @@
 - name: "Bằng lái xe C"
   en: "Class C driving licence"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái C", "bằng lái hạng C", "bằng lái xe hạng C", "giấy phép lái xe C", "giấy phép lái xe hạng C", "GPLX C", "GPLX hạng C"]
+  aliases: ["bằng lái C", "bằng lái hạng C", "bằng lái xe hạng C", "giấy phép lái xe C", "giấy phép lái xe hạng C", "GPLX C", "GPLX hạng C", "bằng c", "lái xe c", "lái xe hạng c"]
 - name: "Bằng lái xe D1"
   en: "Class D1 driving licence"
   group: "Bán lẻ - Kho vận"
@@ -3504,11 +3512,11 @@
 - name: "Bằng lái xe D"
   en: "Class D driving licence"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái D", "bằng lái hạng D", "bằng lái xe hạng D", "giấy phép lái xe D", "giấy phép lái xe hạng D", "GPLX D", "GPLX hạng D"]
+  aliases: ["bằng lái D", "bằng lái hạng D", "bằng lái xe hạng D", "giấy phép lái xe D", "giấy phép lái xe hạng D", "GPLX D", "GPLX hạng D", "bằng d", "lái xe d", "lái xe hạng d"]
 - name: "Bằng lái xe E"
   en: "Class E driving licence (pre-2025)"
   group: "Bán lẻ - Kho vận"
-  aliases: ["bằng lái E", "bằng lái hạng E", "bằng lái xe hạng E", "giấy phép lái xe E", "giấy phép lái xe hạng E", "GPLX E", "GPLX hạng E"]
+  aliases: ["bằng lái E", "bằng lái hạng E", "bằng lái xe hạng E", "giấy phép lái xe E", "giấy phép lái xe hạng E", "GPLX E", "GPLX hạng E", "bằng e", "lái xe e", "lái xe hạng e"]
 - name: "Bằng lái xe FC"
   en: "Class FC driving licence (pre-2025)"
   group: "Bán lẻ - Kho vận"
@@ -3594,7 +3602,7 @@
 - name: "Vệ sinh văn phòng"
   en: "Office cleaning"
   group: "Dịch vụ - Lao động phổ thông"
-  aliases: ["tạp vụ", "lao công", "vệ sinh tòa nhà"]
+  aliases: ["tạp vụ", "lao công", "vệ sinh tòa nhà", "dọn vệ sinh văn phòng"]
 - name: "Vệ sinh công nghiệp"
   en: "Industrial cleaning"
   group: "Dịch vụ - Lao động phổ thông"
