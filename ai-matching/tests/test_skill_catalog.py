@@ -1,5 +1,5 @@
-"""Danh mục kỹ năng đa ngành dùng chung với user-cv. Các ví dụ nhận diện tên ở đây trùng với
-SkillCatalogTest của user-cv: hai bên phải ra cùng kết quả."""
+"""Danh mục kỹ năng đa ngành dùng chung với user-cv. Các ví dụ nhận diện tên nằm ở skill_cases.yaml,
+SkillCatalogTest của user-cv chạy cùng file: hai bên phải ra cùng kết quả."""
 
 from pathlib import Path
 
@@ -43,33 +43,26 @@ def test_every_spelling_leads_back_to_its_skill():
             assert normalizer.normalize(plain_skill(clean_skill(name))) == canonical, name
 
 
-@pytest.mark.parametrize(
-    ("raw", "expected"),
-    [
-        ("ReactJS", "react"),
-        ("react.js", "react"),
-        ("React 18", "react"),
-        ("k8s", "kubernetes"),
-        ("Spring_Boot", "spring boot"),
-        ("ke toan", "kế toán"),
-        ("KẾ TOÁN", "kế toán"),
-        ("Accounting", "kế toán"),
-        ("C#", "c#"),
-        ("C++", "c++"),
-        ("pha che ca phe", "pha chế cà phê"),
-        ("Java 17", "java"),
-        ("JavaScript", "javascript"),
-    ],
-)
-def test_recognizes_other_spellings(raw, expected):
-    assert get_normalizer().normalize(raw) == expected
+CASES = yaml.safe_load(Path(__file__).with_name("skill_cases.yaml").read_text(encoding="utf-8"))
 
 
-# C1 là trình độ ngoại ngữ, "hạng B3" không phải "hạng B": bỏ số chỉ khi phía trước là một từ
-@pytest.mark.parametrize("raw", ["Kế toàn", "Thổi thủy tinh", "2024", "C1", "Bằng lái xe B3"])
-def test_unknown_or_wrongly_accented_names_are_not_matched(raw):
-    assert not get_normalizer().is_known(raw)
-    assert get_normalizer().normalize(raw) == clean_skill(raw)
+def test_user_cv_runs_the_same_cases():
+    copy = ROOT / "backend/user-cv/src/test/resources/skills/skill_cases.yaml"
+    if not COPY.parent.parent.exists():
+        pytest.skip("không có mã nguồn user-cv (chỉ chạy được trong repo)")
+    assert copy.read_bytes() == Path(__file__).with_name("skill_cases.yaml").read_bytes()
+
+
+@pytest.mark.parametrize(("raw", "expected"), CASES.items())
+def test_shared_cases(raw, expected):
+    normalizer = get_normalizer()
+    if expected:
+        assert normalizer.split(raw) == [clean_skill(name) for name in expected]
+    else:
+        assert normalizer.split(raw) == [k for k in [clean_skill(raw)] if k]
+        assert not normalizer.is_known(raw)
+    # Tên đã chuẩn hóa đọc lại từ index phải giữ nguyên
+    assert normalizer.normalize_many(normalizer.split(raw)) == normalizer.split(raw)
 
 
 def test_same_spelling_without_accents_in_two_skills_is_rejected():

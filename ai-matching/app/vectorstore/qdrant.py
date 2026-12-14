@@ -5,7 +5,7 @@ Postgres là source of truth; Qdrant chỉ là index dẫn xuất (ARCHITECTURE.
 
 import logging
 import uuid
-from collections.abc import Sequence
+from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -158,6 +158,26 @@ class QdrantStore:
             self.collection(kind), [point_id(ref_id)], with_payload=True, with_vectors=False
         )
         return (found[0].payload or {}) if found else None
+
+    async def payloads(
+        self, kind: Kind, fields: Sequence[str], batch: int = 500
+    ) -> AsyncIterator[tuple[str, dict[str, Any]]]:
+        """(id nghiệp vụ, các trường cần đọc) của mọi point trong collection."""
+        id_field, offset = _ID_FIELD[kind], None
+        while True:
+            points, offset = await self.client.scroll(
+                self.collection(kind),
+                limit=batch,
+                offset=offset,
+                with_payload=[id_field, *fields],
+                with_vectors=False,
+            )
+            for point in points:
+                payload = dict(point.payload or {})
+                if ref_id := payload.pop(id_field, None):
+                    yield ref_id, payload
+            if offset is None:
+                return
 
     async def count(self, kind: Kind) -> int:
         return (await self.client.count(self.collection(kind), exact=True)).count

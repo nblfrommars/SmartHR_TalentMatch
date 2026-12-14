@@ -10,7 +10,13 @@ from collections.abc import Sequence
 from app.documents import IndexDocument, build_cv_document, build_job_document
 from app.embedding import Bm25Encoder, DenseEmbedder
 from app.schemas import CvSnapshot, JobSnapshot, JobStatus
+from app.skills import with_current_skill_names
 from app.vectorstore import Kind, PointData, QdrantStore
+
+_SKILL_FIELDS = {
+    Kind.JOB: ("required_skills", "nice_skills", "must_have_skills"),
+    Kind.CV: ("skills", "project_skills", "skill_years"),
+}
 
 
 class Indexer:
@@ -41,6 +47,22 @@ class Indexer:
 
     async def delete_cv(self, cv_id: str) -> None:
         await self.store.delete(Kind.CV, cv_id)
+
+    async def refresh_skill_names(self) -> int:
+        """Cập nhật tên skill đã lưu theo danh mục và quy tắc hiện tại; trả số point phải sửa.
+
+        Chạy lúc khởi động: bộ lọc must_have của Qdrant so với tên ĐÃ LƯU, nên job cũ ghi
+        "postgresql/redis" vẫn bị loại nếu chỉ chuẩn hóa lại lúc chấm điểm. Chỉ sửa payload,
+        không gọi OpenAI; vector được dựng lại ở lần index kế tiếp.
+        """
+        changed = 0
+        for kind, fields in _SKILL_FIELDS.items():
+            async for ref_id, old in self.store.payloads(kind, fields):
+                new = with_current_skill_names(old)
+                if update := {key: new[key] for key in old if new[key] != old[key]}:
+                    await self.store.set_payload(kind, ref_id, update)
+                    changed += 1
+        return changed
 
     async def _index(self, kind: Kind, docs: Sequence[IndexDocument]) -> None:
         if not docs:
