@@ -45,7 +45,7 @@ export default function AppRoutes() {
       <Route path="/hr/jobs/:id/applicants" element={guard(["HR"], <HrApplicants />)} />
       <Route path="/hr/jobs/:id/matches" element={guard(["HR"], <HrMatches />)} />
 
-      {/* Mọi tài khoản đã đăng nhập */}
+      {/* Các tài khoản đã đăng nhập */}
       <Route path="/notifications" element={guard(null, <Notifications />)} />
 
       {/* Quản trị */}
