@@ -9,7 +9,7 @@ import { EDU_LEVELS, formatFileSize, toTree } from "../lib/format";
 import { jobApi } from "../lib/jobApi";
 import SkillInput from "../components/SkillInput";
 import TreeSelect from "../components/TreeSelect";
-import { patchRow, removeRow, skillRow } from "../lib/skillRows";
+import { patchRow, removeRow, skillRow, splitRow } from "../lib/skillRows";
 import { useToast } from "../lib/toastContext";
 import { inputClass } from "../lib/ui";
 import { userApi } from "../lib/userApi";
@@ -410,6 +410,7 @@ export default function MyCv() {
                   <SkillInput
                     value={skill.skill}
                     onChange={(patch) => updateSkill(skill.key, patch)}
+                    onSplit={(parts) => setForm((f) => ({ ...f, skills: splitRow(f.skills, skill.key, parts) }))}
                     maxLength={100}
                     placeholder="Ví dụ: Pha chế cà phê, Kế toán, React"
                     label={`Kỹ năng ${index + 1}`}

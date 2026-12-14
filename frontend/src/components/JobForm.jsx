@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ApiError } from "../lib/api";
 import { JOB_TYPE_LABELS, LEVEL_LABELS, WORK_MODE_LABELS, fromDateTimeLocal, toTree } from "../lib/format";
 import { SKILL_KINDS } from "../lib/jobFormModel";
-import { patchRow, removeRow, skillRow } from "../lib/skillRows";
+import { patchRow, removeRow, skillRow, splitRow } from "../lib/skillRows";
 import { inputClass } from "../lib/ui";
 import { Button, Card, Field } from "./Form";
 import SkillInput from "./SkillInput";
@@ -226,7 +226,13 @@ export default function JobForm({ initial, industries, locations, submitLabel, o
               <SkillInput
                 value={skill.skill}
                 onChange={({ skill: name }) => updateSkill(skill.key, { skill: name })}
-                maxLength={50}
+                onSplit={(parts) =>
+                  setForm((f) => ({
+                    ...f,
+                    skills: splitRow(f.skills, skill.key, parts.map(({ skill: name }) => ({ skill: name }))),
+                  }))
+                }
+                maxLength={100} // đủ để dán một danh sách; từng tên vẫn tối đa 50 (validate)
                 placeholder="Ví dụ: Pha chế cà phê, Kế toán, Java"
                 label={`Kỹ năng ${index + 1}`}
               />
