@@ -57,6 +57,11 @@ class Identity:
             raise HTTPException(status_code=403, detail=f"Chỉ {allowed} được dùng chức năng này")
 
 
+# Đồng hồ các máy lệch nhau (hoặc đồng hồ WSL nhảy lùi): token vừa cấp có `iat` ở tương lai không
+# bị coi là sai. Bằng mức mặc định của Spring Security bên gateway và user-cv
+CLOCK_SKEW_SECONDS = 60
+
+
 @lru_cache
 def _jwks_client(url: str) -> jwt.PyJWKClient:
     # Cache khóa công khai 5 phút; khóa mới (Keycloak xoay khóa) được tải lại khi gặp kid lạ
@@ -80,6 +85,7 @@ def identity_from_token(token: str, jwks_url: str, issuer: str) -> Identity:
             key.key,
             algorithms=["RS256", "RS384", "RS512", "ES256", "PS256"],
             issuer=issuer,
+            leeway=CLOCK_SKEW_SECONDS,
             options={"require": ["exp", "iss", "sub"], "verify_aud": False},
         )
     except jwt.PyJWKClientConnectionError as exc:
