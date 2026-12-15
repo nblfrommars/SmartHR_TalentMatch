@@ -51,6 +51,12 @@ public class Skill {
     @Column(name = "merged_into_id")
     private Long mergedIntoId;
 
+    @Column(name = "admin_managed", nullable = false, columnDefinition = "boolean default false")
+    private boolean adminManaged;
+
+    @Column(name = "catalog_title")
+    private String catalogTitle;
+
     @PrePersist
     @PreUpdate
     void prepare() {
