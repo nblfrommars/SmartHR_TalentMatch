@@ -3,31 +3,37 @@ package com.hr.user.cv.skill;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.core.io.ClassPathResource;
+import org.yaml.snakeyaml.Yaml;
 
 /** Chạy trên danh mục thật. Các ví dụ nhận diện tên trùng với test_skill_catalog.py của ai-matching. */
 class SkillCatalogTest {
 
     private final SkillCatalog catalog = new SkillCatalog();
 
-    @ParameterizedTest
-    @CsvSource({
-            "ReactJS, React", "react.js, React", "React 18, React", "k8s, Kubernetes", "Spring_Boot, Spring Boot",
-            "ke toan, Kế toán", "KẾ TOÁN, Kế toán", "Accounting, Kế toán", "C#, C#", "C++, C++",
-            "pha che ca phe, Pha chế cà phê", "Java 17, Java", "JavaScript, JavaScript" })
-    void recognizesOtherSpellings(String typed, String expected) {
-        assertThat(catalog.find(typed)).map(SkillCatalog.Entry::name).contains(expected);
+    /** skill_cases.yaml dùng chung với pytest của ai-matching: hai bên phải ra cùng kết quả. */
+    static Stream<Arguments> sharedCases() throws IOException {
+        try (InputStream in = new ClassPathResource("skills/skill_cases.yaml").getInputStream()) {
+            Map<String, List<String>> cases = new Yaml().load(in);
+            return cases.entrySet().stream().map(item -> Arguments.of(item.getKey(), item.getValue()));
+        }
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "Kế toàn", "Thổi thủy tinh", "", "   ", "2024", "C1", "Bằng lái xe B3" })
-    void unknownOrWronglyAccentedNamesAreNotMatched(String typed) {
-        assertThat(catalog.find(typed)).isEmpty();
+    @MethodSource("sharedCases")
+    void recognizesTheSameNamesAsAiMatching(String typed, List<String> expected) {
+        assertThat(catalog.split(typed)).extracting(SkillCatalog.Entry::name).containsExactlyElementsOf(expected);
     }
 
     @ParameterizedTest
@@ -51,7 +57,7 @@ class SkillCatalogTest {
             assertThat(entry.name()).hasSizeLessThanOrEqualTo(50);
             assertThat(entry.group()).isNotBlank();
             for (String name : entry.names()) {
-                assertThat(catalog.find(name)).as(name).contains(entry);
+                assertThat(catalog.split(name)).as(name).containsExactly(entry);
                 assertThat(catalog.find(SkillNames.plainKey(name))).as(name).contains(entry);
             }
         }

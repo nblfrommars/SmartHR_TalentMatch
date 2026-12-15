@@ -156,7 +156,7 @@ Viết dạng ASGI thuần (không dùng `BaseHTTPMiddleware`) vì nhẹ hơn v�
 Dùng cho Docker healthcheck, gateway, hoặc kiểm tra nhanh service còn sống. Sau này có thể mở rộng thành kiểm tra kết nối Qdrant/Kafka/Redis.
 
 #### `app/skills/skills_catalog.yaml`: danh mục kỹ năng
-Thay cho `skills_alias.yaml` ban đầu (khoảng 50 skill CNTT). Danh mục đa ngành, Việt - Anh, 908 kỹ năng:
+Thay cho `skills_alias.yaml` ban đầu (khoảng 50 skill CNTT). Danh mục đa ngành, Việt - Anh, 910 kỹ năng:
 ```yaml
 - name: "Kubernetes"
   en: "Kubernetes"
@@ -176,6 +176,7 @@ Theo ARCHITECTURE.md mục 3.10, đây là **điều kiện để sparse search 
 | `SkillNormalizer.__init__(aliases)` | Dựng bảng tra `{dạng đã làm sạch → tên chuẩn}`. Nếu một alias trỏ vào **2 skill khác nhau** thì báo `ValueError` ngay khi khởi động, tránh lỗi âm thầm. |
 | `SkillNormalizer.from_yaml(path)` | Đọc file YAML và tạo normalizer. |
 | `normalize(raw)` | Làm sạch rồi tra bảng (gõ không dấu thì so bỏ dấu; bỏ số phiên bản ở cuối). Không có trong bảng thì giữ dạng đã làm sạch (`Apache-Flink` → `apache flink`). |
+| `split(raw)` | Như `normalize` nhưng nhận nhiều kỹ năng trong một ô (`PostgreSQL/Redis` → `postgresql`, `redis`); chỉ tách khi mọi phần đều có trong danh mục. |
 | `normalize_many(list)` | Chuẩn hóa cả danh sách, bỏ rỗng, bỏ trùng, **giữ thứ tự**: `["ReactJS","k8s","react.js"]` → `["react","kubernetes"]`. |
 | `to_sparse_token(skill)` | `"spring boot"` → `"spring_boot"` để BM25 coi là một token, không khớp nhầm "spring" rời (ARCHITECTURE.md mục 3.6). |
 | `get_normalizer()` | Đọc YAML theo `settings.skills_catalog_path`, có `@lru_cache` nên chỉ đọc file một lần. |

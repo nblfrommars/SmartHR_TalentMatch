@@ -45,6 +45,18 @@ describe("JobForm - kỹ năng", () => {
     expect(names()).toEqual(["Linux"]);
   });
 
+  it("PostgreSQL/Redis được tách thành hai dòng, giữ mức độ đã chọn", async () => {
+    check.mockResolvedValue({ match: null, parts: [{ id: 1, title: "PostgreSQL" }, { id: 2, title: "Redis" }], similar: [] });
+    open("Java", "Git");
+    fireEvent.change(screen.getByLabelText("Mức độ kỹ năng 2"), { target: { value: "MUST" } });
+    const second = screen.getByLabelText("Kỹ năng 2");
+    fireEvent.change(second, { target: { value: "postgresql/redis" } });
+    fireEvent.blur(second);
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(names()).toEqual(["Java", "PostgreSQL", "Redis"]);
+    expect(screen.getByLabelText("Mức độ kỹ năng 3").value).toBe("MUST");
+  });
+
   it("báo lỗi khi một kỹ năng bị nhập hai lần", () => {
     open("React", "react");
     fireEvent.submit(screen.getByText("Đăng tin").closest("form"));

@@ -7,17 +7,29 @@ from fastapi import FastAPI
 from app import __version__
 from app.api import cv, health, internal, recommendations
 from app.core.config import get_settings
-from app.core.container import build_container
+from app.core.container import Container, build_container
 from app.core.logging import setup_logging
 from app.core.middleware import CorrelationIdMiddleware
 
 logger = logging.getLogger(__name__)
 
 
+async def refresh_skill_names(container: Container) -> None:
+    """Trước khi nhận event mới. Lỗi thì vẫn chạy: chỉ các point cũ còn giữ tên cũ."""
+    try:
+        changed = await container.indexer.refresh_skill_names()
+        if changed and container.rec_cache is not None:
+            await container.rec_cache.invalidate_all()
+        logger.info("Tên kỹ năng trong index: cập nhật %d point", changed)
+    except Exception as exc:
+        logger.warning("Không cập nhật được tên kỹ năng trong index: %s", exc)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     container = await build_container(get_settings())
     app.state.container = container
+    await refresh_skill_names(container)
     if container.consumer is not None:
         container.consumer.start()  # chạy nền; Kafka chưa sẵn sàng thì tự kết nối lại
     try:

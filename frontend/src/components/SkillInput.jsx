@@ -9,17 +9,19 @@ const DEBOUNCE_MS = 250;
  * Ô nhập kỹ năng có gợi ý từ danh mục chuẩn, dùng chung cho form CV và form đăng tin.
  * Rời ô: cách viết khác của một kỹ năng đã biết được đổi sang tên chuẩn ("reactjs" -> "React"); tên gần giống
  * thì hỏi lại chứ không tự đổi (Java và JavaScript là hai kỹ năng khác nhau). Tên lạ vẫn dùng được.
+ * Một ô ghi nhiều kỹ năng đã biết ("PostgreSQL/Redis") thì form tách ra mỗi kỹ năng một dòng.
  * API lỗi thì ô này hoạt động như ô gõ tự do; backend vẫn chuẩn hóa lại khi lưu và khi chấm điểm.
  *
  * onChange({ skill, skillId }): skillId chỉ có khi đã ứng với một kỹ năng trong danh mục.
+ * onSplit([{ skill, skillId }, ...]): các kỹ năng ghi chung trong ô này.
  */
-export default function SkillInput({ value, onChange, label, placeholder, maxLength }) {
+export default function SkillInput({ value, onChange, onSplit, label, placeholder, maxLength }) {
   const { getToken } = useAuth();
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [options, setOptions] = useState([]);
   const [active, setActive] = useState(-1);
-  const [notice, setNotice] = useState(null); // { from } đã đổi tên | { similar } hỏi lại
+  const [notice, setNotice] = useState(null); // { from } đã đổi tên | { split } đã tách | { similar } hỏi lại
   const request = useRef(null);
   const latest = useRef(value);
 
@@ -80,11 +82,14 @@ export default function SkillInput({ value, onChange, label, placeholder, maxLen
     const typed = latest.current.trim();
     // Chỉ kiểm tra khi người dùng vừa gõ (chọn từ danh sách hoặc chưa sửa gì thì không có yêu cầu nào đang chờ)
     if (!request.current || !typed) return;
-    run(0, (signal) => skillApi.check(typed, getToken, signal), ({ match, similar }) => {
+    run(0, (signal) => skillApi.check(typed, getToken, signal), ({ match, parts = [], similar }) => {
       request.current = null;
       if (match) {
         emit(match.title, match.id);
         if (match.title.toLowerCase() !== typed.toLowerCase()) setNotice({ from: typed, to: match.title });
+      } else if (parts.length > 1) {
+        onSplit(parts.map(({ title, id }) => ({ skill: title, skillId: id })));
+        setNotice({ split: typed, titles: parts.map((part) => part.title).join(", ") });
       } else if (similar.length > 0) {
         setNotice({ similar });
       }
@@ -156,6 +161,11 @@ export default function SkillInput({ value, onChange, label, placeholder, maxLen
         {notice?.from && (
           <p className="mt-1 text-xs text-zinc-500">
             Đã đổi “{notice.from}” thành tên chuẩn “{notice.to}”.
+          </p>
+        )}
+        {notice?.split && (
+          <p className="mt-1 text-xs text-zinc-500">
+            Đã tách “{notice.split}” thành từng kỹ năng: {notice.titles}.
           </p>
         )}
         {notice?.similar && (

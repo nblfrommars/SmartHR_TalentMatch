@@ -16,7 +16,7 @@ from datetime import date
 from app.parsing.extractor import CvExtractor, ExtractedCv
 from app.parsing.pdf import extract_text
 from app.schemas import CvExperience, CvSchema, CvSkill
-from app.skills import SkillNormalizer
+from app.skills import SkillNormalizer, merge_skill_years
 from app.text import find_contacts, scrub_pii, truncate
 from app.text.cleaning import normalize_whitespace
 
@@ -128,15 +128,9 @@ class CvParser:
 
     def _merge_skills(self, skills: Sequence[CvSkill]) -> list[dict]:
         """Chuẩn hóa tên, gộp trùng (ReactJS + React.js -> react), giữ số năm lớn nhất."""
-        merged: dict[str, float | None] = {}
-        for skill in skills:
-            if _is_null_string(skill.name):
-                continue
-            name = self.normalizer.normalize(skill.name)
-            if not name:
-                continue
-            years = [y for y in (merged.get(name), skill.years) if y is not None]
-            merged[name] = max(years) if years else None
+        merged = merge_skill_years(
+            self.normalizer, ((s.name, s.years) for s in skills if not _is_null_string(s.name))
+        )
         return [{"name": name, "years": years} for name, years in merged.items()]
 
 

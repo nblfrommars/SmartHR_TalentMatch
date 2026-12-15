@@ -1,0 +1,86 @@
+# Ví dụ nhận diện tên kỹ năng, dùng chung cho hai bản cài đặt của cùng một quy tắc:
+# - ai-matching: app/skills/normalizer.py (tests/test_skill_catalog.py)
+# - user-cv: SkillCatalog.java (SkillCatalogTest), bản sao ở src/test/resources/skills/
+# Mỗi dòng: cách người dùng gõ -> các kỹ năng chuẩn (rỗng = không nhận ra, giữ nguyên như đã gõ).
+
+# Một kỹ năng, nhiều cách viết
+"ReactJS": [React]
+"React JS": [React]
+"react-js": [React]
+"React 18": [React]
+"Type Script": [TypeScript]
+"k8s": [Kubernetes]
+"Spring_Boot": [Spring Boot]
+"ke toan": [Kế toán]
+"Accounting": [Kế toán]
+"Java 17 LTS": [Java]
+"Java 8+": [Java]
+"Java >= 11": [Java]
+"IELTS 6,5": [IELTS]
+"- Java.": [Java]
+"C#": ["C#"]
+"C++ 17": ["C++"]
+
+# Mức độ, trình độ, từ dẫn
+"Excel nâng cao": [Excel]
+"Thành thạo Excel": [Excel]
+"su dung thanh thao excel": [Excel]
+"Lập trình Java cơ bản": [Java]
+"Nhân viên bán hàng": [Bán hàng]
+"Tiếng Nhật N2": [Tiếng Nhật]
+"Tieng Nhat N2": [Tiếng Nhật]
+"Tiếng Anh (B2)": [Tiếng Anh]
+
+# Nhiều kỹ năng trong một ô
+"PostgreSQL/Redis": [PostgreSQL, Redis]
+"postgresql / redis": [PostgreSQL, Redis]
+"HTML, CSS, JS": [HTML, CSS, JavaScript]
+"HTML&CSS": [HTML, CSS]
+"Excel - Word": [Excel, Word]
+"React.js + Redux": [React, Redux]
+"Docker và Kubernetes": [Docker, Kubernetes]
+"MySQL hoặc PostgreSQL": [MySQL, PostgreSQL]
+"Java (Spring Boot)": [Java, Spring Boot]
+"Java (cơ bản)": [Java]
+"Tin học văn phòng: Word, Excel": [Tin học văn phòng, Word, Excel]
+"CI/CD, Docker": [CI/CD, Docker]
+"C/C++": [C, C++]
+"Git/GitHub": [Git]
+"UI/UX": [UI design, UX design]
+
+# Phần chung của cả danh sách
+"Hàn TIG/MIG": [Hàn TIG, Hàn MIG/MAG]
+"Facebook/Google Ads": [Facebook Ads, Google Ads]
+"Cắt/uốn/nhuộm tóc": [Cắt tóc, Uốn tóc, Nhuộm tóc]
+"Bằng lái xe B2/C": [Bằng lái xe B2, Bằng lái xe C]
+"Nấu món Việt, Âu": [Nấu món Việt, Nấu món Âu]
+"Tiếng Anh/Trung": [Tiếng Anh, Tiếng Trung]
+
+# Ngoại ngữ viết liền với kỹ năng khác
+"Phiên dịch tiếng Nhật N2": [Tiếng Nhật, Phiên dịch]
+"Tiếng Anh IELTS 6.5": [Tiếng Anh, IELTS]
+"Tiếng Anh giao tiếp": [Tiếng Anh giao tiếp]
+
+# Tên có sẵn dấu ngăn: không tách
+"CI/CD": [CI/CD]
+"Hàn MIG/MAG": [Hàn MIG/MAG]
+"C&B": [Lương thưởng phúc lợi (C&B)]
+"Sử dụng thước kẹp, panme": ["Sử dụng thước kẹp, panme"]
+"ISO 9001:2015": [ISO 9001]
+
+# Không nhận ra thì không đoán
+"Kế toàn": []
+"Hán": []
+"Java/Thổi thủy tinh": []
+"R&D": []
+"TCP/IP": []
+"Vitamin C": []
+"Kế toán trưởng": []
+"C1": []
+"N2": []
+"2024": []
+"Bằng lái xe B3": []
+"Thợ": []
+"/": []
+"()": []
+" ": []

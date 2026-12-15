@@ -16,12 +16,13 @@ const REACT = { id: 1, title: "React", titleEn: "React", group: "Công nghệ th
 const BARISTA = { id: 2, title: "Pha chế cà phê", titleEn: "Coffee making", group: "Nhà hàng - Khách sạn" };
 
 let changes;
-function Host({ initial = "" }) {
+function Host({ initial = "", onSplit }) {
   const [value, setValue] = useState(initial);
   return (
     <SkillInput
       label="Kỹ năng 1"
       value={value}
+      onSplit={onSplit}
       onChange={(patch) => {
         changes.push(patch);
         setValue(patch.skill);
@@ -82,6 +83,20 @@ describe("SkillInput", () => {
     await wait();
     expect(changes.at(-1)).toEqual({ skill: "React", skillId: 1 });
     expect(screen.getByText(/Đã đổi/).textContent).toContain("reactjs");
+  });
+
+  it("rời ô: nhiều kỹ năng trong một ô thì báo form tách ra", async () => {
+    check.mockResolvedValue({ match: null, parts: [REACT, BARISTA], similar: [] });
+    const onSplit = vi.fn();
+    render(<Host onSplit={onSplit} />);
+    type("reactjs/pha chế");
+    fireEvent.blur(input());
+    await wait();
+    expect(onSplit).toHaveBeenCalledWith([
+      { skill: "React", skillId: 1 },
+      { skill: "Pha chế cà phê", skillId: 2 },
+    ]);
+    expect(screen.getByText(/Đã tách/).textContent).toContain("React, Pha chế cà phê");
   });
 
   it("tên gần giống thì chỉ hỏi lại, không tự đổi", async () => {

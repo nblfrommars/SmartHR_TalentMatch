@@ -31,7 +31,7 @@ public class SkillController {
         }
     }
 
-    public record SkillCheckResponse(SkillItem match, List<SkillItem> similar) {
+    public record SkillCheckResponse(SkillItem match, List<SkillItem> parts, List<SkillItem> similar) {
     }
 
     /**
@@ -45,12 +45,14 @@ public class SkillController {
 
     /**
      * {@code GET /api/v1/skills/check?name=Postgre SQl}: {@code match} là kỹ năng chuẩn ứng với tên vừa gõ (null
-     * nếu chưa có trong danh mục), {@code similar} là tối đa 3 tên gần giống để hỏi lại người dùng.
+     * nếu chưa có trong danh mục), {@code parts} là các kỹ năng chuẩn khi gõ nhiều kỹ năng vào một ô
+     * ("PostgreSQL/Redis"), {@code similar} là tối đa 3 tên gần giống để hỏi lại người dùng.
      */
     @GetMapping("/check")
     public SkillCheckResponse check(@RequestParam(name = "name") String name) {
         SkillService.SkillCheck result = skillService.check(limit(name));
         return new SkillCheckResponse(SkillItem.of(result.match()),
+                result.parts().stream().map(SkillItem::of).toList(),
                 result.similar().stream().map(SkillItem::of).toList());
     }
 

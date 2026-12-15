@@ -165,9 +165,10 @@ def jwt_mode(monkeypatch):
     monkeypatch.setenv("AI_REQUIRE_IDENTITY", "true")
     get_settings.cache_clear()
 
-    def sign(sub, roles, *, signer=key, exp_in=300, iss=ISSUER):
+    def sign(sub, roles, *, signer=key, exp_in=300, iat_in=0, iss=ISSUER):
         claims = {
             "sub": sub,
+            "iat": int(time.time()) + iat_in,
             "iss": iss,
             "exp": int(time.time()) + exp_in,
             "realm_access": {"roles": roles},
@@ -197,9 +198,15 @@ async def test_jwt_forged_headers_are_ignored(http, jwt_mode):
 async def test_jwt_bad_signature_expired_or_wrong_issuer_is_401(http, jwt_mode):
     forged = jwt_mode(ALICE, ["USER"], signer=jwt_mode.other)
     assert (await recs(http, ALICE, forged)).status_code == 401
-    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER"], exp_in=-60))).status_code == 401
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER"], exp_in=-120))).status_code == 401
     wrong_issuer = jwt_mode(ALICE, ["USER"], iss="http://evil/realms/x")
     assert (await recs(http, ALICE, wrong_issuer)).status_code == 401
+
+
+async def test_jwt_small_clock_skew_is_accepted(http, jwt_mode):
+    """Đồng hồ nhảy lùi vài giây: token vừa cấp có iat ở tương lai, trước đây bị trả 401."""
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER"], iat_in=20))).status_code == 200
+    assert (await recs(http, ALICE, jwt_mode(ALICE, ["USER"], iat_in=300))).status_code == 401
 
 
 async def test_jwt_hr_role_from_token(http, jwt_mode):
