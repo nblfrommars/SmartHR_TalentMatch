@@ -113,7 +113,7 @@ def require_must_have_of_job(flt: qm.Filter, must_have: Sequence[str] | None) ->
     Mỗi skill chấp nhận mọi cách viết đã biết: point index trước khi danh mục đổi tên chuẩn vẫn
     lưu tên cũ, không cần index lại.
     """
-    skills = list(dict.fromkeys(s for s in must_have or [] if s))
+    skills = get_normalizer().normalize_many(must_have or [])
     if not skills:
         return flt
     conditions: list[qm.Condition] = [
@@ -133,7 +133,8 @@ def exclude_jobs_missing_must_have(flt: qm.Filter, cv_skills: Sequence[str] | No
     rỗng hoặc thiếu trường) không khớp điều kiện nên được giữ. CV không có skill nào thì loại mọi
     job có must_have.
     """
-    variants = (get_normalizer().variants(s) for s in cv_skills or [] if s)
+    normalizer = get_normalizer()
+    variants = (normalizer.variants(s) for s in normalizer.normalize_many(cv_skills or []))
     skills = sorted(set().union(*variants))
     missing = qm.FieldCondition(key="must_have_skills", match=qm.MatchExcept(**{"except": skills}))
     return qm.Filter(must=[flt], must_not=[missing])

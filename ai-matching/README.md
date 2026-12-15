@@ -61,7 +61,7 @@ Image gồm 2 stage: stage đầu dùng `uv` cài dependency theo `uv.lock` (kh�
 
 ## Chuẩn hóa skill
 
-Danh mục `app/skills/skills_catalog.yaml` gồm 908 kỹ năng của 21 nhóm ngành, có tên tiếng Việt, tiếng Anh và các cách viết khác. Thêm hoặc sửa kỹ năng:
+Danh mục `app/skills/skills_catalog.yaml` gồm 910 kỹ năng của 21 nhóm ngành, có tên tiếng Việt, tiếng Anh và các cách viết khác. Thêm hoặc sửa kỹ năng:
 
 ```yaml
 - name: "Pha chế cà phê"        # tên chuẩn, tối đa 50 ký tự
@@ -70,7 +70,7 @@ Danh mục `app/skills/skills_catalog.yaml` gồm 908 kỹ năng của 21 nhóm 
   aliases: ["barista", "pha cà phê"]  # chỉ cách viết khác của CÙNG kỹ năng
 ```
 
-Không cần ghi cách viết không dấu, khác hoa thường hay `-`/`_`. Loader báo lỗi nếu một cách viết thuộc hai kỹ năng (so cả khi bỏ dấu). Kỹ năng khác nhau nhưng gần giống thì khai báo ở `skills_related.yaml`.
+Không cần ghi cách viết không dấu, khác hoa thường, `-`/`_`, số phiên bản (`Java 17`), mức độ (`Excel nâng cao`, `Tiếng Nhật N2`) hay nhiều kỹ năng trong một ô (`PostgreSQL/Redis`): normalizer tự xử lý. Loader báo lỗi nếu một cách viết thuộc hai kỹ năng (so cả khi bỏ dấu). Kỹ năng khác nhau nhưng gần giống thì khai báo ở `skills_related.yaml`.
 
 user-cv dùng chung danh mục này. Sửa xong phải chép sang, nếu không pytest và CI báo lỗi:
 
@@ -78,11 +78,18 @@ user-cv dùng chung danh mục này. Sửa xong phải chép sang, nếu không 
 cp app/skills/skills_catalog.yaml ../backend/user-cv/src/main/resources/skills/
 ```
 
+Đổi quy tắc nhận diện trong `normalizer.py` thì sửa cả `SkillCatalog.java`, thêm ví dụ vào `tests/skill_cases.yaml` rồi chép sang; test hai bên cùng chạy file này:
+
+```bash
+cp tests/skill_cases.yaml ../backend/user-cv/src/test/resources/skills/
+```
+
 ```python
 from app.skills import get_normalizer, to_sparse_token
 
 n = get_normalizer()
 n.normalize_many(["ReactJS", "k8s", "ke toan"])  # ["react", "kubernetes", "kế toán"]
+n.split("PostgreSQL/Redis")  # ["postgresql", "redis"]
 to_sparse_token("spring boot")  # "spring_boot" (token cho BM25)
 to_sparse_token("c++")  # "c_plus_plus"
 ```

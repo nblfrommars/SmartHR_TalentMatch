@@ -40,29 +40,39 @@ public class SkillService {
     private final SkillRepository skillRepository;
     private final SkillAliasRepository aliasRepository;
 
-    /** Kết quả kiểm tra một tên: {@code match} là kỹ năng chuẩn ứng với nó, {@code similar} là các tên gần giống. */
-    public record SkillCheck(Skill match, List<Skill> similar) {
+    /**
+     * Kết quả kiểm tra một tên: {@code match} là kỹ năng chuẩn ứng với nó, {@code parts} là các kỹ năng chuẩn khi một
+     * ô ghi nhiều kỹ năng ("PostgreSQL/Redis"), {@code similar} là các tên gần giống khi không nhận ra.
+     */
+    public record SkillCheck(Skill match, List<Skill> parts, List<Skill> similar) {
     }
 
-    /** Kỹ năng của một dòng trong CV, theo id đã chọn hoặc tên tự gõ (tạo mới nếu chưa từng có). */
+    /**
+     * Kỹ năng của một dòng trong CV, theo id đã chọn hoặc tên tự gõ (tạo mới nếu chưa từng có). Một dòng ghi nhiều kỹ
+     * năng ("PostgreSQL/Redis") cho ra nhiều kỹ năng.
+     */
     @Transactional
-    public Skill resolve(CVSkillRequest item, UUID userId) {
+    public List<Skill> resolve(CVSkillRequest item, UUID userId) {
         if (item.getSkillId() != null) {
             Skill skill = skillRepository.findById(item.getSkillId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Skill not found"));
-            return followMerge(skill);
+            // Form còn giữ id của một kỹ năng tự nhập mà danh mục nay đã nhận ra
+            List<Skill> known = skill.getStatus() == SkillStatus.APPROVED ? List.of() : catalogSkills(skill.getTitle());
+            return known.isEmpty() ? List.of(followMerge(skill)) : known;
         }
         String title = item.getSkill() == null ? "" : item.getSkill().trim();
         String key = SkillNames.exactKey(title);
         if (key.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each skill requires skillId or skill");
         }
-        return catalog.find(title)
-                .flatMap(entry -> skillRepository.findByNormalizedTitle(normalizedTitle(entry.name())))
-                .or(() -> aliasRepository.findByExactKey(key).map(SkillAlias::getSkill))
+        List<Skill> known = catalogSkills(title);
+        if (!known.isEmpty()) {
+            return known;
+        }
+        return List.of(aliasRepository.findByExactKey(key).map(SkillAlias::getSkill)
                 .or(() -> skillRepository.findByNormalizedTitle(normalizedTitle(title)))
                 .map(this::followMerge)
-                .orElseGet(() -> create(title, key, userId));
+                .orElseGet(() -> create(title, key, userId)));
     }
 
     /** Gợi ý khi gõ: khớp mọi cách viết, không phân biệt dấu. Tên trùng khít / bắt đầu bằng q đứng trước. */
@@ -91,12 +101,20 @@ public class SkillService {
     @Transactional(readOnly = true)
     public SkillCheck check(String name) {
         if (SkillNames.exactKey(name).isEmpty()) {
-            return new SkillCheck(null, List.of());
+            return new SkillCheck(null, List.of(), List.of());
         }
-        Skill match = catalog.find(name).flatMap(this::stored).orElse(null);
-        List<Skill> similar = match != null ? List.of()
+        List<Skill> known = catalogSkills(name);
+        if (known.size() == 1) {
+            return new SkillCheck(known.getFirst(), List.of(), List.of());
+        }
+        List<Skill> similar = !known.isEmpty() ? List.of()
                 : catalog.similar(name, MAX_SIMILAR).stream().flatMap(entry -> stored(entry).stream()).toList();
-        return new SkillCheck(match, similar);
+        return new SkillCheck(null, known, similar);
+    }
+
+    /** Các kỹ năng chuẩn trong tên này; rỗng nếu danh mục không nhận ra. */
+    private List<Skill> catalogSkills(String name) {
+        return catalog.split(name).stream().flatMap(entry -> stored(entry).stream()).toList();
     }
 
     private Optional<Skill> stored(SkillCatalog.Entry entry) {

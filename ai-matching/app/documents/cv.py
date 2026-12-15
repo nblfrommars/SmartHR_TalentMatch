@@ -20,7 +20,7 @@ from app.documents.base import (
     to_utc_iso,
 )
 from app.schemas import CvEducation, CvExperience, CvLanguage, CvProject, CvSnapshot
-from app.skills import get_normalizer
+from app.skills import get_normalizer, merge_skill_years
 from app.text import clean_text, normalize_keyword, truncate
 
 
@@ -30,13 +30,7 @@ def build_cv_document(cv: CvSnapshot) -> IndexDocument:
 
     declared_skills = normalizer.normalize_many(s.name for s in cv.skills)
     # Số năm của từng skill (nhiều cách viết cùng một skill thì lấy năm lớn nhất; None = không ghi)
-    skill_years: dict[str, float | None] = {}
-    for item in cv.skills:
-        name = normalizer.normalize(item.name)
-        if not name:
-            continue
-        old = skill_years.get(name)
-        skill_years[name] = item.years if old is None else max(old, item.years or 0)
+    skill_years = merge_skill_years(normalizer, ((s.name, s.years) for s in cv.skills))
     project_skills = normalizer.normalize_many(t for p in cv.projects for t in p.technologies)
     skills = list(dict.fromkeys([*declared_skills, *project_skills]))
     majors = [clean_text(e.major) for e in cv.education if e.major]
