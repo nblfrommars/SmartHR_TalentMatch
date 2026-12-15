@@ -30,6 +30,7 @@ class SkillCatalogSyncTest {
 
     @Autowired SkillCatalogSync sync;
     @Autowired SkillService service;
+    @Autowired SkillAdminService admin;
     @Autowired SkillRepository skills;
     @Autowired JdbcTemplate jdbc;
     @Autowired EntityManager em;
@@ -147,6 +148,58 @@ class SkillCatalogSyncTest {
         assertThat(service.check("PostgreSQL/Redis").parts()).extracting(Skill::getTitle)
                 .containsExactly("PostgreSQL", "Redis");
         assertThat(service.check("Git/GitHub").match().getTitle()).isEqualTo("Git");
+    }
+
+    @Test
+    void adminRenameAndAliasChangesSurviveCatalogSync() {
+        long react = id("React");
+        long seededAlias = admin.listAliases(react).stream()
+                .filter(alias -> alias.name().equalsIgnoreCase("reactjs")).findFirst().orElseThrow().id();
+
+        admin.save(react, "React UI", null, null, null, false);
+        admin.saveAlias(react, seededAlias, "React Widgets");
+        resync();
+
+        assertThat(id("React UI")).isEqualTo(react);
+        assertThat(service.check("React Widgets").match().getId()).isEqualTo(react);
+        assertThat(resolveOne(request(null, "React Widgets"), null).getId()).isEqualTo(react);
+        assertThat(titles("react widgets")).containsExactly("React UI");
+        assertThat(service.check("reactjs").match()).isNull();
+        assertThat(admin.listAliases(react)).extracting(SkillAdminService.Alias::name)
+                .doesNotContain("reactjs").contains("React Widgets");
+    }
+
+    @Test
+    void hidingSkillKeepsCvReferenceAndSurvivesCatalogSync() {
+        long react = id("React");
+        UUID user = cv();
+        cvSkill(user, react, 4);
+
+        admin.hide(react);
+        resync();
+
+        assertThat(cvSkills(user)).containsExactly(Map.entry(react, 4));
+        assertThat(service.check("ReactJS").match()).isNull();
+        assertThat(titles("reactjs")).doesNotContain("React");
+        assertThat(resolveOne(request(react, null), user).getId()).isEqualTo(react);
+    }
+
+    @Test
+    void adminSearchReturnsOneSkillForMatchingAliasesEvenWhenHidden() {
+        long react = id("React");
+        var first = admin.saveAlias(react, null, "Bộ mẫu React");
+        var second = admin.saveAlias(react, null, "Bộ mẫu React dùng thử");
+        admin.hide(react);
+
+        var results = admin.list("bo mau react", 0);
+        assertThat(results.getTotalElements()).isEqualTo(1);
+        assertThat(results.getContent()).extracting(SkillAdminService.Item::title).containsExactly("React");
+        assertThat(results.getContent().getFirst().hidden()).isTrue();
+
+        admin.deleteAlias(react, first.id());
+        admin.deleteAlias(react, second.id());
+        assertThat(admin.list("bo mau react", 0).getContent()).isEmpty();
+        assertThat(admin.list("reactjs", 0).getContent()).extracting(SkillAdminService.Item::id).contains(react);
     }
 
     private Skill resolveOne(CVSkillRequest request, UUID userId) {

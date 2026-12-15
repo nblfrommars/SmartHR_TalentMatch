@@ -6,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -45,10 +47,13 @@ public class SkillCatalogSync {
     @Transactional
     public Result sync() {
         // Nhiều bản user-cv cùng khởi động: làm lần lượt, tự nhả khóa khi transaction kết thúc
-        jdbc.query("select pg_advisory_xact_lock(?)", rs -> { }, LOCK_ID);
+        lock(jdbc);
 
         Map<String, Skill> byTitle = new HashMap<>();
         skillRepository.findAll().forEach(skill -> byTitle.put(skill.getNormalizedTitle(), skill));
+        Map<String, Skill> overrides = byTitle.values().stream()
+                .filter(skill -> skill.getCatalogTitle() != null)
+                .collect(Collectors.toMap(Skill::getCatalogTitle, Function.identity()));
         Map<String, SkillAlias> aliases = new HashMap<>();
         aliasRepository.findAllWithSkill().forEach(alias -> aliases.put(alias.getExactKey(), alias));
 
@@ -56,7 +61,11 @@ public class SkillCatalogSync {
         Map<SkillCatalog.Entry, Skill> targets = new LinkedHashMap<>();
         for (SkillCatalog.Entry entry : catalog.entries()) {
             String title = SkillService.normalizedTitle(entry.name());
-            Skill skill = byTitle.get(title);
+            Skill skill = overrides.getOrDefault(title, byTitle.get(title));
+            if (skill != null && skill.isAdminManaged()) {
+                targets.put(entry, skill);
+                continue;
+            }
             if (skill == null) {
                 skill = new Skill();
                 created++;
@@ -76,15 +85,20 @@ public class SkillCatalogSync {
         return new Result(targets.size(), created, merged);
     }
 
+    static void lock(JdbcTemplate jdbc) {
+        jdbc.query("select pg_advisory_xact_lock(?)", rs -> { }, LOCK_ID);
+    }
+
     private int mergeDuplicates(Map<String, Skill> byTitle, Map<SkillCatalog.Entry, Skill> targets) {
         Set<Long> catalogIds = new HashSet<>();
         targets.values().forEach(skill -> catalogIds.add(skill.getId()));
         Map<Long, List<Long>> merges = new LinkedHashMap<>();
         for (Skill skill : byTitle.values()) {
-            if (catalogIds.contains(skill.getId())) {
+            if (catalogIds.contains(skill.getId()) || skill.isAdminManaged()) {
                 continue;
             }
-            List<Long> found = catalog.split(skill.getTitle()).stream().map(targets::get).map(Skill::getId).toList();
+            List<Long> found = catalog.split(skill.getTitle()).stream().map(targets::get)
+                    .filter(target -> target.getStatus() != SkillStatus.REJECTED).map(Skill::getId).toList();
             // Kỹ năng từng nằm trong danh mục nhưng nay bị bỏ ra: trở lại thành kỹ năng tự nhập
             if (skill.getStatus() == SkillStatus.APPROVED) {
                 skill.setStatus(SkillStatus.PENDING);
@@ -143,13 +157,14 @@ public class SkillCatalogSync {
         }
 
         List<SkillAlias> stale = existing.entrySet().stream()
-                .filter(item -> !wanted.containsKey(item.getKey())).map(Map.Entry::getValue).toList();
+                .filter(item -> !wanted.containsKey(item.getKey()) && !item.getValue().isAdminManaged())
+                .map(Map.Entry::getValue).toList();
         aliasRepository.deleteAll(stale);
         wanted.forEach((key, skill) -> {
             SkillAlias alias = existing.get(key);
             if (alias == null) {
                 aliasRepository.save(new SkillAlias(skill, key, searchKeys.get(key)));
-            } else if (!alias.getSkill().getId().equals(skill.getId())) {
+            } else if (!alias.isAdminManaged() && !alias.getSkill().getId().equals(skill.getId())) {
                 alias.setSkill(skill);
             }
         });

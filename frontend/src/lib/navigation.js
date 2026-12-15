@@ -14,7 +14,11 @@ export function roleLinks(hasRole) {
     links.push({ to: "/hr/jobs", label: "Tin tuyển dụng" }, { to: "/hr/jobs/new", label: "Đăng tin mới" });
   }
   if (hasRole("ADMIN")) {
-    links.push({ to: "/admin/users", label: "Người dùng" }, { to: "/admin/positions", label: "Vị trí" });
+    links.push(
+      { to: "/admin/users", label: "Người dùng" },
+      { to: "/admin/positions", label: "Vị trí" },
+      { to: "/admin/skills", label: "Kỹ năng" },
+    );
   }
   links.push({ to: "/notifications", label: "Thông báo" });
   return links;

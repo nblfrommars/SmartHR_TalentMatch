@@ -1,5 +1,6 @@
 import { Route, Routes } from "react-router-dom";
 import AdminPositions from "../pages/AdminPositions";
+import AdminSkills from "../pages/AdminSkills";
 import AdminUsers from "../pages/AdminUsers";
 import Home from "../pages/Home";
 import HrApplicants from "../pages/HrApplicants";
@@ -51,6 +52,7 @@ export default function AppRoutes() {
       {/* Quản trị */}
       <Route path="/admin/users" element={guard(["ADMIN"], <AdminUsers />)} />
       <Route path="/admin/positions" element={guard(["ADMIN"], <AdminPositions />)} />
+      <Route path="/admin/skills" element={guard(["ADMIN"], <AdminSkills />)} />
 
       <Route path="*" element={<NotFound />} />
     </Routes>
