@@ -65,8 +65,7 @@ public class UserServiceImpl implements UserService {
     }
 
     /**
-     * ADMIN tạo tài khoản: đi qua Keycloak như đăng ký (trước đây chỉ ghi user_db nên user không đăng nhập
-     * được). Mật khẩu là mật khẩu tạm, Keycloak bắt đổi ở lần đăng nhập đầu. HR do ADMIN tạo được duyệt luôn.
+     * ADMIN tạo tài khoản: đi qua Keycloak như đăng ký. Mật khẩu là mật khẩu tạm, Keycloak bắt đổi ở lần đăng nhập đầu. HR do ADMIN tạo được duyệt luôn.
      */
     @Override
     @Transactional

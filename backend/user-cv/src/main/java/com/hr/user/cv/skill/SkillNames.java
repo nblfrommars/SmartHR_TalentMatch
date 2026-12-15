@@ -45,6 +45,10 @@ public final class SkillNames {
         return withoutMarks(exactKey(raw));
     }
 
+    static String containsPattern(String key) {
+        return "%" + key.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
     /** "react js" và "react.js" -> "reactjs". */
     static String compact(String key) {
         return key.replace(" ", "").replace(".", "");

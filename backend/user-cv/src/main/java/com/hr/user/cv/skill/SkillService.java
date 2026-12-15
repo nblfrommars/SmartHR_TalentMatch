@@ -65,13 +65,30 @@ public class SkillService {
         if (key.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Each skill requires skillId or skill");
         }
-        List<Skill> known = catalogSkills(title);
+        Optional<SkillAlias> alias = aliasRepository.findByExactKey(key);
+        if (alias.filter(SkillAlias::isAdminManaged).isPresent()) {
+            SkillAlias manual = alias.orElseThrow();
+            if (!available(manual)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill name is unavailable");
+            }
+            return List.of(followMerge(manual.getSkill()));
+        }
+        List<Skill> known = catalog.split(title).stream().flatMap(entry -> findStored(entry).stream()).toList();
+        if (known.stream().anyMatch(skill -> skill.getStatus() == SkillStatus.REJECTED)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill name is unavailable");
+        }
         if (!known.isEmpty()) {
             return known;
         }
-        return List.of(aliasRepository.findByExactKey(key).map(SkillAlias::getSkill)
+        return List.of(alias.map(SkillAlias::getSkill)
                 .or(() -> skillRepository.findByNormalizedTitle(normalizedTitle(title)))
                 .map(this::followMerge)
+                .map(skill -> {
+                    if (skill.getStatus() == SkillStatus.REJECTED) {
+                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Skill name is unavailable");
+                    }
+                    return skill;
+                })
                 .orElseGet(() -> create(title, key, userId)));
     }
 
@@ -82,10 +99,9 @@ public class SkillService {
         if (key.isEmpty()) {
             return skillRepository.findTop50ByStatusAndMergedIntoIdIsNullOrderByTitleAsc(SkillStatus.APPROVED);
         }
-        String escaped = key.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         Map<Long, Skill> skills = new LinkedHashMap<>();
         Map<Long, Integer> ranks = new LinkedHashMap<>();
-        for (SkillAlias alias : aliasRepository.search("%" + escaped + "%", MIN_USES_TO_SUGGEST,
+        for (SkillAlias alias : aliasRepository.search(SkillNames.containsPattern(key), MIN_USES_TO_SUGGEST,
                 PageRequest.of(0, MAX_ALIAS_ROWS))) {
             Skill skill = alias.getSkill();
             skills.putIfAbsent(skill.getId(), skill);
@@ -100,8 +116,14 @@ public class SkillService {
 
     @Transactional(readOnly = true)
     public SkillCheck check(String name) {
-        if (SkillNames.exactKey(name).isEmpty()) {
+        String key = SkillNames.exactKey(name);
+        if (key.isEmpty()) {
             return new SkillCheck(null, List.of(), List.of());
+        }
+        Optional<SkillAlias> manual = aliasRepository.findByExactKey(key).filter(SkillAlias::isAdminManaged);
+        if (manual.isPresent()) {
+            return new SkillCheck(manual.filter(SkillService::available).map(SkillAlias::getSkill).orElse(null),
+                    List.of(), List.of());
         }
         List<Skill> known = catalogSkills(name);
         if (known.size() == 1) {
@@ -118,7 +140,17 @@ public class SkillService {
     }
 
     private Optional<Skill> stored(SkillCatalog.Entry entry) {
-        return skillRepository.findByNormalizedTitle(normalizedTitle(entry.name()));
+        return findStored(entry).filter(skill -> skill.getStatus() != SkillStatus.REJECTED);
+    }
+
+    private Optional<Skill> findStored(SkillCatalog.Entry entry) {
+        String title = normalizedTitle(entry.name());
+        return skillRepository.findByCatalogTitle(title)
+                .or(() -> skillRepository.findByNormalizedTitle(title));
+    }
+
+    private static boolean available(SkillAlias alias) {
+        return !alias.isDisabled() && alias.getSkill().getStatus() != SkillStatus.REJECTED;
     }
 
     private Skill create(String title, String key, UUID userId) {

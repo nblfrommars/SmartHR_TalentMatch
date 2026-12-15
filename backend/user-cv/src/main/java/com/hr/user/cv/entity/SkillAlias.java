@@ -41,6 +41,15 @@ public class SkillAlias {
     @Column(name = "search_key", nullable = false)
     private String searchKey;
 
+    @Column(name = "display_name")
+    private String displayName;
+
+    @Column(name = "admin_managed", nullable = false, columnDefinition = "boolean default false")
+    private boolean adminManaged;
+
+    @Column(name = "disabled", nullable = false, columnDefinition = "boolean default false")
+    private boolean disabled;
+
     public SkillAlias(Skill skill, String exactKey, String searchKey) {
         this.skill = skill;
         this.exactKey = exactKey;
