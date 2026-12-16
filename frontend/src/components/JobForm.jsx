@@ -55,6 +55,7 @@ function validate(form) {
 
 function toBody(form) {
   return {
+    version: form.version,
     companyName: form.companyName.trim(),
     title: form.title.trim(),
     description: form.description.trim(),

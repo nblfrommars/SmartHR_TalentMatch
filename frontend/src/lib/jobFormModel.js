@@ -30,6 +30,7 @@ const toMillion = (vnd) => (typeof vnd === "number" ? String(vnd / 1_000_000) : 
 /** JobRes (hoặc null khi tạo mới) -> state của JobForm. */
 export function jobToForm(job) {
   return {
+    version: job?.version,
     companyName: job?.companyName || "",
     title: job?.title || "",
     description: job?.description || "",
