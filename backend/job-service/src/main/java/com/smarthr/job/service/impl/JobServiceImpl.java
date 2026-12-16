@@ -3,6 +3,7 @@ package com.smarthr.job.service.impl;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -62,6 +63,9 @@ public class JobServiceImpl implements JobService {
         Job job = findOwnedJob(id, userId);
         if (job.getStatus() == JobStatus.CLOSED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A closed job cannot be edited");
+        }
+        if (req.getVersion() != null && !req.getVersion().equals(job.getVersion())) {
+            throw new OptimisticLockingFailureException("The job was modified after it was loaded for editing");
         }
 
         jobMapper.updateEntity(job, req);

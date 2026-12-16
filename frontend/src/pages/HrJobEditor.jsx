@@ -44,7 +44,11 @@ export default function HrJobEditor() {
         navigate(`/jobs/${created.id}`);
       }
     } catch (error) {
-      toast.error(error);
+      if (editing && error?.status === 409) {
+        toast.error("Tin đã thay đổi hoặc đã đóng. Hãy sao chép nội dung đang sửa nếu cần rồi tải lại trang.");
+      } else {
+        toast.error(error);
+      }
       throw error; // để JobForm hiện lỗi theo trường
     }
   }
@@ -65,6 +69,8 @@ export default function HrJobEditor() {
     content = <Empty title="Không tìm thấy tin tuyển dụng" />;
   } else if (state.error) {
     content = <ErrorBox message="Không tải được tin tuyển dụng." onRetry={() => setAttempt((n) => n + 1)} />;
+  } else if (editing && state.job?.id !== id) {
+    content = <Loading />;
   } else if (editing && state.job.createdBy !== user?.id) {
     content = <Empty title="Đây không phải tin tuyển dụng của bạn" hint="Chỉ người đăng tin mới sửa được." />;
   } else if (editing && state.job.status === "CLOSED") {
