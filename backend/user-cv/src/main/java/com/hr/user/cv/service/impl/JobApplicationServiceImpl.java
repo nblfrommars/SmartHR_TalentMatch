@@ -11,6 +11,9 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.hr.user.cv.dto.request.ApplyJobRequest;
 import com.hr.user.cv.dto.response.JobApplicationResponse;
+import com.hr.user.cv.dto.response.RecruitmentStats;
 import com.hr.user.cv.entity.Attachment;
 import com.hr.user.cv.entity.CVProfile;
 import com.hr.user.cv.entity.JobApplication;
@@ -30,6 +34,7 @@ import com.hr.user.cv.event.JobApplicationEventData;
 import com.hr.user.cv.event.JobApplicationEventPublisher;
 import com.hr.user.cv.event.JobApplicationEventType;
 import com.hr.user.cv.integration.JobServiceClient;
+import com.hr.user.cv.integration.JobServiceClient.JobSnapshot;
 import com.hr.user.cv.repository.AttachmentRepository;
 import com.hr.user.cv.repository.CVProfileRepository;
 import com.hr.user.cv.repository.JobApplicationRepository;
@@ -106,7 +111,66 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional(readOnly = true)
     public List<JobApplicationResponse> getApplicationsForOwnedJob(UUID hrId, UUID jobId, String bearerToken) {
         requireOwnedJob(hrId, jobId, bearerToken);
-        List<JobApplication> applications = applicationRepository.findByJobIdOrderByAppliedAtDesc(jobId);
+        return toHrResponses(applicationRepository.findByJobIdOrderByAppliedAtDesc(jobId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecruitmentStats getRecruitmentStats(UUID hrId, UUID jobId, String bearerToken,
+            RecruitmentStats.Period period) {
+        requireActiveHr(hrId);
+        List<JobSnapshot> owned = ownedJobs(hrId, bearerToken);
+        List<JobSnapshot> selected = filterJobs(owned, jobId);
+        List<UUID> ids = selected.stream().map(JobSnapshot::getId).toList();
+        var events = ids.isEmpty() ? List.<JobApplicationRepository.RecruitmentEvent>of()
+                : applicationRepository.findRecruitmentEvents(ids, period.start(), period.end(), ApplicationStatus.HIRED);
+        return RecruitmentStats.summarize(owned, selected, events, period);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecruitmentStats.Detail getRecruitmentDetails(UUID hrId, UUID jobId, String bearerToken,
+            RecruitmentStats.Period period, RecruitmentStats.Metric metric, int page) {
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "page must be non-negative");
+        }
+        List<JobSnapshot> jobs;
+        if (jobId == null) {
+            requireActiveHr(hrId);
+            jobs = ownedJobs(hrId, bearerToken);
+        } else {
+            jobs = List.of(requireOwnedJob(hrId, jobId, bearerToken));
+        }
+        List<UUID> ids = jobs.stream().map(JobSnapshot::getId).toList();
+        if (ids.isEmpty()) {
+            return new RecruitmentStats.Detail(List.of(), Map.of(), 0, 0);
+        }
+        boolean hired = metric == RecruitmentStats.Metric.HIRED;
+        var pageable = PageRequest.of(page, 25, Sort.by(Sort.Direction.DESC, hired ? "hiredAt" : "appliedAt", "id"));
+        Page<JobApplication> applications = hired
+                ? applicationRepository.findByJobIdInAndStatusAndHiredAtGreaterThanEqualAndHiredAtLessThan(
+                        ids, ApplicationStatus.HIRED, period.start(), period.end(), pageable)
+                : applicationRepository.findByJobIdInAndAppliedAtGreaterThanEqualAndAppliedAtLessThan(
+                        ids, period.start(), period.end(), pageable);
+        Map<UUID, String> titles = jobs.stream().collect(Collectors.toMap(JobSnapshot::getId, JobSnapshot::getTitle));
+        return new RecruitmentStats.Detail(toHrResponses(applications.getContent()), titles,
+                applications.getTotalElements(), applications.getTotalPages());
+    }
+
+    private List<JobSnapshot> ownedJobs(UUID hrId, String bearerToken) {
+        return jobServiceClient.getOwnedJobs(bearerToken).stream()
+                .filter(job -> hrId.equals(job.getCreatedBy())).toList();
+    }
+
+    private static List<JobSnapshot> filterJobs(List<JobSnapshot> jobs, UUID jobId) {
+        if (jobId == null) {
+            return jobs;
+        }
+        return List.of(jobs.stream().filter(job -> jobId.equals(job.getId())).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Owned job not found")));
+    }
+
+    private List<JobApplicationResponse> toHrResponses(List<JobApplication> applications) {
         Map<UUID, User> applicants = userRepository
                 .findAllById(applications.stream().map(JobApplication::getApplicantId).distinct().toList())
                 .stream().collect(Collectors.toMap(User::getId, Function.identity()));
@@ -136,7 +200,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public JobApplicationResponse updateStatus(UUID hrId, UUID applicationId, ApplicationStatus status,
             String bearerToken) {
-        JobApplication application = applicationRepository.findById(applicationId)
+        JobApplication application = applicationRepository.findForStatusUpdate(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         requireOwnedJob(hrId, application.getJobId(), bearerToken);
 
@@ -149,6 +213,9 @@ public class JobApplicationServiceImpl implements JobApplicationService {
                     "Cannot change application status from " + previous + " to " + status);
         }
         application.setStatus(status);
+        if (status == ApplicationStatus.HIRED) {
+            application.setHiredAt(Instant.now());
+        }
         JobApplication saved = applicationRepository.saveAndFlush(application);
         User applicant = userRepository.findById(saved.getApplicantId()).orElse(null);
         eventPublisher.publish(JobApplicationEventType.STATUS_CHANGED, saved.getId(),
@@ -182,7 +249,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     @Transactional
     public int onJobDeleted(UUID jobId) {
         int changed = 0;
-        for (JobApplication application : applicationRepository.findByJobId(jobId)) {
+        for (JobApplication application : applicationRepository.findByJobIdOrderById(jobId)) {
             ApplicationStatus previous = application.getStatus();
             if (previous.terminal()) {
                 continue;
@@ -208,17 +275,22 @@ public class JobApplicationServiceImpl implements JobApplicationService {
     }
 
     /** Người gọi phải là HR đang hoạt động và là người tạo job (kiểm tra qua job-service bằng token của HR). */
-    private void requireOwnedJob(UUID hrId, UUID jobId, String bearerToken) {
+    private JobSnapshot requireOwnedJob(UUID hrId, UUID jobId, String bearerToken) {
+        requireActiveHr(hrId);
+        JobSnapshot job = jobServiceClient.getJob(jobId, bearerToken);
+        if (!hrId.equals(job.getCreatedBy())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the HR who created the job can manage its applicants");
+        }
+        return job;
+    }
+
+    private void requireActiveHr(UUID hrId) {
         userRepository.findById(hrId)
                 .filter(user -> user.isActive() && !user.isDeleted() && user.getRole() == UserRole.HR)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,
                         "Only active HR accounts can manage job applicants"));
 
-        JobServiceClient.JobSnapshot job = jobServiceClient.getJob(jobId, bearerToken);
-        if (job.getCreatedBy() == null || !hrId.equals(job.getCreatedBy())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Only the HR who created the job can manage its applicants");
-        }
     }
 
     private static JobApplicationEventData eventData(JobApplication application, User applicant,
@@ -262,6 +334,7 @@ public class JobApplicationServiceImpl implements JobApplicationService {
         response.setCoverLetter(application.getCoverLetter());
         response.setStatus(application.getStatus());
         response.setAppliedAt(application.getAppliedAt());
+        response.setHiredAt(application.getHiredAt());
         response.setUpdatedAt(application.getUpdatedAt());
         return response;
     }

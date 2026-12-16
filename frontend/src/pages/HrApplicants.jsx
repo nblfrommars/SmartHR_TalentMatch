@@ -4,10 +4,14 @@ import { useAuth } from "../auth/useAuth";
 import AccountLayout from "../components/AccountLayout";
 import Badge from "../components/Badge";
 import { Empty, ErrorBox, Loading } from "../components/PageState";
-import { ApiError } from "../lib/api";
+import Pagination from "../components/Pagination";
+import { ApiError, toQuery } from "../lib/api";
 import { APPLICATION_STATUS, HR_NEXT_STATUS, applicationApi } from "../lib/applicationApi";
 import { JOB_STATUS_LABELS, formatDateTime, shortId } from "../lib/format";
 import { jobApi } from "../lib/jobApi";
+import {
+  formatReportTime, METRIC_LABELS, periodLabel, recruitmentStatsApi, STATS_PATH, validPeriod,
+} from "../lib/recruitmentStats";
 import { useToast } from "../lib/toastContext";
 import { userApi } from "../lib/userApi";
 
@@ -29,7 +33,7 @@ function initials(name) {
   return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : parts[0].slice(0, 2)).toUpperCase();
 }
 
-function ApplicationRow({ application, highlighted, onChanged }) {
+function ApplicationRow({ application, highlighted, onChanged, jobTitle, reportMetric }) {
   const { getToken } = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState(highlighted);
@@ -87,8 +91,14 @@ function ApplicationRow({ application, highlighted, onChanged }) {
                   {application.applicantEmail}
                 </a>
               )}
-              {application.applicantEmail && " · "}Nộp lúc {formatDateTime(application.appliedAt)}
+              {application.applicantEmail && " · "}
+              {reportMetric === "HIRED" ? `Tuyển lúc ${formatReportTime(application.hiredAt)}`
+                : `Nộp lúc ${reportMetric ? formatReportTime(application.appliedAt) : formatDateTime(application.appliedAt)}`}
             </p>
+            {jobTitle && (
+              <Link to={`/hr/jobs/${application.jobId}/applicants`}
+                className="text-xs font-medium text-brand-700 hover:underline">{jobTitle}</Link>
+            )}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -146,51 +156,71 @@ function ApplicationRow({ application, highlighted, onChanged }) {
   );
 }
 
-/** HR xem các đơn ứng tuyển vào một tin của mình. */
 export default function HrApplicants() {
   const { id } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
+  return <Applicants key={`${id ?? ""}?${params}`} id={id} params={params} setParams={setParams} />;
+}
+
+function Applicants({ id, params, setParams }) {
   const highlight = params.get("highlight");
+  const from = params.get("from");
+  const to = params.get("to");
+  const metric = params.get("metric");
+  const reporting = !id || params.has("metric") || params.has("from") || params.has("to");
+  const validReport = validPeriod({ from, to }) && Object.hasOwn(METRIC_LABELS, metric);
+  const page = Math.max(0, Number.parseInt(params.get("page"), 10) || 0);
+  const backToStats = STATS_PATH + toQuery({
+    from: params.get("dashboardFrom") ?? from,
+    to: params.get("dashboardTo") ?? to,
+    jobId: params.get("dashboardJobId"),
+  });
   const { getToken } = useAuth();
-  const [state, setState] = useState({ loading: true, error: null, job: null, applications: [] });
+  const [state, setState] = useState({ loading: true, error: null, job: null, applications: [], total: 0, jobTitles: {} });
   const [filter, setFilter] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    if (reporting && !validReport) return;
     let active = true;
-    Promise.all([jobApi.get(id, getToken), applicationApi.forJob(id, getToken)])
-      .then(([job, applications]) => active && setState({ loading: false, error: null, job, applications }))
-      .catch((error) => active && setState({ loading: false, error, job: null, applications: [] }));
+    const applicationsRequest = reporting
+      ? recruitmentStatsApi.details({ from, to, metric, jobId: id, page }, getToken)
+      : applicationApi.forJob(id, getToken).then((applications) => ({ applications, total: applications.length, jobTitles: {} }));
+    Promise.all([id ? jobApi.get(id, getToken) : null, applicationsRequest])
+      .then(([job, details]) => active && setState({ loading: false, error: null, job, ...details }))
+      .catch((error) => active && setState((previous) => ({ ...previous, loading: false, error })));
     return () => {
       active = false;
     };
-  }, [id, getToken, reloadKey]);
+  }, [id, getToken, reloadKey, reporting, validReport, from, to, metric, page]);
 
   function reload() {
     setState((s) => ({ ...s, loading: true, error: null }));
     setReloadKey((k) => k + 1);
   }
 
-  const { job, applications } = state;
+  const { job, applications, total, totalPages, jobTitles } = state;
   const shown = filter ? applications.filter((a) => a.status === filter) : applications;
   const jobBadge = job ? JOB_STATUS_LABELS[job.status] || { label: job.status, tone: "neutral" } : null;
+  const subtitle = reporting && validReport ? `${METRIC_LABELS[metric]} · ${periodLabel({ from, to })}` : undefined;
 
   return (
     <AccountLayout
-      title="Ứng viên"
-      subtitle={job ? `${applications.length} đơn ứng tuyển` : undefined}
+      title={reporting && !id ? "Hồ sơ tuyển dụng theo kỳ" : "Ứng viên"}
+      subtitle={subtitle ?? (job ? `${applications.length} đơn ứng tuyển` : undefined)}
       actions={
-        <Link to="/hr/jobs" className="text-sm font-medium text-brand-600 hover:underline">
-          ‹ Về danh sách tin
+        <Link to={reporting ? backToStats : "/hr/jobs"} className="text-sm font-medium text-brand-600 hover:underline">
+          {reporting ? "‹ Về thống kê" : "‹ Về danh sách tin"}
         </Link>
       }
     >
-      {state.loading && <Loading />}
+      {reporting && !validReport && <ErrorBox message="Bộ lọc trong đường dẫn không hợp lệ." />}
+      {state.loading && (!reporting || validReport) && <Loading />}
       {!state.loading && state.error && <ErrorBox message={loadErrorMessage(state.error)} onRetry={reload} />}
 
-      {!state.loading && job && (
+      {!state.loading && !state.error && (job || reporting) && (
         <>
-          <div className="mb-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-card">
+          {job && <div className="mb-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-card">
             <div className="flex flex-wrap items-center gap-2">
               <Link to={`/jobs/${job.id}`} className="text-lg font-bold text-zinc-900 hover:text-brand-600">
                 {job.title}
@@ -198,9 +228,10 @@ export default function HrApplicants() {
               {jobBadge && <Badge tone={jobBadge.tone}>{jobBadge.label}</Badge>}
             </div>
             <p className="mt-1 text-sm text-zinc-500">{job.companyName}</p>
-          </div>
+          </div>}
+          {reporting && <p className="mb-4 text-sm font-medium text-zinc-700">{total} hồ sơ</p>}
 
-          <div className="mb-4 flex flex-wrap gap-2">
+          {!reporting && <div className="mb-4 flex flex-wrap gap-2">
             {STATUS_FILTERS.map(([value, label]) => (
               <button
                 key={value || "all"}
@@ -213,12 +244,21 @@ export default function HrApplicants() {
                 {label}
               </button>
             ))}
-          </div>
+          </div>}
 
           {shown.length === 0 ? (
             <Empty
-              title={applications.length === 0 ? "Chưa có ai ứng tuyển" : "Không có đơn ở trạng thái này"}
-              hint={applications.length === 0 ? "Khi có ứng viên nộp đơn, bạn sẽ nhận được thông báo." : undefined}
+              title={reporting ? "Không có hồ sơ trên trang này"
+                : applications.length === 0 ? "Chưa có ai ứng tuyển" : "Không có đơn ở trạng thái này"}
+              hint={!reporting && applications.length === 0 ? "Khi có ứng viên nộp đơn, bạn sẽ nhận được thông báo." : undefined}
+              action={reporting && page > 0 && (
+                <button type="button" className="font-medium text-brand-700 hover:underline"
+                  onClick={() => setParams((previous) => {
+                    const next = new URLSearchParams(previous);
+                    next.delete("page");
+                    return next;
+                  })}>Về trang đầu</button>
+              )}
             />
           ) : (
             <ul className="divide-y divide-zinc-100 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-card">
@@ -227,6 +267,8 @@ export default function HrApplicants() {
                   key={application.id}
                   application={application}
                   highlighted={application.id === highlight}
+                  jobTitle={!id && reporting ? jobTitles[application.jobId] : undefined}
+                  reportMetric={reporting ? metric : undefined}
                   onChanged={(updated) =>
                     setState((s) => ({
                       ...s,
@@ -237,11 +279,19 @@ export default function HrApplicants() {
               ))}
             </ul>
           )}
+          {reporting && (
+            <Pagination page={page} totalPages={totalPages}
+              onChange={(nextPage) => setParams((previous) => {
+                const next = new URLSearchParams(previous);
+                next.set("page", String(nextPage));
+                return next;
+              })} />
+          )}
 
-          <p className="mt-4 text-xs text-zinc-400">
+          {!reporting && <p className="mt-4 text-xs text-zinc-400">
             Đổi trạng thái theo thứ tự: Đã nộp → Đang xem xét → Vào vòng trong → Đã tuyển (hoặc Không phù hợp).
             Ứng viên nhận thông báo mỗi lần đổi.
-          </p>
+          </p>}
         </>
       )}
     </AccountLayout>

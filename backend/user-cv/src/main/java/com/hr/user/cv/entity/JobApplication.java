@@ -54,6 +54,9 @@ public class JobApplication {
     @Column(name = "applied_at", nullable = false)
     private Instant appliedAt;
 
+    @Column(name = "hired_at")
+    private Instant hiredAt;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 

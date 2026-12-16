@@ -7,6 +7,7 @@ import HrApplicants from "../pages/HrApplicants";
 import HrJobEditor from "../pages/HrJobEditor";
 import HrJobs from "../pages/HrJobs";
 import HrMatches from "../pages/HrMatches";
+import HrStatistics from "../pages/HrStatistics";
 import JobDetail from "../pages/JobDetail";
 import Jobs from "../pages/Jobs";
 import Login from "../pages/Login";
@@ -41,6 +42,8 @@ export default function AppRoutes() {
 
       {/* Nhà tuyển dụng */}
       <Route path="/hr/jobs" element={guard(["HR"], <HrJobs />)} />
+      <Route path="/hr/statistics" element={guard(["HR"], <HrStatistics />)} />
+      <Route path="/hr/statistics/applicants" element={guard(["HR"], <HrApplicants />)} />
       <Route path="/hr/jobs/new" element={guard(["HR"], <HrJobEditor />)} />
       <Route path="/hr/jobs/:id/edit" element={guard(["HR"], <HrJobEditor />)} />
       <Route path="/hr/jobs/:id/applicants" element={guard(["HR"], <HrApplicants />)} />

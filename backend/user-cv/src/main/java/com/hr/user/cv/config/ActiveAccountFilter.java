@@ -20,7 +20,6 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Tài khoản đã bị khóa (ADMIN từ chối HR, hoặc bị đánh dấu xóa) thì token còn hạn cũng không dùng được nữa.
  * Access token hợp lệ tối đa vài phút sau khi bị khóa; trước đây trong khoảng đó vẫn upload file, ứng tuyển được.
- * Riêng {@code GET /api/v1/users/me/context} vẫn cho qua để giao diện hiện được trạng thái tài khoản.
  *
  * Không đánh dấu @Component: Spring Boot sẽ tự đăng ký thêm một lần làm servlet filter (chạy trước khi
  * xác thực token). Filter được gắn vào chuỗi security trong {@link SecurityConfig}.

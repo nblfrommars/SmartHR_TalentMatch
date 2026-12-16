@@ -19,5 +19,6 @@ public class JobApplicationResponse {
     private String coverLetter;
     private ApplicationStatus status;
     private Instant appliedAt;
+    private Instant hiredAt;
     private Instant updatedAt;
 }

@@ -11,7 +11,11 @@ export function roleLinks(hasRole) {
     );
   }
   if (hasRole("HR")) {
-    links.push({ to: "/hr/jobs", label: "Tin tuyển dụng" }, { to: "/hr/jobs/new", label: "Đăng tin mới" });
+    links.push(
+      { to: "/hr/jobs", label: "Tin tuyển dụng" },
+      { to: "/hr/statistics", label: "Thống kê tuyển dụng" },
+      { to: "/hr/jobs/new", label: "Đăng tin mới" },
+    );
   }
   if (hasRole("ADMIN")) {
     links.push(
