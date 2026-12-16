@@ -134,6 +134,32 @@ class JobServiceIntegrationTest {
     }
 
     @Test
+    void updateFromAStaleEditorKeepsTheLatestJobAndDoesNotPublishAnotherEvent() throws Exception {
+        JsonNode original = createJob("Backend", skills("java"));
+        String id = original.get("id").asText();
+        int originalVersion = original.get("version").asInt();
+
+        Map<String, Object> latest = jobBody("Backend Lead", skills("java", "spring"));
+        latest.put("version", originalVersion);
+        mvc.perform(put("/api/v1/jobs/" + id).with(hr()).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(latest)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(originalVersion + 1));
+
+        Map<String, Object> stale = jobBody("Backend Developer", skills("java", "docker"));
+        stale.put("version", originalVersion);
+        mvc.perform(put("/api/v1/jobs/" + id).with(hr()).contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(stale)))
+                .andExpect(status().isConflict());
+
+        mvc.perform(get("/api/v1/jobs/" + id).with(hr()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Backend Lead"))
+                .andExpect(jsonPath("$.version").value(originalVersion + 1));
+        assertThat(eventTypes()).containsExactly("job.created", "job.updated");
+    }
+
+    @Test
     void publicSearchOnlyReturnsOpenJobsWithFutureDeadline() throws Exception {
         String token = "zq" + UUID.randomUUID().toString().substring(0, 8);
         createJob("Open " + token, skills("java"));
