@@ -22,7 +22,7 @@ public class GatewayConfig {
 
     /**
      * Người đã đăng nhập: giới hạn theo userId. Người chưa đăng nhập: theo địa chỉ IP.
-     * Chỉ lấy phần IP, không dùng {@code getRemoteAddress().toString()} vì chuỗi đó có cả cổng nguồn,
+     * Chỉ lấy phần IP
      * mỗi kết nối một cổng khác nhau nên mỗi request lại thành một bucket riêng.
      */
     @Bean

@@ -75,7 +75,7 @@ public class AttachmentServiceImpl implements AttachmentService {
 
         UUID attachmentId = UUID.randomUUID();
         String filename = file.getOriginalFilename() == null ? "attachment" : file.getOriginalFilename();
-        // Content-Type do server quyết định theo nội dung file, không tin giá trị client gửi
+        // Content-Type do server quyết định theo nội dung file
         FileKind kind = FileKind.detect(filename, readHeader(file));
         if (kind == null) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE,

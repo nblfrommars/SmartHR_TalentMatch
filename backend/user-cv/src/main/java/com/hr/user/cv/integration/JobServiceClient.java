@@ -3,6 +3,7 @@ package com.hr.user.cv.integration;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,6 +16,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -50,6 +52,30 @@ public class JobServiceClient {
      */
     public JobSnapshot getJob(UUID jobId, String bearerToken) {
         return fetch(jobId, bearerToken, "Unable to verify job owner");
+    }
+
+    public List<JobSnapshot> getOwnedJobs(String bearerToken) {
+        List<JobSnapshot> jobs = new ArrayList<>();
+        for (int page = 0; ; page++) {
+            int pageNumber = page;
+            try {
+                JobPage result = restClient.get()
+                        .uri(builder -> builder.path("/api/v1/jobs/my")
+                                .queryParam("page", pageNumber).queryParam("size", 100)
+                                .queryParam("sort", "id,asc").build())
+                        .headers(headers -> headers.setBearerAuth(bearerToken))
+                        .retrieve().body(JobPage.class);
+                if (result == null || result.content() == null || result.totalPages() == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid job-service page");
+                }
+                jobs.addAll(result.content());
+                if (page + 1 >= result.totalPages()) {
+                    return jobs;
+                }
+            } catch (RestClientException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to load owned jobs", ex);
+            }
+        }
     }
 
     /** Id có trong danh mục địa điểm của job-service ({@code GET /api/v1/jobs/locations}). */
@@ -138,7 +164,11 @@ public class JobServiceClient {
         private String title;
         private String status;
         private OffsetDateTime deadline;
+        private OffsetDateTime publishedAt;
         private UUID createdBy;
+    }
+
+    private record JobPage(List<JobSnapshot> content, Integer totalPages) {
     }
 
     @Data
