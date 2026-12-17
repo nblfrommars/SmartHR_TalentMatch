@@ -78,6 +78,70 @@ class JobReqValidationTest {
         assertThat(paths(validator.validate(req))).contains("minYearsExp");
     }
 
+    @Test
+    void pastDeadlineIsRejected() {
+        CreateJobReq req = validRequest();
+        req.setDeadline(OffsetDateTime.now().minusMinutes(5));
+
+        assertThat(paths(validator.validate(req))).contains("deadline");
+    }
+
+    @Test
+    void blankRequiredTextFieldsAreRejected() {
+        CreateJobReq req = validRequest();
+        req.setCompanyName("   ");
+        req.setTitle("");
+        req.setDescription(" ");
+
+        assertThat(paths(validator.validate(req))).contains("companyName", "title", "description");
+    }
+
+    @Test
+    void nullRequiredFieldsAreRejected() {
+        CreateJobReq req = validRequest();
+        req.setLevel(null);
+        req.setJobType(null);
+        req.setWorkMode(null);
+        req.setLocationId(null);
+        req.setIndustryId(null);
+        req.setDeadline(null);
+
+        assertThat(paths(validator.validate(req)))
+                .contains("level", "jobType", "workMode", "locationId", "industryId", "deadline");
+    }
+
+    @Test
+    void emptyOrTooManySkillsAreRejected() {
+        CreateJobReq emptySkills = validRequest();
+        emptySkills.setSkills(List.of());
+        assertThat(paths(validator.validate(emptySkills))).contains("skills");
+
+        CreateJobReq tooMany = validRequest();
+        tooMany.setSkills(java.util.stream.IntStream.range(0, 51)
+                .mapToObj(i -> JobSkillReq.builder().skill("skill-" + i).build())
+                .toList());
+        assertThat(paths(validator.validate(tooMany))).contains("skills");
+    }
+
+    @Test
+    void nonPositiveSalaryIsRejected() {
+        CreateJobReq req = validRequest();
+        req.setSalaryMin(0L);
+        req.setSalaryMax(-100L);
+
+        assertThat(paths(validator.validate(req))).contains("salaryMin", "salaryMax");
+    }
+
+    @Test
+    void equalSalaryRangeAndZeroMinYearsExpAreAllowed() {
+        CreateJobReq req = validRequest();
+        req.setSalaryMin(20_000_000L);
+        req.setSalaryMax(20_000_000L);
+        req.setMinYearsExp(0);
+
+        assertThat(validator.validate(req)).isEmpty();
+    }
+
     private static Set<String> paths(Set<ConstraintViolation<CreateJobReq>> violations) {
         return violations.stream().map(v -> v.getPropertyPath().toString()).collect(java.util.stream.Collectors.toSet());
     }
