@@ -69,6 +69,11 @@ if [[ "$mode" == --selective ]]; then
   fi
 fi
 
+if [[ "${REQUIRE_SELECTIVE:-}" == true && "$full_deploy" == true ]]; then
+  echo "Automatic rollout stopped. Use mode=deploy for a full deployment." >&2
+  exit 1
+fi
+
 printf '%s\n' "$release_sha" > "$pending_release"
 if (( ${#selected_apps[@]} )); then
   /snap/bin/aws ecr get-login-password --region ap-southeast-2 \
