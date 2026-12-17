@@ -325,7 +325,7 @@ export default function JobDetail() {
 
   useEffect(() => {
     let active = true;
-    // Gửi token khi đã đăng nhập: chủ tin xem được cả tin đã đóng hoặc hết hạn.
+    // Khi đã đăng nhập, gửi access token để chủ tin vẫn xem được tin đã đóng hoặc hết hạn.
     jobApi
       .get(id, withToken ? getToken : undefined)
       .then((job) => active && setState({ loading: false, error: null, job }))
