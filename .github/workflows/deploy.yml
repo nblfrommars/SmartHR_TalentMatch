@@ -1,7 +1,9 @@
 name: Deploy to AWS
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [deploying]
   workflow_dispatch:
     inputs:
@@ -14,12 +16,17 @@ on:
           - deploy-selective
         default: plan
       base_sha:
-        description: "Full SHA of the last successful deployment (plan or deploy-selective)"
+        description: "Baseline SHA for plan. Leave blank in deploy-selective to read it from EC2."
         type: string
         required: false
 
 concurrency:
-  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'plan' && format('deploy-aws-plan-{0}', github.ref) || 'deploy-aws' }}
+  group: >-
+    ${{ ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/deploying' && inputs.mode != 'plan') ||
+         (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'deploying' &&
+          github.event.workflow_run.head_repository.full_name == github.repository && vars.AWS_MANUAL_DEPLOY == 'false'))
+        && 'deploy-aws' || format('deploy-aws-check-{0}', github.run_id) }}
   cancel-in-progress: false
 
 permissions:
@@ -30,8 +37,34 @@ env:
   INSTANCE_ID: i-02035bdad53b04774
 
 jobs:
+  release:
+    if: >-
+      (github.event_name == 'workflow_dispatch' &&
+        (inputs.mode == 'plan' || github.ref == 'refs/heads/deploying')) ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_branch == 'deploying' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        vars.AWS_MANUAL_DEPLOY == 'false')
+    runs-on: ubuntu-latest
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+      mode: ${{ steps.release.outputs.mode }}
+    steps:
+      - name: Resolve the release
+        id: release
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+          DEPLOY_MODE: ${{ github.event_name == 'workflow_run' && 'deploy-selective' || inputs.mode }}
+        run: |
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          printf 'sha=%s\nmode=%s\n' "$RELEASE_SHA" "$DEPLOY_MODE" >> "$GITHUB_OUTPUT"
+
   reuse-baseline:
-    if: github.ref == 'refs/heads/deploying' && github.event_name == 'workflow_dispatch' && inputs.mode == 'deploy-selective' && inputs.base_sha != ''
+    needs: release
+    if: needs.release.outputs.mode == 'deploy-selective'
     runs-on: ubuntu-latest
     outputs:
       sha: ${{ steps.baseline.outputs.sha }}
@@ -39,26 +72,78 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ needs.release.outputs.sha }}
           fetch-depth: 0
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
+      - name: Read deployed SHA from EC2
+        id: ec2-baseline
+        if: inputs.base_sha == ''
+        shell: bash
+        run: |
+          params=$(jq -nc '{commands: [
+            "set -eu",
+            "test ! -e /var/lib/smarthr/deploy-in-progress",
+            "deployed_sha=$(cat /var/lib/smarthr/deployed-sha)",
+            "test \"$deployed_sha\" = \"$(sudo -u ubuntu git -C /home/ubuntu/smarthr rev-parse HEAD)\"",
+            "printf \"%s\\n\" \"$deployed_sha\""
+          ], executionTimeout: ["30"]}')
+          command_id=$(aws ssm send-command --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript --comment "read SmartHR deployed SHA" \
+            --parameters "$params" --query Command.CommandId --output text)
+          if ! aws ssm wait command-executed --command-id "$command_id" --instance-id "$INSTANCE_ID"; then
+            echo "::error::Could not read a completed deployment from EC2. Check SSM command $command_id; use a manual full deploy if recovery is needed."
+            exit 1
+          fi
+          base_sha=$(aws ssm get-command-invocation --command-id "$command_id" \
+            --instance-id "$INSTANCE_ID" --query StandardOutputContent --output text)
+          [[ "$base_sha" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::EC2 did not return a valid deployed SHA"
+            exit 1
+          }
+          printf 'sha=%s\n' "$base_sha" >> "$GITHUB_OUTPUT"
+
       - name: Find reusable release in ECR
         id: baseline
         shell: bash
         env:
-          BASE_SHA: ${{ inputs.base_sha }}
+          BASE_SHA: ${{ inputs.base_sha || steps.ec2-baseline.outputs.sha }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
+          AUTO_DEPLOY: ${{ github.event_name == 'workflow_run' }}
         run: |
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
             echo "::error::base_sha must be a full 40-character commit SHA"
             exit 1
           }
-          if ! git merge-base --is-ancestor "$BASE_SHA" "$GITHUB_SHA" ||
-             ! git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- .github/workflows/deploy.yml aws/release-inputs.sh; then
-            echo "Full build: baseline unavailable or build workflow changed."
+          full_build_required() {
+            if [[ "$AUTO_DEPLOY" == true ]]; then
+              echo "::error::$1 Run mode=deploy to perform a full deployment."
+              exit 1
+            fi
+            echo "Full build: $1"
+          }
+          if [[ "$AUTO_DEPLOY" == true ]]; then
+            read -r branch_tip _ <<< "$(git ls-remote --exit-code origin refs/heads/deploying)"
+            [[ "$branch_tip" == "$RELEASE_SHA" ]] || {
+              echo "::error::This CI commit is no longer the tip of deploying."
+              exit 1
+            }
+            if ! git diff --quiet "$GITHUB_WORKFLOW_SHA" "$RELEASE_SHA" -- .github/workflows/deploy.yml aws/deploy.sh aws/release-inputs.sh; then
+              echo "::error::Deployment files differ between the default branch workflow and deploying."
+              exit 1
+            fi
+          fi
+          if ! git merge-base --is-ancestor "$BASE_SHA" "$RELEASE_SHA" ||
+             ! git diff --quiet "$BASE_SHA" "$RELEASE_SHA" -- .github/workflows/deploy.yml aws/release-inputs.sh; then
+            full_build_required "Baseline unavailable or build workflow changed."
             exit 0
+          fi
+          if [[ "$AUTO_DEPLOY" == true ]] &&
+             ! git diff --quiet "$BASE_SHA" "$RELEASE_SHA" -- docker-compose.aws.yml docker-compose.apps.yml .env.aws.example aws docker keycloak postgres; then
+            full_build_required "Deployment or infrastructure files changed."
           fi
           source aws/release-inputs.sh
           digests='{}'
@@ -68,16 +153,19 @@ jobs:
             else
               status=$?
               if [[ "$status" -ne 1 ]]; then exit "$status"; fi
-              echo "Full build: $service has no image for $BASE_SHA."
+              full_build_required "$service has no image for $BASE_SHA."
               exit 0
             fi
           done
           printf 'sha=%s\ndigests=%s\n' "$BASE_SHA" "$digests" >> "$GITHUB_OUTPUT"
 
   build:
-    needs: reuse-baseline
-    if: ${{ !cancelled() && (needs.reuse-baseline.result == 'success' || needs.reuse-baseline.result == 'skipped') && ((github.event_name == 'workflow_dispatch' && inputs.mode == 'plan') || (github.ref == 'refs/heads/deploying' && (github.event_name == 'workflow_dispatch' || vars.AWS_MANUAL_DEPLOY != 'true'))) }}
+    needs: [release, reuse-baseline]
+    if: ${{ !cancelled() && needs.release.result == 'success' && (needs.reuse-baseline.result == 'success' || needs.reuse-baseline.result == 'skipped') }}
     runs-on: ubuntu-latest
+    env:
+      RELEASE_SHA: ${{ needs.release.outputs.sha }}
+      DEPLOY_MODE: ${{ needs.release.outputs.mode }}
     strategy:
       fail-fast: true
       matrix:
@@ -121,10 +209,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: ${{ (inputs.mode == 'plan' || needs.reuse-baseline.outputs.sha != '') && '0' || '1' }}
+          ref: ${{ env.RELEASE_SHA }}
+          fetch-depth: ${{ (env.DEPLOY_MODE == 'plan' || needs.reuse-baseline.outputs.sha != '') && '0' || '1' }}
 
       - name: Preview build decision
-        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'plan'
+        if: env.DEPLOY_MODE == 'plan'
         shell: bash
         env:
           BASE_SHA: ${{ inputs.base_sha }}
@@ -139,10 +228,10 @@ jobs:
               exit 1
             elif ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
               reason='baseline commit unavailable'
-            elif ! git merge-base --is-ancestor "$BASE_SHA" "$GITHUB_SHA" ||
-                 ! git diff --quiet "$BASE_SHA" "$GITHUB_SHA" -- .github/workflows/deploy.yml aws/release-inputs.sh; then
+            elif ! git merge-base --is-ancestor "$BASE_SHA" "$RELEASE_SHA" ||
+                 ! git diff --quiet "$BASE_SHA" "$RELEASE_SHA" -- .github/workflows/deploy.yml aws/release-inputs.sh; then
               reason='baseline unavailable or build workflow changed'
-            elif app_image_changed "$SERVICE" "$BASE_SHA" "$GITHUB_SHA"; then
+            elif app_image_changed "$SERVICE" "$BASE_SHA" "$RELEASE_SHA"; then
               reason='image inputs changed'
             else
               diff_status=$?
@@ -156,18 +245,18 @@ jobs:
           printf '%s: %s (%s)\n' "$SERVICE" "$decision" "$reason" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: aws-actions/configure-aws-credentials@v4
-        if: github.event_name == 'push' || inputs.mode == 'deploy' || inputs.mode == 'deploy-selective'
+        if: env.DEPLOY_MODE != 'plan'
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
       - id: ecr
-        if: github.event_name == 'push' || inputs.mode == 'deploy' || inputs.mode == 'deploy-selective'
+        if: env.DEPLOY_MODE != 'plan'
         uses: aws-actions/amazon-ecr-login@v2
 
       - uses: docker/setup-buildx-action@v3
-        if: github.event_name == 'push' || inputs.mode == 'deploy' || inputs.mode == 'deploy-selective'
+        if: env.DEPLOY_MODE != 'plan'
 
       - name: Reuse unchanged image
         id: reuse
@@ -180,7 +269,7 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           source aws/release-inputs.sh
-          if app_image_changed "$SERVICE" "$BASE_SHA" "$GITHUB_SHA"; then
+          if app_image_changed "$SERVICE" "$BASE_SHA" "$RELEASE_SHA"; then
             echo "Build $SERVICE: image inputs changed."
             exit 0
           else
@@ -188,19 +277,19 @@ jobs:
             if [[ "$status" -ne 1 ]]; then exit "$status"; fi
           fi
           source_digest=$(jq -er --arg service "$SERVICE" '.[$service]' <<< "$BASE_DIGESTS")
-          if target_digest=$(ecr_image_digest "$SERVICE" "$GITHUB_SHA"); then
+          if target_digest=$(ecr_image_digest "$SERVICE" "$RELEASE_SHA"); then
             if [[ "$target_digest" != "$source_digest" ]]; then
-              echo "::error::ECR already has $SERVICE:$GITHUB_SHA with a different digest"
+              echo "::error::ECR already has $SERVICE:$RELEASE_SHA with a different digest"
               exit 1
             fi
           else
             status=$?
             if [[ "$status" -ne 1 ]]; then exit "$status"; fi
             image="$REGISTRY/smarthr/$SERVICE"
-            docker buildx imagetools create --prefer-index=false --tag "$image:$GITHUB_SHA" "$image@$source_digest"
-            target_digest=$(ecr_image_digest "$SERVICE" "$GITHUB_SHA")
+            docker buildx imagetools create --prefer-index=false --tag "$image:$RELEASE_SHA" "$image@$source_digest"
+            target_digest=$(ecr_image_digest "$SERVICE" "$RELEASE_SHA")
             [[ "$target_digest" == "$source_digest" ]] || {
-              echo "::error::Reused image digest differs for $SERVICE:$GITHUB_SHA"
+              echo "::error::Reused image digest differs for $SERVICE:$RELEASE_SHA"
               exit 1
             }
           fi
@@ -208,7 +297,7 @@ jobs:
           echo "Reuse $SERVICE: $source_digest"
 
       - uses: docker/build-push-action@v6
-        if: (github.event_name == 'push' || inputs.mode == 'deploy' || inputs.mode == 'deploy-selective') && steps.reuse.outputs.reused != 'true'
+        if: env.DEPLOY_MODE != 'plan' && steps.reuse.outputs.reused != 'true'
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -216,13 +305,13 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ steps.ecr.outputs.registry }}/smarthr/${{ matrix.name }}:${{ github.sha }}
+            ${{ steps.ecr.outputs.registry }}/smarthr/${{ matrix.name }}:${{ env.RELEASE_SHA }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
-    needs: [reuse-baseline, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/deploying' && (github.event_name == 'push' || inputs.mode == 'deploy' || inputs.mode == 'deploy-selective') && vars.AWS_BUILD_ONLY != 'true' }}
+    needs: [release, reuse-baseline, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.release.outputs.mode == 'deploy' || needs.release.outputs.mode == 'deploy-selective') && vars.AWS_BUILD_ONLY != 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: aws-actions/configure-aws-credentials@v4
@@ -233,33 +322,44 @@ jobs:
 
       - name: Deploy via SSM
         env:
-          DEPLOY_MODE: ${{ inputs.mode }}
+          DEPLOY_MODE: ${{ needs.release.outputs.mode }}
+          RELEASE_SHA: ${{ needs.release.outputs.sha }}
           BASE_SHA: ${{ needs.reuse-baseline.outputs.sha }}
+          AUTO_DEPLOY: ${{ github.event_name == 'workflow_run' }}
         run: |
-          [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
           deploy_args=''
           if [[ "$DEPLOY_MODE" == deploy-selective && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             deploy_args=' --selective'
           else
             BASE_SHA=''
           fi
+          if [[ "$AUTO_DEPLOY" == true && -z "$BASE_SHA" ]]; then
+            echo "::error::Automatic deployment requires a confirmed baseline."
+            exit 1
+          fi
 
           CMD=$(printf '%s\n' \
             'set -eu' \
             'cd /home/ubuntu/smarthr' \
-            "release_sha=$GITHUB_SHA" \
+            "release_sha=$RELEASE_SHA" \
             "reuse_base_sha=$BASE_SHA" \
+            "auto_deploy=$AUTO_DEPLOY" \
             'test -z "$(sudo -u ubuntu git status --porcelain --untracked-files=no)"' \
             'old_commit=$(sudo -u ubuntu git rev-parse HEAD)' \
             'sudo -u ubuntu git fetch --quiet origin refs/heads/deploying' \
             'sudo -u ubuntu git merge-base --is-ancestor "$release_sha" FETCH_HEAD' \
+            'if [ "$auto_deploy" = true ]; then' \
+            '  test "$release_sha" = "$(sudo -u ubuntu git rev-parse FETCH_HEAD)" || { echo "Release is no longer the tip of deploying" >&2; exit 1; }' \
+            '  test ! -e /var/lib/smarthr/deploy-in-progress && test "$old_commit" = "$reuse_base_sha" && test "$(cat /var/lib/smarthr/deployed-sha)" = "$reuse_base_sha" || { echo "EC2 baseline changed; rerun after verifying deployed state" >&2; exit 1; }' \
+            'fi' \
             'sudo -u ubuntu git checkout --detach "$release_sha"' \
-            'OLD_COMMIT="$old_commit" REUSE_BASE_SHA="$reuse_base_sha" bash aws/deploy.sh "$release_sha"'"$deploy_args")
+            'OLD_COMMIT="$old_commit" REUSE_BASE_SHA="$reuse_base_sha" REQUIRE_SELECTIVE="$auto_deploy" bash aws/deploy.sh "$release_sha"'"$deploy_args")
           PARAMS=$(jq -n --arg c "$CMD" '{commands: [$c], executionTimeout: ["1200"]}')
           ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE_ID" \
             --document-name AWS-RunShellScript \
-            --comment "deploy ${GITHUB_SHA}" \
+            --comment "deploy ${RELEASE_SHA}" \
             --parameters "$PARAMS" \
             --query Command.CommandId --output text)
           echo "SSM command: $ID"
