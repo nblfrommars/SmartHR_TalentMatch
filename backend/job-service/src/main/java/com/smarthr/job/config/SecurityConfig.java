@@ -53,7 +53,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, JOBS, JOBS + "/*").permitAll()
                         .requestMatchers(HttpMethod.GET, JOBS + "/industries", JOBS + "/locations").permitAll()
 
-// Chỉ HR được ghi dữ liệu. Khi sửa, đóng hoặc xóa tin, service kiểm tra người gọi có phải chủ tin.                        .requestMatchers(HttpMethod.POST, JOBS).hasRole("HR")
+// Chỉ HR được ghi dữ liệu. Khi sửa, đóng hoặc xóa tin, service kiểm tra người gọi có phải chủ tin.
+                        .requestMatchers(HttpMethod.POST, JOBS).hasRole("HR")
                         .requestMatchers(HttpMethod.PUT, JOBS + "/*").hasRole("HR")
                         .requestMatchers(HttpMethod.PATCH, JOBS + "/*/close").hasRole("HR")
                         .requestMatchers(HttpMethod.DELETE, JOBS + "/*").hasRole("HR")
